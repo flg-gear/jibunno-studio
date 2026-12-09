@@ -1,0 +1,295 @@
+/* ジブンノ・シリーズ デザインスタジオ：写真風イメージと3D表示
+   index.html の本体スクリプト（state・drawSide など）の後に読み込む */
+(function () {
+  'use strict';
+  const PHOTO_PX_PER_MM = 6;
+  const ASSET_VER = '4';   // 素材を作り直したら上げる（キャッシュ対策）
+  const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+  const ROOM_ENV_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js';
+
+  let mode = 'illust';
+  let photoSide = 0;
+  let timer = null;
+
+  /* ---------- 表示切り替え ---------- */
+  function setMode(m) {
+    mode = m;
+    document.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === m));
+    $('preview').classList.toggle('hidden', m !== 'illust');
+    $('photoWrap').classList.toggle('hidden', m !== 'photo');
+    $('threeWrap').classList.toggle('hidden', m !== '3d');
+    $('threeNote').classList.toggle('hidden', m !== '3d');
+    if (m === 'photo') renderPhoto();
+    if (m === '3d') start3D();
+    else stop3D();
+  }
+  document.querySelectorAll('[data-view]').forEach((b) => { b.onclick = () => setMode(b.dataset.view); });
+  document.querySelectorAll('[data-photo-side]').forEach((b) => {
+    b.onclick = () => { photoSide = +b.dataset.photoSide; renderPhoto(); };
+  });
+
+  /* デザインが変わったら、表示中のビューだけ更新（間引きあり） */
+  window.onDesignChange = function () {
+    if (mode === 'illust') return;
+    clearTimeout(timer);
+    timer = setTimeout(() => { if (mode === 'photo') renderPhoto(); if (mode === '3d') update3DTextures(); }, 180);
+  };
+
+  /* 面の「見える範囲」（仕上がり線の内側）を画像にする */
+  function finishCanvas(key, pxPerMM) {
+    const f = state.product.finish;
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(f.w * pxPerMM); cv.height = Math.round(f.h * pxPerMM);
+    const c = cv.getContext('2d');
+    c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
+    c.setTransform(pxPerMM, 0, 0, pxPerMM, -f.x * pxPerMM, -f.y * pxPerMM);
+    drawSide(c, key);
+    return cv;
+  }
+  const partColor = (k) => { const p = state.product.parts.find((x) => x.key === k); return p.colors[state.colors[k]].hex; };
+
+  /* ================================================================
+     写真風：実物写真（印刷を消した素のポーチ）にデザインを貼る
+     ================================================================ */
+  const assets = {};
+  let assetsPromise = null;
+  function loadAssets() {
+    const base = state.product.photo.base;
+    if (assetsPromise) return assetsPromise;
+    const img = (name) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = base + name + '?v=' + ASSET_VER; });
+    assetsPromise = Promise.all([
+      fetch(base + 'meta.json?v=' + ASSET_VER).then((r) => r.json()),
+      img('photo.jpg'), img('shade.jpg'), img('sheen.jpg'), img('tape.png'), img('cord.png'), img('slider.png'),
+    ]).then(([meta, photo, shade, sheen, tape, cord, slider]) => Object.assign(assets, { meta, photo, shade, sheen, tape, cord, slider }));
+    return assetsPromise;
+  }
+
+  /* 長方形の画像を四角形（quad）に、格子で分割して貼る */
+  function warpToQuad(ctx, src, q, nx = 24, ny = 16) {
+    const P = (u, v) => [
+      (1 - u) * (1 - v) * q[0][0] + u * (1 - v) * q[1][0] + u * v * q[2][0] + (1 - u) * v * q[3][0],
+      (1 - u) * (1 - v) * q[0][1] + u * (1 - v) * q[1][1] + u * v * q[2][1] + (1 - u) * v * q[3][1],
+    ];
+    const W = src.width, H = src.height;
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const u0 = i / nx, u1 = (i + 1) / nx, v0 = j / ny, v1 = (j + 1) / ny;
+      const a = P(u0, v0), b = P(u1, v0), c = P(u1, v1), d = P(u0, v1);
+      tri(ctx, src, [u0 * W, v0 * H], [u1 * W, v0 * H], [u1 * W, v1 * H], a, b, c);
+      tri(ctx, src, [u0 * W, v0 * H], [u1 * W, v1 * H], [u0 * W, v1 * H], a, c, d);
+    }
+  }
+  function tri(ctx, img, s0, s1, s2, d0, d1, d2) {
+    // 隙間が出ないよう、描く三角形を少しだけ外へ広げる
+    const cx = (d0[0] + d1[0] + d2[0]) / 3, cy = (d0[1] + d1[1] + d2[1]) / 3;
+    const grow = (p) => { const dx = p[0] - cx, dy = p[1] - cy, l = Math.hypot(dx, dy) || 1; return [p[0] + dx / l * 0.6, p[1] + dy / l * 0.6]; };
+    const e0 = grow(d0), e1 = grow(d1), e2 = grow(d2);
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(e0[0], e0[1]); ctx.lineTo(e1[0], e1[1]); ctx.lineTo(e2[0], e2[1]); ctx.closePath(); ctx.clip();
+    const den = s0[0] * (s1[1] - s2[1]) + s1[0] * (s2[1] - s0[1]) + s2[0] * (s0[1] - s1[1]);
+    const a = (d0[0] * (s1[1] - s2[1]) + d1[0] * (s2[1] - s0[1]) + d2[0] * (s0[1] - s1[1])) / den;
+    const b = (d0[1] * (s1[1] - s2[1]) + d1[1] * (s2[1] - s0[1]) + d2[1] * (s0[1] - s1[1])) / den;
+    const c = (d0[0] * (s2[0] - s1[0]) + d1[0] * (s0[0] - s2[0]) + d2[0] * (s1[0] - s0[0])) / den;
+    const d = (d0[1] * (s2[0] - s1[0]) + d1[1] * (s0[0] - s2[0]) + d2[1] * (s1[0] - s0[0])) / den;
+    const e = (d0[0] * (s1[0] * s2[1] - s2[0] * s1[1]) + d1[0] * (s2[0] * s0[1] - s0[0] * s2[1]) + d2[0] * (s0[0] * s1[1] - s1[0] * s0[1])) / den;
+    const f = (d0[1] * (s1[0] * s2[1] - s2[0] * s1[1]) + d1[1] * (s2[0] * s0[1] - s0[0] * s2[1]) + d2[1] * (s0[0] * s1[1] - s1[0] * s0[1])) / den;
+    ctx.transform(a, b, c, d, e, f);
+    ctx.drawImage(img, 0, 0);
+    ctx.restore();
+  }
+  // 色替え：素材は明るさの平均が200になるよう作ってある → 平均の場所がちょうど選んだ色になる
+  // （掛け算だけだと白や淡い色が灰色にくすむため、明るい部分は白へ寄せる）
+  function recolor(img, hex) {
+    const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+    const c = cv.getContext('2d', { willReadFrequently: true });
+    c.drawImage(img, 0, 0);
+    const d = c.getImageData(0, 0, cv.width, cv.height), a = d.data;
+    const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    for (let i = 0; i < a.length; i += 4) {
+      const g = 1 + (a[i] / 200 - 1) * 0.6;   // 元写真の濃淡を少し弱めて色をそろえる
+      for (let k = 0; k < 3; k++) {
+        const v = rgb[k];
+        a[i + k] = g <= 1 ? v * g : v + (255 - v) * Math.min(1, (g - 1) * 2.2);
+      }
+    }
+    c.putImageData(d, 0, 0);
+    return cv;
+  }
+
+  async function renderPhoto() {
+    if (!state.product.photo) { $('photoNote').textContent = 'この商品の写真風イメージは準備中です'; return; }
+    $('photoNote').textContent = '読み込み中…';
+    await loadAssets();
+    await ensureFonts();
+    const m = assets.meta, cv = $('photoCanvas'), c = cv.getContext('2d');
+    cv.width = m.w; cv.height = m.h;
+    const side = state.product.sides[photoSide];
+    const mirror = photoSide === 1;               // 裏面は写真を左右反転して使う
+    const q = mirror ? [[m.w - m.quad[1][0], m.quad[1][1]], [m.w - m.quad[0][0], m.quad[0][1]], [m.w - m.quad[3][0], m.quad[3][1]], [m.w - m.quad[2][0], m.quad[2][1]]] : m.quad;
+    const base = (draw) => { c.save(); if (mirror) { c.translate(m.w, 0); c.scale(-1, 1); } draw(); c.restore(); };
+    const quadPath = () => { c.beginPath(); c.moveTo(q[0][0], q[0][1]); q.slice(1).forEach((p) => c.lineTo(p[0], p[1])); c.closePath(); };
+
+    c.globalCompositeOperation = 'source-over';
+    base(() => c.drawImage(assets.photo, 0, 0));
+    // デザイン → 生地の陰影を掛ける → ツヤを足す
+    c.save(); quadPath(); c.clip();
+    warpToQuad(c, finishCanvas(side.key, PHOTO_PX_PER_MM), q);
+    c.globalCompositeOperation = 'multiply'; base(() => c.drawImage(assets.shade, 0, 0));
+    c.globalCompositeOperation = 'screen'; c.globalAlpha = 0.55; base(() => c.drawImage(assets.sheen, 0, 0));
+    c.restore();
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    // パーツの色替え
+    [['tape', 'tape'], ['cord', 'cord'], ['slider', 'slider']].forEach(([k, part]) => {
+      const r = m[k]; if (!r) return;
+      base(() => c.drawImage(recolor(assets[k], partColor(part)), r.x, r.y));
+    });
+    document.querySelectorAll('[data-photo-side]').forEach((b) => b.classList.toggle('active', +b.dataset.photoSide === photoSide));
+    $('photoNote').textContent = '実物写真をもとにした合成イメージです。' + (mirror ? '裏面は写真を左右反転して表示しています。' : '');
+  }
+
+  /* ================================================================
+     3D：ふくらみのあるポーチを作り、ドラッグで回す
+     ================================================================ */
+  let T = null, three = null, raf = 0;
+  async function start3D() {
+    $('threeNote').textContent = '3Dを読み込んでいます…';
+    try {
+      if (!T) T = await import(THREE_URL);
+      if (!three) build3D(await import(ROOM_ENV_URL));
+      await ensureFonts();
+      update3DTextures();
+      resize3D();
+      $('threeNote').textContent = 'ドラッグで回転、ホイール・2本指で拡大できます。';
+      if (!raf) loop();
+    } catch (err) {
+      console.error(err);
+      $('threeNote').textContent = '3Dを表示できませんでした（通信環境やブラウザの対応をご確認ください）';
+    }
+  }
+  function stop3D() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+  function build3D(roomMod) {
+    const f = state.product.finish;
+    const host = $('threeWrap');
+    const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    renderer.outputColorSpace = T.SRGBColorSpace;
+    renderer.toneMapping = T.NeutralToneMapping; renderer.toneMappingExposure = 0.95;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+    host.prepend(renderer.domElement);
+    renderer.domElement.style.cssText = 'width:100%;height:100%;display:block;touch-action:none;cursor:grab;border-radius:8px';
+
+    const scene = new T.Scene();
+    const pmrem = new T.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new roomMod.RoomEnvironment(), 0.04).texture;
+    const camera = new T.PerspectiveCamera(32, 1, 1, 3000);
+
+    const hemi = new T.HemisphereLight(0xffffff, 0xb8b4aa, 0.35); scene.add(hemi);
+    const sun = new T.DirectionalLight(0xffffff, 2.0); sun.position.set(-220, 240, 160);
+    sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+    Object.assign(sun.shadow.camera, { left: -180, right: 180, top: 180, bottom: -180, near: 10, far: 800 });
+    scene.add(sun);
+    const ground = new T.Mesh(new T.PlaneGeometry(1200, 1200), new T.ShadowMaterial({ opacity: 0.18 }));
+    ground.rotation.x = -Math.PI / 2; ground.position.y = -f.h / 2 - 0.5; ground.receiveShadow = true;
+    scene.add(ground);
+
+    const pouch = new T.Group(); scene.add(pouch);
+    const W = f.w, Hh = f.h, PUFF = 17;
+    // 布の質感（細かいシワ）をバンプマップに
+    const bump = new T.CanvasTexture(noiseCanvas()); bump.wrapS = bump.wrapT = T.RepeatWrapping; bump.repeat.set(3, 2);
+    function face(sign) {
+      const nx = 48, ny = 32, pos = [], uv = [], idx = [];
+      for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+        const u = i / nx, v = j / ny;
+        const x = (u - 0.5) * W, y = (0.5 - v) * Hh;
+        const z = sign * PUFF * Math.pow(Math.sin(Math.PI * u), 0.45) * Math.pow(Math.sin(Math.PI * Math.min(1, v * 0.98 + 0.02)), 0.5)
+          + sign * 0.6 * Math.sin(u * 23 + v * 7) * Math.sin(Math.PI * u) * Math.sin(Math.PI * v);   // ゆるいシワ
+        pos.push(x * (1 - 0.025 * Math.sin(Math.PI * v) * (z * sign / PUFF)), y, z);
+        uv.push(sign > 0 ? u : 1 - u, 1 - v);
+      }
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+        const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1;
+        if (sign > 0) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c);
+      }
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+      g.setIndex(idx); g.computeVertexNormals();
+      const tex = new T.CanvasTexture(document.createElement('canvas'));
+      tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8;
+      const mat = new T.MeshPhysicalMaterial({
+        map: tex, color: 0xf3eee2, roughness: 0.42, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.35,
+        bumpMap: bump, bumpScale: 0.35, sheen: 0.3, sheenColor: 0xffffff, side: T.FrontSide,
+      });
+      const mesh = new T.Mesh(g, mat); mesh.castShadow = true; mesh.receiveShadow = true;
+      pouch.add(mesh);
+      return { mesh, tex };
+    }
+    const front = face(1), back = face(-1);
+
+    // ファスナー・タブ・スライダー・パラコード
+    const tapeMat = new T.MeshStandardMaterial({ color: 0x222222, roughness: 0.55 });
+    const tape = new T.Mesh(new T.BoxGeometry(W - 2, 7, 5), tapeMat); tape.position.y = Hh / 2 + 2.5; tape.castShadow = true; pouch.add(tape);
+    const teeth = new T.Mesh(new T.BoxGeometry(W - 6, 1.6, 5.4), new T.MeshStandardMaterial({ color: 0x111111, roughness: 0.4 }));
+    teeth.position.y = Hh / 2 + 4.2; pouch.add(teeth);
+    const tabMat = new T.MeshStandardMaterial({ color: 0x141414, roughness: 0.8 });
+    [-1, 1].forEach((s) => { const t = new T.Mesh(new T.BoxGeometry(10, 5, 1.6), tabMat); t.position.set(s * (W / 2 + 3), Hh / 2 - 1, 0); t.castShadow = true; pouch.add(t); });
+    const sliderMat = new T.MeshStandardMaterial({ color: 0xc3c6c9, metalness: 1, roughness: 0.28 });
+    const cordMat = new T.MeshStandardMaterial({ color: 0x1f1f1f, roughness: 0.7 });
+    const endMat = new T.MeshStandardMaterial({ color: 0x111111, roughness: 0.5 });
+    const sx = -W / 2 + W * 0.27;
+    [-1, 1].forEach((d) => {
+      const sl = new T.Mesh(new T.BoxGeometry(7, 5, 8), sliderMat); sl.position.set(sx + d * 4, Hh / 2 + 4.5, 0); sl.castShadow = true; pouch.add(sl);
+      const x0 = sx + d * 4, top = Hh / 2 + 3, z0 = 4.5;
+      const curve = new T.CatmullRomCurve3([
+        new T.Vector3(x0 - 1, top, z0), new T.Vector3(x0 + d * 2, top - 8, z0 + 5), new T.Vector3(x0 + d * 5, top - 18, z0 + 6),
+        new T.Vector3(x0 + d * 6.5, top - 22, z0 + 6), new T.Vector3(x0 + d * 4, top - 14, z0 + 4), new T.Vector3(x0 + 1, top, z0),
+      ]);
+      const cord = new T.Mesh(new T.TubeGeometry(curve, 48, 0.9, 8, false), cordMat); cord.castShadow = true; pouch.add(cord);
+      const end = new T.Mesh(new T.CylinderGeometry(1.4, 1.1, 7, 16), endMat); end.position.set(x0 + d * 6, top - 24, z0 + 6); end.rotation.z = d * 0.25; pouch.add(end);
+    });
+
+    three = { renderer, scene, camera, pouch, front, back, tapeMat, sliderMat, cordMat, yaw: -0.5, pitch: 0.18, dist: 420, auto: true, last: performance.now() };
+
+    // 操作：ドラッグで回転、ホイール・ピンチで拡大
+    const el = renderer.domElement, pts = new Map(); let pinch = null;
+    el.addEventListener('pointerdown', (e) => { try { el.setPointerCapture(e.pointerId); } catch (_) {} pts.set(e.pointerId, [e.clientX, e.clientY]); three.auto = false; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), dist: three.dist }; } });
+    el.addEventListener('pointermove', (e) => {
+      if (!pts.has(e.pointerId)) return;
+      const p = pts.get(e.pointerId); const now = [e.clientX, e.clientY]; pts.set(e.pointerId, now);
+      if (pts.size === 1) { three.yaw -= (now[0] - p[0]) * 0.01; three.pitch = Math.max(-0.9, Math.min(1.2, three.pitch + (now[1] - p[1]) * 0.008)); }
+      else if (pinch) { const [a, b] = [...pts.values()]; three.dist = Math.max(220, Math.min(800, pinch.dist * pinch.d / Math.hypot(a[0] - b[0], a[1] - b[1]))); }
+    });
+    const end = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    el.addEventListener('wheel', (e) => { e.preventDefault(); three.auto = false; three.dist = Math.max(220, Math.min(800, three.dist * Math.exp(e.deltaY * 0.001))); }, { passive: false });
+    $('threeReset').onclick = () => Object.assign(three, { yaw: -0.5, pitch: 0.18, dist: 420, auto: true });
+    window.addEventListener('resize', resize3D);
+  }
+  function resize3D() {
+    if (!three) return;
+    const host = $('threeWrap'), w = host.clientWidth || 600, h = Math.round(w * 0.75);
+    host.style.height = h + 'px';
+    three.renderer.setSize(w, h, false); three.camera.aspect = w / h; three.camera.updateProjectionMatrix();
+  }
+  function update3DTextures() {
+    if (!three) return;
+    const set = (side, key) => { side.tex.image = finishCanvas(key, 5); side.tex.needsUpdate = true; };
+    set(three.front, state.product.sides[0].key);
+    set(three.back, state.product.sides[1] ? state.product.sides[1].key : state.product.sides[0].key);
+    three.tapeMat.color.set(partColor('tape'));
+    three.sliderMat.color.set(partColor('slider'));
+    { const pt = state.product.parts.find((x) => x.key === 'slider');
+      const c = pt && pt.colors[state.colors.slider || 0];
+      three.sliderMat.metalness = c && c.paint ? 0.15 : 1; three.sliderMat.roughness = c && c.paint ? 0.45 : 0.28; }
+    three.cordMat.color.set(partColor('cord'));
+  }
+  function loop() {
+    raf = requestAnimationFrame(loop);
+    const now = performance.now(), dt = Math.min(0.05, (now - three.last) / 1000); three.last = now;
+    if (three.auto) three.yaw += dt * 0.45;
+    const { camera, yaw, pitch, dist } = three;
+    camera.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist + 10, Math.cos(yaw) * Math.cos(pitch) * dist);
+    camera.lookAt(0, 0, 0);
+    three.renderer.render(three.scene, camera);
+  }
+})();
