@@ -360,6 +360,10 @@ const STD_PARTS = [
     { name: 'ネイビー', hex: '#343c58' }, { name: 'パープル', hex: '#5a3488' } ] },
 ];
 
+/* 縫い糸（3商品共通）。2026-12-10 ユーザー指定 */
+const THREAD = { key: 'thread', label: '縫い糸', colors: [
+  { name: 'ブラック', hex: '#1d1d1f' }, { name: 'グレー', hex: '#8c8c8e' }, { name: 'ホワイト', hex: '#f3f2ee' }, { name: 'レッド', hex: '#c8262c' } ] };
+
 const PRODUCTS = [
   {
     id: '145634809',
@@ -380,7 +384,9 @@ const PRODUCTS = [
     sheet: { w: 216, h: 280, place: [ { key: 'front', x: 0, y: 0, rot: 0 }, { key: 'back', x: 0, y: 140, rot: 180 } ] },
     safe: 6,
     zipper: 'top',
-    parts: STD_PARTS,
+    /* 表から見える縫い目（面の座標mm）：ファスナーを縫い付けた線 */
+    stitches: [ [[7, 12.5], [209, 12.5]] ],
+    parts: [...STD_PARTS, THREAD],
   },
   {
     id: '145634756',
@@ -408,7 +414,9 @@ const PRODUCTS = [
       { y: [247, 274], label: '上面（ファスナー脇）' },
     ],
     zipper: 'edges',
-    parts: STD_PARTS,
+    /* 表から見える縫い目：ファスナーの両脇（端の面の縫い目は内側に入る） */
+    stitches: [ [[7, 7.5], [209, 7.5]], [[7, 271.5], [209, 271.5]] ],
+    parts: [...STD_PARTS, THREAD],
   },
   {
     id: '145639425',
@@ -428,9 +436,12 @@ const PRODUCTS = [
     /* 立ち上げの折り目（底面と側面の境目）。四隅の正方形は対角線でつまんで「耳」になる */
     folds: { h: [41.75, 174.25], v: [41.75, 237.25] },
     tray: { T: 41.75, E: 5 },
+    /* 縁の三つ折り（5mm）を押さえる縫い目 */
+    stitches: [ [[8, 8], [271, 8], [271, 208], [8, 208], [8, 8]] ],
     parts: [
       { key: 'snap', label: 'プラホック', colors: [
         { name: 'ブラック', hex: '#1b1b1c' }, { name: 'ホワイト', hex: '#f1f0ea' }, { name: 'ベージュ', hex: '#d9c39c' }, { name: 'ライトピンク', hex: '#f3c6d0' } ] },
+      THREAD,
     ],
   },
 ];
@@ -1083,6 +1094,7 @@ function renderPreview() {
     if ('filter' in c) c.filter = 'saturate(0.85) contrast(0.93) sepia(0.12)';
     c.globalAlpha = 0.94;
     drawSide(c, s.key);
+    c.globalAlpha = 1; if ('filter' in c) c.filter = 'none'; drawStitches(c);
     c.restore();
     // DCFの格子と質感
     c.save(); body(); c.clip();
@@ -1172,7 +1184,7 @@ function boxFaces(k, opt = {}) {
   const p = state.product, b = p.box, s = p.sides[0];
   const src = mkCanvas(s.w * k, s.h * k), sc = src.getContext('2d');
   sc.fillStyle = '#fff'; sc.fillRect(0, 0, src.width, src.height);
-  sc.setTransform(k, 0, 0, k, 0, 0); drawSide(sc, s.key);
+  sc.setTransform(k, 0, 0, k, 0, 0); drawSide(sc, s.key); drawStitches(sc);
   const { L, H, D } = boxDims();
   const tape = p.parts.find((x) => x.key === 'tape').colors[state.colors.tape].hex;
   const crop = (y0, y1, rot) => {
@@ -1193,7 +1205,9 @@ function boxFaces(k, opt = {}) {
   tc.fillStyle = 'rgba(0,0,0,.25)'; tc.fillRect(0, nF + b.zip - 1, L, 1);
   tc.fillStyle = 'rgba(0,0,0,.45)'; tc.fillRect(1, nF + b.zip / 2 - 1.2, L - 2, 2.4);   // 務歯
   tc.strokeStyle = 'rgba(0,0,0,.25)'; tc.lineWidth = 0.3;
-  [nF + 2.2, nF + b.zip - 2.2].forEach((y) => { tc.beginPath(); tc.moveTo(0, y); tc.lineTo(L, y); tc.stroke(); });   // ステッチ
+  tc.strokeStyle = threadColor(); tc.lineWidth = 0.4; tc.setLineDash([2.1, 1.0]);
+  [nF + 2.2, nF + b.zip - 2.2].forEach((y) => { tc.beginPath(); tc.moveTo(0, y); tc.lineTo(L, y); tc.stroke(); });   // ファスナーテープの縫い目
+  tc.setLineDash([]);
   if (opt.sliders) {
     const sl = p.parts.find((x) => x.key === 'slider').colors[state.colors.slider].hex;
     const cy = nF + b.zip / 2;
@@ -1271,10 +1285,21 @@ function trayRegions() {
   });
   return { R, W, H, bx, bz, HM };
 }
+/* 縫い目（プレビュー専用。入稿データには入れない） */
+const threadColor = () => { const pt = state.product.parts.find((x) => x.key === 'thread'); return pt ? pt.colors[state.colors.thread || 0].hex : '#1d1d1f'; };
+function drawStitches(c) {
+  const st = state.product.stitches; if (!st) return;
+  c.save(); c.lineCap = 'butt'; c.lineJoin = 'miter';
+  [['rgba(0,0,0,.28)', 0.62, 0], [threadColor(), 0.42, 0]].forEach(([col, lw]) => {
+    c.strokeStyle = col; c.lineWidth = lw; c.setLineDash([2.1, 1.0]);
+    st.forEach((pl) => { c.beginPath(); pl.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke(); });
+  });
+  c.restore();
+}
 function sheetCanvas(k) {
   const s = state.product.sides[0], cv = mkCanvas(s.w * k, s.h * k), c = cv.getContext('2d');
   c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
-  c.setTransform(k, 0, 0, k, 0, 0); drawSide(c, s.key);
+  c.setTransform(k, 0, 0, k, 0, 0); drawSide(c, s.key); drawStitches(c);
   return cv;
 }
 const snapColor = () => { const pt = state.product.parts.find((x) => x.key === 'snap'); return pt.colors[state.colors.snap || 0].hex; };
@@ -1683,6 +1708,6 @@ $('saveReceiptImg').onclick = () => {
 window.addEventListener('resize', () => renderPreview());
 init();
 </script>
-<script src="viewer.js?v=20261210f"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=20261210g"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>

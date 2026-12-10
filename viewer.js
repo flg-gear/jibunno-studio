@@ -54,7 +54,7 @@
     const c = cv.getContext('2d');
     c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
     c.setTransform(pxPerMM, 0, 0, pxPerMM, -f.x * pxPerMM, -f.y * pxPerMM);
-    drawSide(c, key);
+    drawSide(c, key); drawStitches(c);
     return cv;
   }
   const partColor = (k) => { const p = state.product.parts.find((x) => x.key === k); return p.colors[state.colors[k]].hex; };
