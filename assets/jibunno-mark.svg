@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="JIBUNNO SERIES">
+  <!-- ジブンノ・シリーズのマーク（写真フレーム＋ポーチ）。ブランド画像のマークをSVGで描き直したもの -->
+  <g fill="currentColor">
+    <path d="M20 6h58v50l-8 1.4V14H28v45.6L20 61z"/>
+    <path d="M16 96l4-37 50-9 2 46z"/>
+    <path d="M70 50l17 33-15 13z"/>
+    <rect x="63" y="1" width="7" height="15" rx="3.5"/>
+  </g>
+  <path d="M71 56l4 25 9 1" fill="none" stroke="var(--mark-bg, #fff)" stroke-width="2.2" stroke-linejoin="round"/>
+  <rect x="65.3" y="4" width="2.4" height="8" rx="1.2" fill="var(--mark-bg, #fff)"/>
+</svg>

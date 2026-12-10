@@ -7,15 +7,21 @@
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&family=Noto+Serif+JP:wght@700&family=Zen+Maru+Gothic:wght@700&family=Yusei+Magic&family=Dela+Gothic+One&family=Oswald:wght@600&family=Caveat:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&family=Noto+Serif+JP:wght@700&family=Zen+Maru+Gothic:wght@700&family=Yusei+Magic&family=Dela+Gothic+One&family=Oswald:wght@600&family=Caveat:wght@700&family=Montserrat:wght@700;800&display=swap">
+<link rel="icon" href="assets/jibunno-mark.svg" type="image/svg+xml">
+<meta name="theme-color" content="#1f1d1a">
 <style>
   :root {
-    --ink: #1d1f21;
-    --muted: #6b7075;
-    --line: #dcdfe2;
-    --bg: #f5f5f3;
+    --ink: #1f1d1a;
+    --muted: #6f6a62;
+    --line: #e4ded3;
+    --bg: #f4f1ea;
     --card: #ffffff;
-    --accent: #2f5d50;
+    --accent: #2c696e;
+    --accent-soft: #e6f0f0;
+    --dark: #1f1d1a;
+    --mark-bg: #fff;
+    --radius: 16px;
     --warn: #b7791f;
     --bad: #c0392b;
     --ok: #2f7d4f;
@@ -26,28 +32,59 @@
     font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
     font-size: 15px; line-height: 1.6;
   }
-  header { padding: 20px 16px 8px; max-width: 1080px; margin: 0 auto; }
-  header h1 { font-size: 20px; margin: 0; letter-spacing: .04em; }
-  header p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
-  main { max-width: 1080px; margin: 0 auto; padding: 8px 16px 48px; display: grid; gap: 16px; }
+  /* ---- ブランドバー ---- */
+  .topbar { position: sticky; top: 0; z-index: 20; background: rgba(244,241,234,.92); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); --mark-bg: var(--bg); }
+  .topbar-in { max-width: 1120px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
+  .brand .mark { width: 34px; height: 34px; }
+  .brand-text { display: grid; font-family: Montserrat, "Avenir Next", sans-serif; font-weight: 800; font-size: 13px; line-height: 1.02; letter-spacing: .06em; }
+  .brand-sub { font-family: Montserrat, "Avenir Next", sans-serif; font-weight: 700; font-size: 9.5px; line-height: 1.15; letter-spacing: .18em; color: var(--muted); padding-left: 10px; border-left: 1px solid var(--line); }
+  .shop-link { margin-left: auto; font-family: Montserrat, sans-serif; font-weight: 700; font-size: 11px; letter-spacing: .14em; color: var(--ink); text-decoration: none; padding: 7px 12px; border: 1px solid var(--ink); border-radius: 99px; white-space: nowrap; }
+  .shop-link:hover { background: var(--ink); color: #fff; }
+  /* ---- ヒーロー ---- */
+  .hero { background: var(--dark); color: #f4f1ea; overflow: hidden; }
+  .hero-in { max-width: 1120px; margin: 0 auto; padding: 40px 16px 44px; display: grid; gap: 28px; align-items: center; }
+  @media (min-width: 860px) { .hero-in { grid-template-columns: 1.05fr 1fr; padding: 64px 24px; } }
+  .eyebrow { margin: 0 0 10px; font-size: 12px; letter-spacing: .2em; color: #b9b2a6; }
+  .hero h1 { margin: 0; font-size: clamp(30px, 4.4vw, 46px); line-height: 1.28; letter-spacing: .02em; font-weight: 800; }
+  .lead { margin: 16px 0 0; color: #d6d0c5; font-size: 14.5px; line-height: 1.85; max-width: 32em; }
+  .steps { list-style: none; padding: 0; margin: 22px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .steps li { display: flex; align-items: center; gap: 7px; font-size: 13px; padding: 6px 12px 6px 6px; border: 1px solid rgba(244,241,234,.22); border-radius: 99px; color: #eee8dd; }
+  .steps b { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #f4f1ea; color: var(--dark); font-size: 12px; font-family: Montserrat, sans-serif; }
+  .cta { display: inline-flex; align-items: center; gap: 10px; margin-top: 26px; padding: 14px 26px; border-radius: 99px; background: #f4f1ea; color: var(--dark); font-weight: 700; text-decoration: none; font-size: 15px; transition: transform .15s; }
+  .cta:hover { transform: translateY(-1px); }
+  .hero-photos { position: relative; aspect-ratio: 5 / 4; max-width: 520px; width: 100%; justify-self: center; }
+  .hero-photos img { position: absolute; width: 62%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; box-shadow: 0 18px 40px rgba(0,0,0,.45); border: 4px solid #f4f1ea; }
+  @media (max-width: 859px) { .hero-photos { order: -1; max-width: 330px; margin-bottom: -6px; } .hero-in { padding-top: 28px; gap: 20px; } }
+  .hero-photos .p1 { left: 4%; top: 30%; transform: rotate(-5deg); z-index: 3; }
+  .hero-photos .p2 { right: 2%; top: 2%; transform: rotate(6deg); z-index: 1; }
+  .hero-photos .p3 { right: 0; bottom: 0; transform: rotate(-1.5deg); z-index: 2; width: 52%; }
+  /* ---- フッター ---- */
+  .foot { max-width: 1120px; margin: 0 auto; padding: 8px 16px 40px; display: flex; gap: 12px; align-items: center; color: var(--muted); font-size: 12px; }
+  .foot .mark { width: 26px; height: 26px; color: var(--ink); flex: none; }
+  .foot p { margin: 0; line-height: 1.6; }
+  .foot a { color: var(--muted); }
+  main { max-width: 1120px; margin: 0 auto; padding: 28px 16px 40px; display: grid; gap: 18px; scroll-margin-top: 60px; }
   @media (min-width: 900px) { main { grid-template-columns: 1.15fr 1fr; align-items: start; } }
-  section.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
-  h2 { font-size: 15px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
-  h2 .num { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; }
+  section.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; box-shadow: 0 1px 2px rgba(31,29,26,.04), 0 6px 20px rgba(31,29,26,.04); }
+  h2 { font-size: 16px; margin: 0 0 14px; display: flex; align-items: center; gap: 10px; letter-spacing: .02em; }
+  h2 .num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 13px; font-family: Montserrat, sans-serif; font-weight: 700; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   select, input[type=text], textarea {
-    font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; width: 100%;
+    font: inherit; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; width: 100%;
   }
   button {
-    font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; color: var(--ink);
+    font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line); background: #fff; cursor: pointer; color: var(--ink); transition: border-color .15s, background .15s;
   }
-  button:hover { border-color: var(--accent); }
-  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button:hover { border-color: var(--ink); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; padding: 12px 22px; }
+  button.primary:hover { background: #245a5e; }
+  select:focus, input:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   button.primary:disabled { opacity: .45; cursor: not-allowed; }
-  .tabs { display: flex; gap: 4px; margin-bottom: 10px; }
-  .tabs button { flex: 1; }
-  .tabs button.active { background: var(--ink); color: #fff; border-color: var(--ink); }
-  .stage-wrap { position: relative; background: repeating-conic-gradient(#eceeef 0 25%, #fafafa 0 50%) 0 0 / 16px 16px; border-radius: 8px; padding: 14px; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 12px; padding: 4px; background: #efebe3; border-radius: 99px; }
+  .tabs button { flex: 1; border: 0; background: transparent; padding: 7px 10px; }
+  .tabs button.active { background: #fff; color: var(--ink); font-weight: 700; box-shadow: 0 1px 3px rgba(31,29,26,.15); }
+  .stage-wrap { position: relative; background: repeating-conic-gradient(#ece8df 0 25%, #f8f6f1 0 50%) 0 0 / 16px 16px; border-radius: 12px; padding: 14px; }
   #editor { width: 100%; height: auto; display: block; touch-action: none; cursor: grab; border-radius: 4px; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
   #editor.dragging { cursor: grabbing; }
   .drop-hint { position: absolute; inset: 14px; display: grid; place-items: center; text-align: center; color: var(--muted); pointer-events: none; font-size: 14px; }
@@ -57,30 +94,31 @@
   .controls label { font-size: 13px; color: var(--muted); }
   input[type=range] { width: 100%; }
   .checks { display: grid; gap: 6px; margin-top: 12px; }
-  .check { font-size: 13px; padding: 8px 10px; border-radius: 8px; background: #f3f4f5; }
+  .check { font-size: 13px; padding: 9px 12px; border-radius: 10px; background: #f4f1ea; }
   .check.ok { background: #e8f4ec; color: var(--ok); }
   .check.warn { background: #fdf3e1; color: var(--warn); }
   .check.bad { background: #fbe9e7; color: var(--bad); }
-  #preview { width: 100%; height: auto; display: block; border-radius: 8px; background: linear-gradient(#e9e7e2, #d9d6cf); }
+  #preview { width: 100%; height: auto; display: block; border-radius: 12px; background: linear-gradient(#e9e7e2, #d9d6cf); }
   .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
   .swatch { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); padding: 0; }
   .swatch.active { box-shadow: 0 0 0 2px var(--ink); }
   .small { font-size: 12px; color: var(--muted); }
-  .result { margin-top: 12px; padding: 14px; border-radius: 10px; background: #e8f4ec; display: none; }
-  .result .code { font-size: 26px; font-weight: 700; letter-spacing: .08em; user-select: all; }
-  .demo-badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 99px; background: #fdf3e1; color: var(--warn); margin-left: 6px; }
+  .result { margin-top: 14px; padding: 18px; border-radius: 14px; background: var(--accent-soft); border: 1px solid #cfe0e0; display: none; }
+  .result .code { font-family: Montserrat, sans-serif; font-size: 30px; font-weight: 800; letter-spacing: .08em; user-select: all; color: var(--accent); }
+  .demo-badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 99px; background: #fdf3e1; color: var(--warn); }
   .hidden { display: none !important; }
   .part { margin-top: 10px; }
   .part-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
   .part-head span { color: var(--muted); }
   .draft-list { display: grid; gap: 8px; }
-  .draft { display: grid; grid-template-columns: 72px 1fr auto; gap: 10px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 10px; }
-  .draft.current { border-color: var(--accent); background: #f2f7f5; }
+  .draft { display: grid; grid-template-columns: 72px 1fr auto; gap: 10px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 12px; }
+  .draft.current { border-color: var(--accent); background: var(--accent-soft); }
   .draft img { width: 72px; height: 48px; object-fit: cover; border-radius: 6px; background: #eee; }
   .draft .meta { font-size: 13px; line-height: 1.4; }
   .draft .meta b { display: block; font-size: 14px; }
   .draft .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 99px; background: #eceeef; color: var(--muted); }
   .draft .tag.sent { background: #e8f4ec; color: var(--ok); }
+  .draft .tag:not(.sent) { background: #efebe3; }
   .draft .btns { display: flex; gap: 6px; }
   .draft .btns button { padding: 6px 10px; font-size: 13px; }
   .text-panel { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
@@ -88,7 +126,7 @@
   .chips { display: flex; gap: 6px; flex-wrap: wrap; }
   .chip { font-size: 13px; padding: 4px 10px; border-radius: 99px; max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .chip.active { background: var(--ink); color: #fff; border-color: var(--ink); }
-  .text-edit { display: grid; gap: 8px; padding: 10px; border-radius: 10px; background: #f6f7f7; }
+  .text-edit { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: #f7f5f0; }
   .text-edit .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .text-edit label { font-size: 12px; color: var(--muted); display: block; }
   .swatch.sm { width: 26px; height: 26px; }
@@ -97,12 +135,41 @@
 </style>
 </head>
 <body>
-<header>
-  <h1>ジブンノ・シリーズ デザインスタジオ<span id="demoBadge" class="demo-badge hidden">お試しモード</span></h1>
-  <p>お気に入りの写真をアップロードして、仕上がりを確認してから入稿できます。注文前でもご利用いただけます。</p>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="https://shop.flg-gear.jp/categories/7368975" target="_top" aria-label="ジブンノ・シリーズ（FLGショップ）">
+      <svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><g fill="currentColor"><path d="M20 6h58v50l-8 1.4V14H28v45.6L20 61z"/><path d="M16 96l4-37 50-9 2 46z"/><path d="M70 50l17 33-15 13z"/><rect x="63" y="1" width="7" height="15" rx="3.5"/></g><path d="M71 56l4 25 9 1" fill="none" stroke="var(--mark-bg)" stroke-width="2.2" stroke-linejoin="round"/><rect x="65.3" y="4" width="2.4" height="8" rx="1.2" fill="var(--mark-bg)"/></svg>
+      <span class="brand-text"><b>JIBUNNO</b><b>SERIES</b></span>
+      <span class="brand-sub">DESIGN<br>STUDIO</span>
+    </a>
+    <span id="demoBadge" class="demo-badge hidden">お試しモード</span>
+    <a class="shop-link" href="https://shop.flg-gear.jp/categories/7368975" target="_top">FLG SHOP<span aria-hidden="true"> ↗</span></a>
+  </div>
 </header>
 
-<main>
+<section class="hero">
+  <div class="hero-in">
+    <div class="hero-copy">
+      <p class="eyebrow">ジブンノ・シリーズ デザインスタジオ</p>
+      <h1>あなたの写真を、<br>世界にひとつの<br>ギアに。</h1>
+      <p class="lead">お気に入りの写真をDCF（ダイニーマ）のポーチにプリント。配置・文字入れ・パーツの色まで、仕上がりを確かめてから入稿できます。ご注文前でも無料で使えます。</p>
+      <ol class="steps">
+        <li><b>1</b>写真を配置</li>
+        <li><b>2</b>仕上がりを確認</li>
+        <li><b>3</b>入稿して受付番号</li>
+        <li><b>4</b>BASEで購入</li>
+      </ol>
+      <a class="cta" href="#studio">デザインをはじめる<span aria-hidden="true">↓</span></a>
+    </div>
+    <div class="hero-photos" aria-hidden="true">
+      <img src="assets/hero/2.jpg" alt="" class="p2" loading="eager">
+      <img src="assets/hero/3.jpg" alt="" class="p3" loading="eager">
+      <img src="assets/hero/1.jpg" alt="" class="p1" loading="eager">
+    </div>
+  </div>
+</section>
+
+<main id="studio">
   <div style="display:grid; gap:16px;">
     <section class="card" id="draftCard">
       <h2>保存したデザイン</h2>
@@ -245,6 +312,11 @@
     </section>
   </div>
 </main>
+
+<footer class="foot">
+  <svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><g fill="currentColor"><path d="M20 6h58v50l-8 1.4V14H28v45.6L20 61z"/><path d="M16 96l4-37 50-9 2 46z"/><path d="M70 50l17 33-15 13z"/><rect x="63" y="1" width="7" height="15" rx="3.5"/></g></svg>
+  <p>ジブンノ・シリーズ by FLG ― DIGITAL CRAFT × ANALOG CRAFT<br><a href="https://shop.flg-gear.jp/" target="_top">shop.flg-gear.jp</a></p>
+</footer>
 
 <script>
 /* ================================================================
