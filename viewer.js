@@ -127,6 +127,18 @@
   }
 
   async function renderPhoto() {
+    try { await renderPhotoInner(); } catch (err) {
+      console.error(err);
+      $('photoNote').textContent = '写真風イメージを表示できませんでした。ページを再読み込みしてください。';
+    }
+  }
+  const recolorCache = new Map();
+  function recolorCached(k, hex) {
+    const key = state.product.id + k + hex;
+    if (!recolorCache.has(key)) recolorCache.set(key, recolor(assets[k], hex));
+    return recolorCache.get(key);
+  }
+  async function renderPhotoInner() {
     if (!state.product.photo) { $('photoNote').textContent = 'この商品の写真風イメージは準備中です'; return; }
     $('photoNote').textContent = '読み込み中…';
     await loadAssets();
@@ -156,7 +168,7 @@
     // パーツの色替え
     [['tape', 'tape'], ['cord', 'cord'], ['slider', 'slider']].forEach(([k, part]) => {
       const r = m[k]; if (!r) return;
-      base(() => c.drawImage(recolor(assets[k], partColor(part)), r.x, r.y));
+      base(() => c.drawImage(recolorCached(k, partColor(part)), r.x, r.y));
     });
     document.querySelectorAll('[data-photo-side]').forEach((b) => b.classList.toggle('active', +b.dataset.photoSide === photoSide));
     $('photoNote').textContent = '実物写真をもとにした合成イメージです。' + (m.faces
@@ -184,7 +196,7 @@
       ...(m.faces.end2 ? [[BF.endR, Q(m.faces.end2)]] : []),
     ].forEach(([src, q]) => {
       c.save(); c.beginPath(); c.moveTo(q[0][0], q[0][1]); q.slice(1).forEach((p) => c.lineTo(p[0], p[1])); c.closePath(); c.clip();
-      warpToQuad(c, src, q); c.restore();
+      warpToQuad(c, src, q, 10, 8); c.restore();   // ほぼ平らな面なので粗い格子で十分（スマホでの速さ優先）
     });
   }
 
