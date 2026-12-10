@@ -290,11 +290,16 @@
   function buildBox(pouch, fabric) {
     const { L, H, D } = boxDims(), PUFF = 3.5;
     three.ground.position.y = -H / 2 - PUFF - 0.5;
-    const geo = new T.BoxGeometry(L, H, D, 40, 20, 20);
-    const pos = geo.attributes.position, v = new T.Vector3();
+    const R = 9;   // 角の丸み（mm）。実物は生地なので角が立たない
+    const geo = new T.BoxGeometry(L, H, D, 64, 32, 32);
+    const pos = geo.attributes.position, v = new T.Vector3(), inner = new T.Vector3(), d = new T.Vector3();
+    const half = new T.Vector3(L / 2 - R, H / 2 - R, D / 2 - R);
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i);
       const n = [v.x / (L / 2), v.y / (H / 2), v.z / (D / 2)];
+      // 角を丸める：内側の箱に一番近い点から、半径Rの位置へ
+      inner.set(Math.max(-half.x, Math.min(half.x, v.x)), Math.max(-half.y, Math.min(half.y, v.y)), Math.max(-half.z, Math.min(half.z, v.z)));
+      d.subVectors(v, inner); if (d.lengthSq() > 1e-9) v.copy(inner).addScaledVector(d.normalize(), R);
       const ax = n.map(Math.abs).indexOf(Math.max(...n.map(Math.abs)));
       const o = [0, 1, 2].filter((k) => k !== ax);
       const bulge = PUFF * (1 - n[o[0]] ** 2) * (1 - n[o[1]] ** 2) * (ax === 1 && v.y < 0 ? 0.25 : 1);
@@ -321,26 +326,34 @@
       const cord = new T.Mesh(new T.TubeGeometry(curve, 64, 0.9, 8, false), cordMat); cord.castShadow = true; pouch.add(cord);
       const end = new T.Mesh(new T.CylinderGeometry(1.4, 1.1, 7, 16), endMat); end.position.set(x0 + d * 4.6, yTop - 14, D / 2 + PUFF + 2.2); pouch.add(end);
     });
-    // ファスナーテープ（上面のふくらみに沿わせた帯）
-    const tapeMat = new T.MeshStandardMaterial({ color: 0x1c1a1b, roughness: 0.6 });
-    const zg = new T.PlaneGeometry(L - 1, b.zip, 40, 1); zg.rotateX(-Math.PI / 2);
-    const zp = zg.attributes.position;
-    for (let i = 0; i < zp.count; i++) { const x = zp.getX(i), z = zp.getZ(i) + zc; const nx = x / (L / 2), nz = z / (D / 2); zp.setY(i, H / 2 + PUFF * (1 - nx * nx) * (1 - nz * nz) + 0.25); zp.setZ(i, z); }
-    zg.computeVertexNormals();
-    pouch.add(new T.Mesh(zg, tapeMat));
-    // 両端の面：ファスナーが端の中ほどまで続く
-    [-1, 1].forEach((sx) => {
-      const eg = new T.PlaneGeometry(b.zip, H / 2, 1, 20); eg.rotateY(sx * Math.PI / 2);
-      const ep = eg.attributes.position;
-      for (let i = 0; i < ep.count; i++) {
-        const y = ep.getY(i) + H / 4, z = ep.getZ(i) + zc; const ny = y / (H / 2), nz = z / (D / 2);
-        ep.setXYZ(i, sx * (L / 2 + PUFF * (1 - ny * ny) * (1 - nz * nz) + 0.25), y, z);
-      }
-      eg.computeVertexNormals();
-      pouch.add(new T.Mesh(eg, tapeMat));
-    });
-    const teeth = new T.Mesh(new T.BoxGeometry(L - 6, 0.8, 2.4), new T.MeshStandardMaterial({ color: 0x111111, roughness: 0.4 }));
-    teeth.position.set(0, H / 2 + PUFF + 0.4, zc); pouch.add(teeth);
+    // ファスナー：端の面の中ほど → 丸い角 → 上面 → 丸い角 → 反対の端の中ほど、を1本の帯で
+    const tapeMat = new T.MeshStandardMaterial({ color: 0x1c1a1b, roughness: 0.6, side: T.DoubleSide });
+    const path = [];   // [x, y, 外向きの法線x, 法線y, ふくらみ]
+    const ribbonPts = () => {
+      const xs = L / 2 - R, ys = H / 2 - R, steps = 10, pz = (z) => 1 - (z / (D / 2)) ** 2;
+      for (let k = 0; k <= 12; k++) { const y = 1.5 + (ys - 1.5) * k / 12, ny = y / (H / 2); path.push([-L / 2, y, -1, 0, 1 - ny * ny]); }
+      for (let k = 1; k < steps; k++) { const a = Math.PI - (Math.PI / 2) * k / steps; path.push([-xs + R * Math.cos(a), ys + R * Math.sin(a), Math.cos(a), Math.sin(a), 0]); }
+      for (let k = 0; k <= 40; k++) { const x = -xs + 2 * xs * k / 40, nx = x / (L / 2); path.push([x, H / 2, 0, 1, 1 - nx * nx]); }
+      for (let k = 1; k < steps; k++) { const a = Math.PI / 2 - (Math.PI / 2) * k / steps; path.push([xs + R * Math.cos(a), ys + R * Math.sin(a), Math.cos(a), Math.sin(a), 0]); }
+      for (let k = 12; k >= 0; k--) { const y = 1.5 + (ys - 1.5) * k / 12, ny = y / (H / 2); path.push([L / 2, y, 1, 0, 1 - ny * ny]); }
+      return pz;
+    };
+    const pz = ribbonPts();
+    const ribbon = (w, lift) => {
+      const verts = [], idx = [];
+      path.forEach(([x, y, nx, ny, f], k) => {
+        [-w / 2, w / 2].forEach((dz) => {
+          const z = zc + dz, o = PUFF * f * pz(z) + lift;
+          verts.push(x + nx * o, y + ny * o, z);
+        });
+        if (k) { const q = 2 * k; idx.push(q - 2, q - 1, q, q - 1, q + 1, q); }
+      });
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.Float32BufferAttribute(verts, 3)); g.setIndex(idx); g.computeVertexNormals();
+      return g;
+    };
+    pouch.add(new T.Mesh(ribbon(b.zip, 0.25), tapeMat));
+    pouch.add(new T.Mesh(ribbon(2.4, 0.6), new T.MeshStandardMaterial({ color: 0x111111, roughness: 0.4, side: T.DoubleSide })));   // 務歯
     const tabMat = new T.MeshStandardMaterial({ color: 0x141414, roughness: 0.8 });
     // ナイロンのプルタブ（幅10mm）：端の面の中央、ファスナーの終わり（縁）から外へ出る
     [-1, 1].forEach((s) => {
