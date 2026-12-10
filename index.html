@@ -1169,6 +1169,13 @@ function boxFaces(k, opt = {}) {
     c.fillStyle = tape; c.fillRect(n1, 0, b.zip, h2 - 1.5);
     c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(n1 + b.zip / 2 - 1.2, 0, 2.4, h2 - 3);
     c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(n1, 0, 1, h2 - 1.5); c.fillRect(zr - 1, 0, 1, h2 - 1.5);
+    // ナイロンのプルタブ（幅10mm）：ファスナーの終わり（端の面の中央）から下へ
+    if (opt.sliders) {
+      const tx = n1 + b.zip / 2 - 5;
+      c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(tx + 0.8, h2 - 2 + 0.8, 10, 11);
+      c.fillStyle = '#161616'; c.fillRect(tx, h2 - 2, 10, 11);
+      c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = 0.3; c.strokeRect(tx + 0.8, h2 - 1.2, 8.4, 9.4);
+    }
     // 縫い目（中央の横線）と、折り込みのシワ
     c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 0.5;
     c.beginPath(); c.moveTo(0, h2); c.lineTo(D, h2); c.stroke();

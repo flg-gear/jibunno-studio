@@ -297,7 +297,11 @@
     const teeth = new T.Mesh(new T.BoxGeometry(L - 6, 0.8, 2.4), new T.MeshStandardMaterial({ color: 0x111111, roughness: 0.4 }));
     teeth.position.set(0, H / 2 + PUFF + 0.4, zc); pouch.add(teeth);
     const tabMat = new T.MeshStandardMaterial({ color: 0x141414, roughness: 0.8 });
-    [-1, 1].forEach((s) => { const t = new T.Mesh(new T.BoxGeometry(8, 9, 1.6), tabMat); t.position.set(s * (L / 2 + PUFF + 2.5), 1, zc); t.castShadow = true; pouch.add(t); });
+    // ナイロンのプルタブ（幅10mm）：端の面の中央、ファスナーの終わり（縁）から外へ出る
+    [-1, 1].forEach((s) => {
+      const t = new T.Mesh(new T.BoxGeometry(11, 2.2, 10), tabMat);
+      t.position.set(s * (L / 2 + PUFF + 4.5), -1.5, zc); t.rotation.z = s * -0.45; t.castShadow = true; pouch.add(t);
+    });
     Object.assign(three, { boxMats: mats, boxKeys: keys, sliderMat, cordMat, tapeMat, front: null, back: null });
   }
 
