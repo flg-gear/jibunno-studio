@@ -332,6 +332,27 @@ const EXPORT_DPI = 300;
    finish  : 仕上がりで見える範囲（print内の位置）
    safe    : 文字や顔を入れない線（finishからの内側マージン）
    ※ 入稿サイズ＝実際の生地サイズ */
+/* パーツごとのカラー（先頭が標準色）。色は 2026-12-10 にいただいた実物写真から取った色（名前は仮。変更可） */
+const STD_PARTS = [
+  { key: 'tape', label: 'ファスナー', colors: [
+    { name: 'ブラック', hex: '#1c1a1b' }, { name: 'ホワイト', hex: '#ecece8' }, { name: 'ダークブラウン', hex: '#5a3a24' },
+    { name: 'キャメル', hex: '#8c5a1e' }, { name: 'ワインレッド', hex: '#7d0d14' }, { name: 'オレンジ', hex: '#ff3a12' },
+    { name: 'サーモン', hex: '#fb9c7c' }, { name: 'ピンク', hex: '#ee8a92' }, { name: 'イエロー', hex: '#f8b70e' },
+    { name: 'ミントグリーン', hex: '#85cf9a' }, { name: 'グリーン', hex: '#12802f' }, { name: 'ダークグリーン', hex: '#1d3b2c' },
+    { name: 'ライトブルー', hex: '#7cb3d6' }, { name: 'ブルー', hex: '#0a4c9a' }, { name: 'スレートブルー', hex: '#46566a' },
+    { name: 'スモーキーパープル', hex: '#957c87' }, { name: 'パープル', hex: '#3a1a63' } ] },
+  { key: 'slider', label: 'スライダー', colors: [
+    { name: 'ブラック', hex: '#1e1e1f', paint: true }, { name: 'シルバー', hex: '#c3c6c9' },
+    { name: 'ゴールド', hex: '#c9a54a' }, { name: 'レッド', hex: '#b3282b', paint: true } ] },
+  { key: 'cord', label: 'パラコード', colors: [
+    { name: 'ブラック', hex: '#2e2d30' }, { name: 'ホワイト', hex: '#eeeae0' }, { name: '蓄光グリーン', hex: '#e6ebc6' },
+    { name: 'グレー', hex: '#7d7977' }, { name: 'コヨーテ', hex: '#b39473' }, { name: 'ブラウン', hex: '#5c483d' },
+    { name: 'レッド', hex: '#d8262e' }, { name: 'ピンク', hex: '#e4506a' }, { name: 'オレンジ', hex: '#f95125' },
+    { name: 'イエロー', hex: '#f2c71f' }, { name: 'レモンイエロー', hex: '#e9d00b' }, { name: 'ライムグリーン', hex: '#86d83a' },
+    { name: 'ダークグリーン', hex: '#1f5a34' }, { name: 'ターコイズ', hex: '#4f8796' }, { name: 'ブルー', hex: '#233a9e' },
+    { name: 'ネイビー', hex: '#343c58' }, { name: 'パープル', hex: '#5a3488' } ] },
+];
+
 const PRODUCTS = [
   {
     id: '145634809',
@@ -352,27 +373,34 @@ const PRODUCTS = [
     sheet: { w: 216, h: 280, place: [ { key: 'front', x: 0, y: 0, rot: 0 }, { key: 'back', x: 0, y: 140, rot: 180 } ] },
     safe: 6,
     zipper: 'top',
-    /* パーツごとのカラー（先頭が標準色）。色名・色数は仮の値 */
-    /* パーツの色は 2026-12-10 にいただいた実物写真から取った色（名前は仮。変更可） */
-    parts: [
-      { key: 'tape', label: 'ファスナー', colors: [
-        { name: 'ブラック', hex: '#1c1a1b' }, { name: 'ホワイト', hex: '#ecece8' }, { name: 'ダークブラウン', hex: '#5a3a24' },
-        { name: 'キャメル', hex: '#8c5a1e' }, { name: 'ワインレッド', hex: '#7d0d14' }, { name: 'オレンジ', hex: '#ff3a12' },
-        { name: 'サーモン', hex: '#fb9c7c' }, { name: 'ピンク', hex: '#ee8a92' }, { name: 'イエロー', hex: '#f8b70e' },
-        { name: 'ミントグリーン', hex: '#85cf9a' }, { name: 'グリーン', hex: '#12802f' }, { name: 'ダークグリーン', hex: '#1d3b2c' },
-        { name: 'ライトブルー', hex: '#7cb3d6' }, { name: 'ブルー', hex: '#0a4c9a' }, { name: 'スレートブルー', hex: '#46566a' },
-        { name: 'スモーキーパープル', hex: '#957c87' }, { name: 'パープル', hex: '#3a1a63' } ] },
-      { key: 'slider', label: 'スライダー', colors: [
-        { name: 'ブラック', hex: '#1e1e1f', paint: true }, { name: 'シルバー', hex: '#c3c6c9' },
-        { name: 'ゴールド', hex: '#c9a54a' }, { name: 'レッド', hex: '#b3282b', paint: true } ] },
-      { key: 'cord', label: 'パラコード', colors: [
-        { name: 'ブラック', hex: '#2e2d30' }, { name: 'ホワイト', hex: '#eeeae0' }, { name: '蓄光グリーン', hex: '#e6ebc6' },
-        { name: 'グレー', hex: '#7d7977' }, { name: 'コヨーテ', hex: '#b39473' }, { name: 'ブラウン', hex: '#5c483d' },
-        { name: 'レッド', hex: '#d8262e' }, { name: 'ピンク', hex: '#e4506a' }, { name: 'オレンジ', hex: '#f95125' },
-        { name: 'イエロー', hex: '#f2c71f' }, { name: 'レモンイエロー', hex: '#e9d00b' }, { name: 'ライムグリーン', hex: '#86d83a' },
-        { name: 'ダークグリーン', hex: '#1f5a34' }, { name: 'ターコイズ', hex: '#4f8796' }, { name: 'ブルー', hex: '#233a9e' },
-        { name: 'ネイビー', hex: '#343c58' }, { name: 'パープル', hex: '#5a3488' } ] },
+    parts: STD_PARTS,
+  },
+  {
+    id: '145634756',
+    name: 'A4-FRAME ボックスポーチ',
+    price: 4900,                          /* 本体＝DCF。DCFハイブリッドはBASEのオプション「素材」で＋1,000円（計5,900円） */
+    priceLabel: 'DCF ¥4,900／DCFハイブリッド ¥5,900',
+    url: 'https://shop.flg-gear.jp/items/145634756',
+    shape: 'box',
+    note: '仕上がり 約 長さ15cm × 幅7.5cm × マチ7cm／A4サイズ1枚の生地を箱型に縫い上げます（全面プリント）／点線が折り目です／素材（DCF・DCFハイブリッド）はBASEのご注文時に選びます',
+    sides: [ { key: 'sheet', label: '全面', w: 216, h: 279 } ],
+    /* 生地＝デザイン＝216×279mm。上下の縁どうしをファスナーでつないで筒にする。縫い代は上下5mm・左右7mm */
+    finish: { x: 7, y: 5, w: 202, h: 269, r: 0 },
+    safe: 3,
+    /* 入稿データには、生地だけ見ても折り目が分かるよう、左右の縫い代（7mm）の中にマークを入れる */
+    sheet: { w: 216, h: 279, label: '全面シート', place: [ { key: 'sheet', x: 0, y: 0, rot: 0 } ], marks: { ys: [67.5, 211.5], len: 6, inset: 0 } },
+    /* 折り目（型紙の線）と、各面の範囲（mm） */
+    folds: { h: [32, 67.5, 103, 176, 211.5, 247], v: [42, 174] },
+    box: { x0: 42, x1: 174, xe: [7, 209], topN: [5, 32], front: [32, 103], bottom: [103, 176], back: [176, 247], topF: [247, 274], zip: 19 },
+    faces: [
+      { y: [5, 32], label: '上面（ファスナー脇）' },
+      { y: [32, 103], label: '側面A' },
+      { y: [103, 176], label: '底面' },
+      { y: [176, 247], label: '側面B（仕上がりでは上下逆向き）' },
+      { y: [247, 274], label: '上面（ファスナー脇）' },
     ],
+    zipper: 'edges',
+    parts: STD_PARTS,
   },
 ];
 
@@ -400,7 +428,9 @@ function init() {
   $('product').onchange = () => { selectProduct(+$('product').value); scheduleSave(); };
   if (!ENDPOINT) $('demoBadge').classList.remove('hidden');
   buildTextPanel();
-  selectProduct(0);
+  // 商品ページからのリンク（?item=商品ID）でその商品を選んだ状態にする
+  const want = new URLSearchParams(location.search).get('item');
+  selectProduct(Math.max(0, PRODUCTS.findIndex((p) => p.id === want)));
   startNewDraft();
   refreshDraftList();
 }
@@ -434,6 +464,7 @@ function selectProduct(i) {
     box.appendChild(wrapEl);
   });
   renderAll();
+  if (window.onProductChange) window.onProductChange();
 }
 
 /* ---------- 画像読み込み（HEICは自動でJPEGに変換） ---------- */
@@ -722,11 +753,16 @@ function renderEditor() {
   const m = p.safe;
   c.strokeStyle = '#1e88e5'; c.beginPath(); roundRectPath(c, f.x + m, f.y + m, f.w - 2 * m, f.h - 2 * m, 2); c.stroke();
   c.setLineDash([]);
+  if (p.folds) drawFoldGuides(c, s, p);
+  if (p.zipper === 'edges') {
+    c.fillStyle = 'rgba(0,0,0,.6)'; c.font = '2.6px sans-serif'; c.textAlign = 'center';
+    c.fillText(`ファスナー側（縫い代${f.y}mm・表に出ません）`, s.w / 2, f.y / 2 + 1); c.fillText(`ファスナー側（縫い代${s.h - f.y - f.h}mm・表に出ません）`, s.w / 2, s.h - (s.h - f.y - f.h) / 2 + 1); c.textAlign = 'start';
+  }
   if (p.zipper === 'top') {
     c.fillStyle = 'rgba(0,0,0,.6)'; c.font = '3px sans-serif'; c.textAlign = 'center';
     c.fillText(`ファスナー側（縫い代${f.y}mm・表に出ません）`, s.w / 2, f.y / 2 + 1.1); c.textAlign = 'start';
   }
-  if (p.sheet) {
+  if (p.shape === 'flat') {
     c.fillStyle = 'rgba(255,255,255,.8)'; c.fillRect(s.w / 2 - 14, s.h - 4.2, 28, 4.2);
     c.fillStyle = 'rgba(0,0,0,.6)'; c.font = '3px sans-serif'; c.textAlign = 'center';
     c.fillText('折り目（反対の面へ続く）', s.w / 2, s.h - 1.1); c.textAlign = 'start';
@@ -739,6 +775,31 @@ function renderEditor() {
   }
   $('dropHint').classList.toggle('hidden', !!L.img || textsOf(s.key).length > 0);
   [...$('sideTabs').children].forEach((b, i) => b.classList.toggle('active', i === state.side));
+}
+/* ボックスポーチ：折り目の点線と、各面の名前 */
+function drawFoldGuides(c, s, p) {
+  const f = p.finish;
+  c.save();
+  c.lineWidth = 0.4; c.setLineDash([1.6, 1.2]); c.strokeStyle = 'rgba(20,90,70,.85)';
+  p.folds.h.forEach((y) => { c.beginPath(); c.moveTo(f.x, y); c.lineTo(f.x + f.w, y); c.stroke(); });
+  p.folds.v.forEach((x) => { c.beginPath(); c.moveTo(x, f.y); c.lineTo(x, f.y + f.h); c.stroke(); });
+  c.setLineDash([]);
+  const tag = (t, x, y, rot) => {
+    c.save(); c.translate(x, y); if (rot) c.rotate(rot);
+    c.font = '600 3.2px sans-serif'; const w = c.measureText(t).width + 3;
+    c.fillStyle = 'rgba(255,255,255,.82)'; c.fillRect(-w / 2, -2.6, w, 4.2);
+    c.fillStyle = 'rgba(20,70,60,.95)'; c.textAlign = 'center'; c.fillText(t, 0, 0.6); c.restore();
+  };
+  const b = p.box, mid = (b.x0 + b.x1) / 2;
+  p.faces.forEach((fc) => tag(fc.label, mid, (fc.y[0] + fc.y[1]) / 2));
+  tag('端（左右のマチに折り込まれます）', (b.xe[0] + b.x0) / 2, s.h / 2, -Math.PI / 2);
+  tag('端（左右のマチに折り込まれます）', (b.x1 + b.xe[1]) / 2, s.h / 2, Math.PI / 2);
+  // 生地の折り目マーク（入稿データにも入ります）
+  [['#fff', 0.7], ['#111', 0.3]].forEach(([col, lw]) => {
+    c.strokeStyle = col; c.lineWidth = lw;
+    p.sheet.marks.ys.forEach((y) => { c.beginPath(); c.moveTo(0, y); c.lineTo(p.sheet.marks.len, y); c.moveTo(s.w - p.sheet.marks.len, y); c.lineTo(s.w, y); c.stroke(); });
+  });
+  c.restore();
 }
 function roundRectPath(c, x, y, w, h, r, reverse) {
   if (reverse) {
@@ -829,6 +890,11 @@ function textChecks(s, out) {
       out.push(['bad', `${s.label}：文字${name}が仕上がり線の外にはみ出しています（縫い代に隠れます）`]);
     else if (Math.min(...xs) < f.x + m || Math.max(...xs) > f.x + f.w - m || Math.min(...ys) < f.y + m || Math.max(...ys) > f.y + f.h - m)
       out.push(['warn', `${s.label}：文字${name}が端に近く、縫い目や折り目にかかる可能性があります`]);
+    if (state.product.folds) {
+      const fl = state.product.folds, x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      if (fl.h.some((y) => y > y0 && y < y1) || fl.v.some((x) => x > x0 && x < x1))
+        out.push(['warn', `${s.label}：文字${name}が折り目（点線）にかかっています。折り目をまたぐと、仕上がりで文字が曲がって見えます`]);
+    }
     if (t.size < 5) out.push(['warn', `${s.label}：文字${name}が小さく（${t.size}mm）、つぶれて読みにくくなる可能性があります`]);
     if (isLight(t.color) && !t.outline) out.push(['warn', `${s.label}：文字${name}は明るい色です。白に近い色はインクが乗らず、生地の色になります`]);
   });
@@ -875,7 +941,15 @@ function noiseCanvas() {
   for (let i = 0; i < 256; i += 9) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + 40, 256); c.stroke(); c.beginPath(); c.moveTo(0, i); c.lineTo(256, i - 30); c.stroke(); }
   return noise;
 }
+function syncPartSwatches() {
+  const p = state.product;
+  p.parts.forEach((pt) => {
+    [...document.querySelector(`[data-part="${pt.key}"]`).children].forEach((b, i) => b.classList.toggle('active', i === state.colors[pt.key]));
+    document.querySelector(`[data-name="${pt.key}"]`).textContent = pt.colors[state.colors[pt.key]].name + (state.colors[pt.key] === 0 ? '（標準）' : '');
+  });
+}
 function renderPreview() {
+  if (state.product.shape === 'box') { renderBoxPreview(); syncPartSwatches(); return; }
   const p = state.product, f = p.finish;
   const col = (k) => p.parts.find((x) => x.key === k).colors[state.colors[k]].hex;
   const tape = col('tape'), slider = col('slider'), cord = col('cord');
@@ -961,9 +1035,161 @@ function renderPreview() {
     c.fillStyle = '#55595d'; c.font = '5px sans-serif'; c.textAlign = 'center';
     c.fillText(s.label, ox + f.w / 2, oy + f.h + 7);
   });
-  p.parts.forEach((pt) => {
-    [...document.querySelector(`[data-part="${pt.key}"]`).children].forEach((b, i) => b.classList.toggle('active', i === state.colors[pt.key]));
-    document.querySelector(`[data-name="${pt.key}"]`).textContent = pt.colors[state.colors[pt.key]].name + (state.colors[pt.key] === 0 ? '（標準）' : '');
+  syncPartSwatches();
+}
+
+/* ---------- ボックスポーチ：シートから各面の画像を作る ---------- */
+/* 筒の向き：側面A（front）→底面→側面B（back）→上面奥（topF）→ファスナー→上面手前（topN）→側面A
+   端（マチ）は、左右の縁から35mmを四方から三角に折り込んだ形として近似する */
+function mkCanvas(w, h) { const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(w)); cv.height = Math.max(1, Math.round(h)); return cv; }
+function drawTri(ctx, img, s0, s1, s2, d0, d1, d2) {
+  const cx = (d0[0] + d1[0] + d2[0]) / 3, cy = (d0[1] + d1[1] + d2[1]) / 3;
+  const grow = (q) => { const dx = q[0] - cx, dy = q[1] - cy, l = Math.hypot(dx, dy) || 1; return [q[0] + dx / l * 0.7, q[1] + dy / l * 0.7]; };
+  const e0 = grow(d0), e1 = grow(d1), e2 = grow(d2);
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(e0[0], e0[1]); ctx.lineTo(e1[0], e1[1]); ctx.lineTo(e2[0], e2[1]); ctx.closePath(); ctx.clip();
+  const den = s0[0] * (s1[1] - s2[1]) + s1[0] * (s2[1] - s0[1]) + s2[0] * (s0[1] - s1[1]);
+  const a = (d0[0] * (s1[1] - s2[1]) + d1[0] * (s2[1] - s0[1]) + d2[0] * (s0[1] - s1[1])) / den;
+  const b = (d0[1] * (s1[1] - s2[1]) + d1[1] * (s2[1] - s0[1]) + d2[1] * (s0[1] - s1[1])) / den;
+  const c = (d0[0] * (s2[0] - s1[0]) + d1[0] * (s0[0] - s2[0]) + d2[0] * (s1[0] - s0[0])) / den;
+  const d = (d0[1] * (s2[0] - s1[0]) + d1[1] * (s0[0] - s2[0]) + d2[1] * (s1[0] - s0[0])) / den;
+  const e = (d0[0] * (s1[0] * s2[1] - s2[0] * s1[1]) + d1[0] * (s2[0] * s0[1] - s0[0] * s2[1]) + d2[0] * (s0[0] * s1[1] - s1[0] * s0[1])) / den;
+  const f = (d0[1] * (s1[0] * s2[1] - s2[0] * s1[1]) + d1[1] * (s2[0] * s0[1] - s0[0] * s2[1]) + d2[1] * (s0[0] * s1[1] - s1[0] * s0[1])) / den;
+  ctx.transform(a, b, c, d, e, f);
+  ctx.drawImage(img, 0, 0);
+  ctx.restore();
+}
+function boxDims() {
+  const b = state.product.box;
+  const top = (b.topN[1] - b.topN[0]) + b.zip + (b.topF[1] - b.topF[0]);
+  return { L: b.x1 - b.x0, H: b.front[1] - b.front[0], D: top, B: b.bottom[1] - b.bottom[0] };
+}
+function boxFaces(k, opt = {}) {
+  const p = state.product, b = p.box, s = p.sides[0];
+  const src = mkCanvas(s.w * k, s.h * k), sc = src.getContext('2d');
+  sc.fillStyle = '#fff'; sc.fillRect(0, 0, src.width, src.height);
+  sc.setTransform(k, 0, 0, k, 0, 0); drawSide(sc, s.key);
+  const { L, H, D } = boxDims();
+  const tape = p.parts.find((x) => x.key === 'tape').colors[state.colors.tape].hex;
+  const crop = (y0, y1, rot) => {
+    const cv = mkCanvas(L * k, (y1 - y0) * k), c = cv.getContext('2d');
+    if (rot) { c.translate(cv.width, cv.height); c.rotate(Math.PI); }
+    c.drawImage(src, b.x0 * k, y0 * k, L * k, (y1 - y0) * k, 0, 0, cv.width, cv.height);
+    return cv;
+  };
+  const out = { front: crop(...b.front), bottom: crop(...b.bottom), back: crop(...b.back, true) };
+  // 上面：奥のファスナー脇 → ファスナー → 手前のファスナー脇（画像の上が奥）
+  const nF = b.topF[1] - b.topF[0], nN = b.topN[1] - b.topN[0];
+  const top = mkCanvas(L * k, D * k), tc = top.getContext('2d');
+  tc.drawImage(src, b.x0 * k, b.topF[0] * k, L * k, nF * k, 0, 0, L * k, nF * k);
+  tc.drawImage(src, b.x0 * k, b.topN[0] * k, L * k, nN * k, 0, (nF + b.zip) * k, L * k, nN * k);
+  tc.setTransform(k, 0, 0, k, 0, 0);
+  tc.fillStyle = tape; tc.fillRect(0, nF, L, b.zip);
+  tc.fillStyle = 'rgba(255,255,255,.14)'; tc.fillRect(0, nF, L, 1);
+  tc.fillStyle = 'rgba(0,0,0,.25)'; tc.fillRect(0, nF + b.zip - 1, L, 1);
+  tc.fillStyle = 'rgba(0,0,0,.45)'; tc.fillRect(1, nF + b.zip / 2 - 1.2, L - 2, 2.4);   // 務歯
+  tc.strokeStyle = 'rgba(0,0,0,.25)'; tc.lineWidth = 0.3;
+  [nF + 2.2, nF + b.zip - 2.2].forEach((y) => { tc.beginPath(); tc.moveTo(0, y); tc.lineTo(L, y); tc.stroke(); });   // ステッチ
+  if (opt.sliders) {
+    const sl = p.parts.find((x) => x.key === 'slider').colors[state.colors.slider].hex;
+    const cy = nF + b.zip / 2;
+    [-1, 1].forEach((d) => { const x = L * 0.3 + d * 4.2; tc.fillStyle = sl; tc.fillRect(x - 3.3, cy - 3.2, 6.6, 6.4); tc.strokeStyle = 'rgba(0,0,0,.4)'; tc.strokeRect(x - 3.3, cy - 3.2, 6.6, 6.4); tc.fillStyle = 'rgba(255,255,255,.4)'; tc.fillRect(x - 2.6, cy - 2.6, 5.2, 0.8); });
+  }
+  out.top = top;
+  // 端（マチ）：四方の三角で構成。xe=縁から35mm内側（折り込みの奥）
+  const end = (right) => {
+    const cv = mkCanvas(D * k, H * k), c = cv.getContext('2d');
+    c.fillStyle = '#e9e6dc'; c.fillRect(0, 0, cv.width, cv.height);
+    const ex = right ? b.x1 : b.x0, ax = right ? b.xe[1] : b.xe[0];
+    const S = (x, y) => [x * k, y * k], P = (x, y) => [x * k, y * k];
+    const C = P(D / 2, H / 2), mid = (r) => (r[0] + r[1]) / 2;
+    const tri = (s0, s1, s2, d0, d1, d2) => drawTri(c, src, S(...s0), S(...s1), S(...s2), d0, d1, d2);
+    const zl = right ? nN : nF, zr = zl + b.zip;
+    if (right) {   // 右の端：左が側面A（手前）
+      tri([ex, b.front[0]], [ex, b.front[1]], [ax, mid(b.front)], P(0, 0), P(0, H), C);
+      tri([ex, b.back[1]], [ex, b.back[0]], [ax, mid(b.back)], P(D, 0), P(D, H), C);
+      tri([ex, b.bottom[0]], [ex, b.bottom[1]], [ax, mid(b.bottom)], P(0, H), P(D, H), C);
+      tri([ex, b.topN[1]], [ex, b.topN[0]], [ax, mid(b.topN)], P(0, 0), P(zl, 0), C);
+      tri([ex, b.topF[1]], [ex, b.topF[0]], [ax, mid(b.topF)], P(zr, 0), P(D, 0), C);
+    } else {       // 左の端：左が側面B（奥）
+      tri([ex, b.back[1]], [ex, b.back[0]], [ax, mid(b.back)], P(0, 0), P(0, H), C);
+      tri([ex, b.front[0]], [ex, b.front[1]], [ax, mid(b.front)], P(D, 0), P(D, H), C);
+      tri([ex, b.bottom[1]], [ex, b.bottom[0]], [ax, mid(b.bottom)], P(0, H), P(D, H), C);
+      tri([ex, b.topF[1]], [ex, b.topF[0]], [ax, mid(b.topF)], P(0, 0), P(zl, 0), C);
+      tri([ex, b.topN[0]], [ex, b.topN[1]], [ax, mid(b.topN)], P(zr, 0), P(D, 0), C);
+    }
+    c.setTransform(k, 0, 0, k, 0, 0);
+    c.fillStyle = tape; c.beginPath(); c.moveTo(zl, 0); c.lineTo(zr, 0); c.lineTo(D / 2 + 1.5, 9); c.lineTo(D / 2 - 1.5, 9); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = 0.4;
+    [[0, 0], [D, 0], [0, H], [D, H]].forEach(([x, y]) => { c.beginPath(); c.moveTo(x, y); c.lineTo(D / 2, H / 2); c.stroke(); });
+    c.beginPath(); c.moveTo(D * 0.25, H / 2); c.lineTo(D * 0.75, H / 2); c.stroke();
+    return cv;
+  };
+  out.endR = end(true); out.endL = end(false);
+  return out;
+}
+/* イラスト：手前（側面A・上面・右の端）と奥（側面B・上面・左の端）の2方向 */
+function renderBoxPreview() {
+  const p = state.product, K = 3, kf = 4;
+  const { L, H, D } = boxDims();
+  const F = boxFaces(kf, { sliders: true });
+  const dx = D * 0.5, dy = -D * 0.36, pad = 12, label = 10, gap = 14;
+  const vw = L + dx + 8, vh = H - dy + label;
+  const vertical = (preview.parentElement.clientWidth || 600) < 560;
+  const cols = vertical ? 1 : 2, rows = vertical ? 2 : 1;
+  preview.width = (pad * 2 + cols * vw + (cols - 1) * gap) * K;
+  preview.height = (pad * 2 + rows * vh + (rows - 1) * gap) * K;
+  const c = pctx;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, preview.width, preview.height);
+  const put = (img, p0, p1, p2, shade) => {
+    c.save();
+    c.setTransform(K, 0, 0, K, 0, 0);
+    c.transform((p1[0] - p0[0]) / img.width, (p1[1] - p0[1]) / img.width, (p2[0] - p0[0]) / img.height, (p2[1] - p0[1]) / img.height, p0[0], p0[1]);
+    if ('filter' in c) c.filter = 'saturate(0.85) contrast(0.93) sepia(0.12)';
+    c.drawImage(img, 0, 0);
+    c.filter = 'none';
+    c.globalCompositeOperation = 'overlay'; c.globalAlpha = 0.18;
+    c.fillStyle = c.createPattern(noiseCanvas(), 'repeat'); c.fillRect(0, 0, img.width, img.height);
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+    if (shade) { c.fillStyle = shade; c.fillRect(0, 0, img.width, img.height); }
+    const g = c.createLinearGradient(0, 0, 0, img.height);
+    g.addColorStop(0, 'rgba(255,255,255,.07)'); g.addColorStop(1, 'rgba(0,0,0,.08)');
+    c.fillStyle = g; c.fillRect(0, 0, img.width, img.height);
+    c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = img.width / 300; c.strokeRect(0, 0, img.width, img.height);
+    c.restore();
+  };
+  const cord = p.parts.find((x) => x.key === 'cord').colors[state.colors.cord].hex;
+  [0, 1].forEach((i) => {
+    const col = vertical ? 0 : i, row = vertical ? i : 0;
+    const ox = pad + col * (vw + gap) + 2, oy = pad + row * (vh + gap) - dy;
+    // 影
+    c.save(); c.setTransform(K, 0, 0, K, 0, 0);
+    c.fillStyle = 'rgba(0,0,0,.18)'; c.filter = 'blur(2px)';
+    c.beginPath(); c.moveTo(ox + 2, oy + H + 1); c.lineTo(ox + L + 3, oy + H + 1); c.lineTo(ox + L + dx + 4, oy + H + dy + 2); c.lineTo(ox + dx, oy + H + dy + 2); c.closePath(); c.fill();
+    c.restore();
+    const FL = [ox, oy], FR = [ox + L, oy], BL = [ox + dx, oy + dy], BR = [ox + L + dx, oy + dy], FRb = [ox + L, oy + H], FLb = [ox, oy + H];
+    if (i === 0) {
+      put(F.front, FL, FR, FLb);
+      put(F.top, BL, BR, FL, 'rgba(255,255,255,.06)');
+      put(F.endR, FR, BR, FRb, 'rgba(0,0,0,.13)');
+      // パラコードの引き手（上面のスライダーから手前へ垂らす）
+      c.save(); c.setTransform(K, 0, 0, K, 0, 0); c.strokeStyle = cord; c.lineWidth = 1.2; c.lineCap = 'round';
+      const zy = (p.box.topF[1] - p.box.topF[0] + p.box.zip / 2) / D;   // 上面の奥からファスナー中心までの割合
+      [-1, 1].forEach((d) => {
+        const u = 0.3 + d * 4.2 / L, sx = ox + L * u + dx * (1 - zy), sy = oy + dy * (1 - zy);
+        c.beginPath(); c.moveTo(sx, sy); c.bezierCurveTo(sx + d * 3, sy + 8, sx + d * 5, oy + 6, sx + d * 5, oy + 14); c.stroke();
+        c.fillStyle = '#121212'; c.fillRect(sx + d * 5 - 1, oy + 13, 2, 5);
+      });
+      c.restore();
+    } else {
+      put(F.back, FL, FR, FLb);
+      put(F.top, FR, FL, BR, 'rgba(255,255,255,.06)');   // 奥から見るので上面は180°回る
+      put(F.endL, FR, BR, FRb, 'rgba(0,0,0,.13)');
+    }
+    c.save(); c.setTransform(K, 0, 0, K, 0, 0);
+    c.fillStyle = '#55595d'; c.font = '5px sans-serif'; c.textAlign = 'center';
+    c.fillText(i === 0 ? '側面A側から' : '側面B側から', ox + (L + dx) / 2, oy + H + 9);
+    c.restore();
   });
 }
 
@@ -1131,6 +1357,15 @@ function exportSheet() {
     drawSide(c, pl.key);
     c.restore();
   });
+  if (sh.marks) {   // 折り目マーク（左右の縫い代の中だけに入れる）
+    c.setTransform(pxPerMM, 0, 0, pxPerMM, 0, 0);
+    c.lineCap = 'butt';
+    // 白いフチの上に黒い線（黒っぽいデザインでも見えるように）
+    [['#fff', 0.7], ['#000', 0.3]].forEach(([col, lw]) => {
+      c.strokeStyle = col; c.lineWidth = lw;
+      sh.marks.ys.forEach((y) => { c.beginPath(); c.moveTo(0, y); c.lineTo(sh.marks.len, y); c.moveTo(sh.w - sh.marks.len, y); c.lineTo(sh.w, y); c.stroke(); });
+    });
+  }
   return cv.toDataURL('image/jpeg', 0.95);
 }
 function exportSide(s) {
@@ -1164,7 +1399,7 @@ $('submitBtn').onclick = async () => {
   await ensureFonts();
   const receipt = makeReceipt();
   const files = p.sheet
-    ? [{ side: '表裏シート', name: `${receipt}_${p.sheet.w}x${p.sheet.h}mm.jpg`, data: exportSheet() }]
+    ? [{ side: p.sheet.label || '表裏シート', name: `${receipt}_${p.sheet.w}x${p.sheet.h}mm.jpg`, data: exportSheet() }]
     : p.sides.map((s) => ({ side: s.label, name: `${receipt}_${s.key}.jpg`, data: exportSide(s) }));
   const previewData = preview.toDataURL('image/jpeg', 0.85);
   const payload = {

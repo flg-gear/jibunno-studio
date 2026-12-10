@@ -28,6 +28,15 @@
     b.onclick = () => { photoSide = +b.dataset.photoSide; renderPhoto(); };
   });
 
+  /* 商品が変わったら：写真風の素材がない商品は写真風タブを隠す。3Dは形を作り直す */
+  window.onProductChange = function () {
+    const hasPhoto = !!state.product.photo;
+    const pb = document.querySelector('[data-view="photo"]'); if (pb) pb.classList.toggle('hidden', !hasPhoto);
+    if (!hasPhoto && mode === 'photo') setMode('illust');
+    assetsPromise = null; photoSide = 0;
+    if (mode === '3d') update3DTextures();
+  };
+
   /* デザインが変わったら、表示中のビューだけ更新（間引きあり） */
   window.onDesignChange = function () {
     if (mode === 'illust') return;
@@ -189,13 +198,102 @@
     Object.assign(sun.shadow.camera, { left: -180, right: 180, top: 180, bottom: -180, near: 10, far: 800 });
     scene.add(sun);
     const ground = new T.Mesh(new T.PlaneGeometry(1200, 1200), new T.ShadowMaterial({ opacity: 0.18 }));
-    ground.rotation.x = -Math.PI / 2; ground.position.y = -f.h / 2 - 0.5; ground.receiveShadow = true;
+    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
     scene.add(ground);
+    three = { renderer, scene, camera, ground, pouch: null, shape: null, yaw: -0.5, pitch: 0.18, dist: 420, auto: true, last: performance.now() };
+    buildPouch();
 
-    const pouch = new T.Group(); scene.add(pouch);
-    const W = f.w, Hh = f.h, PUFF = 17;
-    // 布の質感（細かいシワ）をバンプマップに
+    // 操作：ドラッグで回転、ホイール・ピンチで拡大
+    const el = renderer.domElement, pts = new Map(); let pinch = null;
+    el.addEventListener('pointerdown', (e) => { try { el.setPointerCapture(e.pointerId); } catch (_) {} pts.set(e.pointerId, [e.clientX, e.clientY]); three.auto = false; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), dist: three.dist }; } });
+    el.addEventListener('pointermove', (e) => {
+      if (!pts.has(e.pointerId)) return;
+      const p = pts.get(e.pointerId); const now = [e.clientX, e.clientY]; pts.set(e.pointerId, now);
+      if (pts.size === 1) { three.yaw -= (now[0] - p[0]) * 0.01; three.pitch = Math.max(-0.9, Math.min(1.2, three.pitch + (now[1] - p[1]) * 0.008)); }
+      else if (pinch) { const [a, b] = [...pts.values()]; three.dist = Math.max(220, Math.min(800, pinch.dist * pinch.d / Math.hypot(a[0] - b[0], a[1] - b[1]))); }
+    });
+    const end = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    el.addEventListener('wheel', (e) => { e.preventDefault(); three.auto = false; three.dist = Math.max(220, Math.min(800, three.dist * Math.exp(e.deltaY * 0.001))); }, { passive: false });
+    $('threeReset').onclick = () => Object.assign(three, three.home, { auto: true });
+    window.addEventListener('resize', resize3D);
+  }
+
+  /* 商品の形に合わせて本体を作る（商品を切り替えたら作り直す） */
+  function buildPouch() {
+    if (three.pouch) {
+      three.scene.remove(three.pouch);
+      three.pouch.traverse((o) => { if (o.geometry) o.geometry.dispose(); const ms = o.material ? [].concat(o.material) : []; ms.forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); }); });
+    }
+    three.shape = state.product.shape;
+    const pouch = new T.Group(); three.scene.add(pouch); three.pouch = pouch;
     const bump = new T.CanvasTexture(noiseCanvas()); bump.wrapS = bump.wrapT = T.RepeatWrapping; bump.repeat.set(3, 2);
+    const fabric = () => {
+      const tex = new T.CanvasTexture(document.createElement('canvas'));
+      tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8;
+      return new T.MeshPhysicalMaterial({
+        map: tex, color: 0xf3eee2, roughness: 0.42, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.35,
+        bumpMap: bump, bumpScale: 0.35, sheen: 0.3, sheenColor: 0xffffff, side: T.FrontSide,
+      });
+    };
+    three.home = three.shape === 'box' ? { yaw: -0.6, pitch: 0.32, dist: 300 } : { yaw: -0.5, pitch: 0.18, dist: 420 };
+    Object.assign(three, three.home);
+    if (three.shape === 'box') buildBox(pouch, fabric); else buildFlat(pouch, fabric);
+  }
+
+  /* ボックスポーチ：直方体を少しふくらませ、6面それぞれにシートから切り出した画像を貼る */
+  function buildBox(pouch, fabric) {
+    const { L, H, D } = boxDims(), PUFF = 3.5;
+    three.ground.position.y = -H / 2 - PUFF - 0.5;
+    const geo = new T.BoxGeometry(L, H, D, 40, 20, 20);
+    const pos = geo.attributes.position, v = new T.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      const n = [v.x / (L / 2), v.y / (H / 2), v.z / (D / 2)];
+      const ax = n.map(Math.abs).indexOf(Math.max(...n.map(Math.abs)));
+      const o = [0, 1, 2].filter((k) => k !== ax);
+      const bulge = PUFF * (1 - n[o[0]] ** 2) * (1 - n[o[1]] ** 2) * (ax === 1 && v.y < 0 ? 0.25 : 1);
+      if (ax === 0) v.x += Math.sign(v.x) * bulge; else if (ax === 1) v.y += Math.sign(v.y) * bulge; else v.z += Math.sign(v.z) * bulge;
+      pos.setXYZ(i, v.x, v.y, v.z);
+    }
+    geo.computeVertexNormals();
+    const keys = ['endR', 'endL', 'top', 'bottom', 'front', 'back'];   // BoxGeometryの面の順（+X,-X,+Y,-Y,+Z,-Z）
+    const mats = keys.map(fabric);
+    const mesh = new T.Mesh(geo, mats); mesh.castShadow = true; mesh.receiveShadow = true; pouch.add(mesh);
+    // スライダー・引き手・端のタブ
+    const b = state.product.box, zc = -D / 2 + (b.topF[1] - b.topF[0]) + b.zip / 2, yTop = H / 2 + PUFF;
+    const sliderMat = new T.MeshStandardMaterial({ color: 0xc3c6c9, metalness: 1, roughness: 0.28 });
+    const cordMat = new T.MeshStandardMaterial({ color: 0x1f1f1f, roughness: 0.7 });
+    const endMat = new T.MeshStandardMaterial({ color: 0x111111, roughness: 0.5 });
+    const sx = -L / 2 + L * 0.3;
+    [-1, 1].forEach((d) => {
+      const x0 = sx + d * 4.2;
+      const sl = new T.Mesh(new T.BoxGeometry(7, 3.2, 7), sliderMat); sl.position.set(x0, yTop + 1.2, zc); sl.castShadow = true; pouch.add(sl);
+      const curve = new T.CatmullRomCurve3([
+        new T.Vector3(x0 - 1, yTop + 1.5, zc), new T.Vector3(x0 + d * 2, yTop + 2.5, zc + 12), new T.Vector3(x0 + d * 3.5, yTop, D / 2 + 2),
+        new T.Vector3(x0 + d * 4.5, yTop - 10, D / 2 + PUFF + 2), new T.Vector3(x0 + d * 3, yTop - 2, D / 2 + 1), new T.Vector3(x0 + d * 1.5, yTop + 2.5, zc + 10), new T.Vector3(x0 + 1, yTop + 1.5, zc),
+      ]);
+      const cord = new T.Mesh(new T.TubeGeometry(curve, 64, 0.9, 8, false), cordMat); cord.castShadow = true; pouch.add(cord);
+      const end = new T.Mesh(new T.CylinderGeometry(1.4, 1.1, 7, 16), endMat); end.position.set(x0 + d * 4.6, yTop - 14, D / 2 + PUFF + 2.2); pouch.add(end);
+    });
+    // ファスナーテープ（上面のふくらみに沿わせた帯）
+    const tapeMat = new T.MeshStandardMaterial({ color: 0x1c1a1b, roughness: 0.6 });
+    const zg = new T.PlaneGeometry(L - 1, b.zip, 40, 1); zg.rotateX(-Math.PI / 2);
+    const zp = zg.attributes.position;
+    for (let i = 0; i < zp.count; i++) { const x = zp.getX(i), z = zp.getZ(i) + zc; const nx = x / (L / 2), nz = z / (D / 2); zp.setY(i, H / 2 + PUFF * (1 - nx * nx) * (1 - nz * nz) + 0.25); zp.setZ(i, z); }
+    zg.computeVertexNormals();
+    pouch.add(new T.Mesh(zg, tapeMat));
+    const teeth = new T.Mesh(new T.BoxGeometry(L - 6, 0.8, 2.4), new T.MeshStandardMaterial({ color: 0x111111, roughness: 0.4 }));
+    teeth.position.set(0, H / 2 + PUFF + 0.4, zc); pouch.add(teeth);
+    const tabMat = new T.MeshStandardMaterial({ color: 0x141414, roughness: 0.8 });
+    [-1, 1].forEach((s) => { const t = new T.Mesh(new T.BoxGeometry(8, 9, 1.6), tabMat); t.position.set(s * (L / 2 + PUFF + 2.5), H / 2 - 4, zc); t.castShadow = true; pouch.add(t); });
+    Object.assign(three, { boxMats: mats, boxKeys: keys, sliderMat, cordMat, tapeMat, front: null, back: null });
+  }
+
+  function buildFlat(pouch, fabric) {
+    const f = state.product.finish;
+    three.ground.position.y = -f.h / 2 - 0.5;
+    const W = f.w, Hh = f.h, PUFF = 17;
     function face(sign) {
       const nx = 48, ny = 32, pos = [], uv = [], idx = [];
       for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
@@ -214,12 +312,7 @@
       g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
       g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
       g.setIndex(idx); g.computeVertexNormals();
-      const tex = new T.CanvasTexture(document.createElement('canvas'));
-      tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8;
-      const mat = new T.MeshPhysicalMaterial({
-        map: tex, color: 0xf3eee2, roughness: 0.42, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.35,
-        bumpMap: bump, bumpScale: 0.35, sheen: 0.3, sheenColor: 0xffffff, side: T.FrontSide,
-      });
+      const mat = fabric(), tex = mat.map;
       const mesh = new T.Mesh(g, mat); mesh.castShadow = true; mesh.receiveShadow = true;
       pouch.add(mesh);
       return { mesh, tex };
@@ -248,22 +341,7 @@
       const end = new T.Mesh(new T.CylinderGeometry(1.4, 1.1, 7, 16), endMat); end.position.set(x0 + d * 6, top - 24, z0 + 6); end.rotation.z = d * 0.25; pouch.add(end);
     });
 
-    three = { renderer, scene, camera, pouch, front, back, tapeMat, sliderMat, cordMat, yaw: -0.5, pitch: 0.18, dist: 420, auto: true, last: performance.now() };
-
-    // 操作：ドラッグで回転、ホイール・ピンチで拡大
-    const el = renderer.domElement, pts = new Map(); let pinch = null;
-    el.addEventListener('pointerdown', (e) => { try { el.setPointerCapture(e.pointerId); } catch (_) {} pts.set(e.pointerId, [e.clientX, e.clientY]); three.auto = false; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), dist: three.dist }; } });
-    el.addEventListener('pointermove', (e) => {
-      if (!pts.has(e.pointerId)) return;
-      const p = pts.get(e.pointerId); const now = [e.clientX, e.clientY]; pts.set(e.pointerId, now);
-      if (pts.size === 1) { three.yaw -= (now[0] - p[0]) * 0.01; three.pitch = Math.max(-0.9, Math.min(1.2, three.pitch + (now[1] - p[1]) * 0.008)); }
-      else if (pinch) { const [a, b] = [...pts.values()]; three.dist = Math.max(220, Math.min(800, pinch.dist * pinch.d / Math.hypot(a[0] - b[0], a[1] - b[1]))); }
-    });
-    const end = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; };
-    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
-    el.addEventListener('wheel', (e) => { e.preventDefault(); three.auto = false; three.dist = Math.max(220, Math.min(800, three.dist * Math.exp(e.deltaY * 0.001))); }, { passive: false });
-    $('threeReset').onclick = () => Object.assign(three, { yaw: -0.5, pitch: 0.18, dist: 420, auto: true });
-    window.addEventListener('resize', resize3D);
+    Object.assign(three, { front, back, tapeMat, sliderMat, cordMat, boxMats: null });
   }
   function resize3D() {
     if (!three) return;
@@ -273,6 +351,17 @@
   }
   function update3DTextures() {
     if (!three) return;
+    if (three.shape !== state.product.shape) buildPouch();
+    if (three.boxMats) {
+      const F = boxFaces(5);
+      three.boxKeys.forEach((k, i) => { const m = three.boxMats[i]; m.map.image = F[k]; m.map.needsUpdate = true; });
+      three.sliderMat.color.set(partColor('slider'));
+      const c = state.product.parts.find((x) => x.key === 'slider').colors[state.colors.slider || 0];
+      three.sliderMat.metalness = c && c.paint ? 0.15 : 1; three.sliderMat.roughness = c && c.paint ? 0.45 : 0.28;
+      three.cordMat.color.set(partColor('cord'));
+      three.tapeMat.color.set(partColor('tape'));
+      return;
+    }
     const set = (side, key) => { side.tex.image = finishCanvas(key, 5); side.tex.needsUpdate = true; };
     set(three.front, state.product.sides[0].key);
     set(three.back, state.product.sides[1] ? state.product.sides[1].key : state.product.sides[0].key);
