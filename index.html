@@ -388,6 +388,7 @@ const PRODUCTS = [
     price: 4900,                          /* 本体＝DCF。DCFハイブリッドはBASEのオプション「素材」で＋1,000円（計5,900円） */
     priceLabel: 'DCF ¥4,900／DCFハイブリッド ¥5,900',
     url: 'https://shop.flg-gear.jp/items/145634756',
+    photo: { base: 'assets/box_a4/' },   /* 写真風の素材（IMG_8628から印刷を消して作成：tools/make_box_photo_assets.py） */
     shape: 'box',
     note: '仕上がり 約 長さ15cm × 幅7.5cm × マチ7cm／A4サイズ1枚の生地を箱型に縫い上げます（全面プリント）／点線が折り目です／素材（DCF・DCFハイブリッド）はBASEのご注文時に選びます',
     sides: [ { key: 'sheet', label: '全面', w: 216, h: 279 } ],
@@ -1166,9 +1167,11 @@ function boxFaces(k, opt = {}) {
     }
     c.setTransform(k, 0, 0, k, 0, 0);
     // ファスナー（上面から続いて、端の中ほどまで）
-    c.fillStyle = tape; c.fillRect(n1, 0, b.zip, h2 - 1.5);
-    c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(n1 + b.zip / 2 - 1.2, 0, 2.4, h2 - 3);
-    c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(n1, 0, 1, h2 - 1.5); c.fillRect(zr - 1, 0, 1, h2 - 1.5);
+    if (!opt.noZip) {   // 写真風では写真のファスナーを使う
+      c.fillStyle = tape; c.fillRect(n1, 0, b.zip, h2 - 1.5);
+      c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(n1 + b.zip / 2 - 1.2, 0, 2.4, h2 - 3);
+      c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(n1, 0, 1, h2 - 1.5); c.fillRect(zr - 1, 0, 1, h2 - 1.5);
+    }
     // ナイロンのプルタブ（幅10mm）：ファスナーの終わり（端の面の中央）から下へ
     if (opt.sliders) {
       const tx = n1 + b.zip / 2 - 5;

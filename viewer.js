@@ -33,6 +33,8 @@
     const hasPhoto = !!state.product.photo;
     const pb = document.querySelector('[data-view="photo"]'); if (pb) pb.classList.toggle('hidden', !hasPhoto);
     if (!hasPhoto && mode === 'photo') setMode('illust');
+    const isBox = state.product.shape === 'box';
+    document.querySelectorAll('[data-photo-side]').forEach((x) => { x.textContent = isBox ? ['側面A側', '側面B側'][+x.dataset.photoSide] : ['表面', '裏面'][+x.dataset.photoSide]; });
     assetsPromise = null; photoSide = 0;
     if (mode === '3d') update3DTextures();
   };
@@ -133,15 +135,20 @@
     cv.width = m.w; cv.height = m.h;
     const side = state.product.sides[photoSide];
     const mirror = photoSide === 1;               // 裏面は写真を左右反転して使う
-    const q = mirror ? [[m.w - m.quad[1][0], m.quad[1][1]], [m.w - m.quad[0][0], m.quad[0][1]], [m.w - m.quad[3][0], m.quad[3][1]], [m.w - m.quad[2][0], m.quad[2][1]]] : m.quad;
+    const q = !m.quad ? null : mirror ? [[m.w - m.quad[1][0], m.quad[1][1]], [m.w - m.quad[0][0], m.quad[0][1]], [m.w - m.quad[3][0], m.quad[3][1]], [m.w - m.quad[2][0], m.quad[2][1]]] : m.quad;
     const base = (draw) => { c.save(); if (mirror) { c.translate(m.w, 0); c.scale(-1, 1); } draw(); c.restore(); };
     const quadPath = () => { c.beginPath(); c.moveTo(q[0][0], q[0][1]); q.slice(1).forEach((p) => c.lineTo(p[0], p[1])); c.closePath(); };
 
     c.globalCompositeOperation = 'source-over';
     base(() => c.drawImage(assets.photo, 0, 0));
+    if (m.faces) { drawBoxPhoto(c, m, mirror); finishPhoto(c, m, base, mirror); return; }
     // デザイン → 生地の陰影を掛ける → ツヤを足す
     c.save(); quadPath(); c.clip();
     warpToQuad(c, finishCanvas(side.key, PHOTO_PX_PER_MM), q);
+    finishPhoto(c, m, base, mirror);
+  }
+  function finishPhoto(c, m, base, mirror) {
+    c.save();
     c.globalCompositeOperation = 'multiply'; base(() => c.drawImage(assets.shade, 0, 0));
     c.globalCompositeOperation = 'screen'; c.globalAlpha = 0.55; base(() => c.drawImage(assets.sheen, 0, 0));
     c.restore();
@@ -152,7 +159,33 @@
       base(() => c.drawImage(recolor(assets[k], partColor(part)), r.x, r.y));
     });
     document.querySelectorAll('[data-photo-side]').forEach((b) => b.classList.toggle('active', +b.dataset.photoSide === photoSide));
-    $('photoNote').textContent = '実物写真をもとにした合成イメージです。' + (mirror ? '裏面は写真を左右反転して表示しています。' : '');
+    $('photoNote').textContent = '実物写真をもとにした合成イメージです。' + (m.faces
+      ? 'ファスナーの位置や端の折り込みは実物と少し異なることがあります。' + (mirror ? '側面B側は写真を左右反転して表示しています。' : '')
+      : (mirror ? '裏面は写真を左右反転して表示しています。' : ''));
+  }
+  /* ボックスポーチ：上面（ファスナーの奥と手前）・側面・端の面を、写真のそれぞれの面に貼る */
+  function drawBoxPhoto(c, m, sideB) {
+    const k = 6, BF = boxFaces(k, { noZip: true }), b = state.product.box;
+    const rot = (src) => { const o = document.createElement('canvas'); o.width = src.width; o.height = src.height; const x = o.getContext('2d'); x.translate(o.width, o.height); x.rotate(Math.PI); x.drawImage(src, 0, 0); return o; };
+    const slice = (src, y, h) => { const o = document.createElement('canvas'); o.width = src.width; o.height = Math.max(1, Math.round(h)); o.getContext('2d').drawImage(src, 0, y, src.width, h, 0, 0, o.width, o.height); return o; };
+    const top = sideB ? rot(BF.top) : BF.top;
+    const nFar = (sideB ? b.topN[1] - b.topN[0] : b.topF[1] - b.topF[0]) * k, zip = b.zip * k;
+    const far = slice(top, 0, nFar), near = slice(top, nFar + zip, top.height - nFar - zip);
+    const X = (p) => (sideB ? [m.w - p[0], p[1]] : p);
+    const Q = (q) => (sideB ? [X(q[1]), X(q[0]), X(q[3]), X(q[2])] : q);
+    const Ln = (l) => (sideB ? [X(l[1]), X(l[0])] : l);
+    const T = m.faces.top, f0 = Ln(T.far), t0 = Ln(T.tapeTop), t1 = Ln(T.tapeBot), n0 = Ln(T.near);
+    [
+      [far, [f0[0], f0[1], t0[1], t0[0]]],
+      [near, [t1[0], t1[1], n0[1], n0[0]]],
+      [sideB ? BF.back : BF.front, Q(m.faces.front)],
+      // 写真の左の端は、反転しても「左の端（endL）」のまま（側面B側から見ると右に来るため）
+      [BF.endL, Q(m.faces.end)],
+      ...(m.faces.end2 ? [[BF.endR, Q(m.faces.end2)]] : []),
+    ].forEach(([src, q]) => {
+      c.save(); c.beginPath(); c.moveTo(q[0][0], q[0][1]); q.slice(1).forEach((p) => c.lineTo(p[0], p[1])); c.closePath(); c.clip();
+      warpToQuad(c, src, q); c.restore();
+    });
   }
 
   /* ================================================================
