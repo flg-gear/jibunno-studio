@@ -410,6 +410,29 @@ const PRODUCTS = [
     zipper: 'edges',
     parts: STD_PARTS,
   },
+  {
+    id: '145639425',
+    name: 'A4-FRAME マルチトレー',
+    price: 4900,                          /* 本体＝DCF。DCFハイブリッドはBASEのオプション「素材」で＋1,000円（計5,900円） */
+    priceLabel: 'DCF ¥4,900／DCFハイブリッド ¥5,900',
+    url: 'https://shop.flg-gear.jp/items/145639425',
+    shape: 'tray',
+    note: '平置き 約26.5×20.5cm／立ち上げ時 約19×13cm・高さ約4cm（四隅をプラホックで留めてトレーに）／点線が折り目です／素材（DCF・DCFハイブリッド）はBASEのご注文時に選びます',
+    sides: [ { key: 'sheet', label: '全面', w: 279, h: 216 } ],
+    /* 生地＝デザイン＝279×216mm（横長）。縁は5mm折り返して縫う（ほつれ止め）。プリントが見える面＝トレーの内側 */
+    finish: { x: 5, y: 5, w: 269, h: 206, r: 0 },
+    safe: 3,
+    /* 入稿データには、プラホックの穴位置（各角から15mm／41.75mm）を入れる */
+    sheet: { w: 279, h: 216, label: '全面シート', place: [ { key: 'sheet', x: 0, y: 0, rot: 0 } ],
+      holes: [[41.75, 15], [15, 41.75], [237.25, 15], [264, 41.75], [15, 174.25], [41.75, 201], [264, 174.25], [237.25, 201]] },
+    /* 立ち上げの折り目（底面と側面の境目）。四隅の正方形は対角線でつまんで「耳」になる */
+    folds: { h: [41.75, 174.25], v: [41.75, 237.25] },
+    tray: { T: 41.75, E: 5 },
+    parts: [
+      { key: 'snap', label: 'プラホック', colors: [
+        { name: 'ブラック', hex: '#1b1b1c' }, { name: 'ホワイト', hex: '#f1f0ea' }, { name: 'ベージュ', hex: '#d9c39c' } ] },
+    ],
+  },
 ];
 
 /* ================================================================ */
@@ -785,7 +808,8 @@ function renderEditor() {
   const m = p.safe;
   c.strokeStyle = '#1e88e5'; c.beginPath(); roundRectPath(c, f.x + m, f.y + m, f.w - 2 * m, f.h - 2 * m, 2); c.stroke();
   c.setLineDash([]);
-  if (p.folds) drawFoldGuides(c, s, p);
+  if (p.shape === 'tray') drawTrayGuides(c, s, p);
+  else if (p.folds) drawFoldGuides(c, s, p);
   if (p.zipper === 'edges') {
     c.fillStyle = 'rgba(0,0,0,.6)'; c.font = '2.6px sans-serif'; c.textAlign = 'center';
     c.fillText(`ファスナー側（縫い代${f.y}mm・表に出ません）`, s.w / 2, f.y / 2 + 1); c.fillText(`ファスナー側（縫い代${s.h - f.y - f.h}mm・表に出ません）`, s.w / 2, s.h - (s.h - f.y - f.h) / 2 + 1); c.textAlign = 'start';
@@ -844,6 +868,41 @@ function drawFoldGuides(c, s, p) {
     p.sheet.marks.ys.forEach((y) => { c.beginPath(); c.moveTo(0, y); c.lineTo(p.sheet.marks.len, y); c.moveTo(s.w - p.sheet.marks.len, y); c.lineTo(s.w, y); c.stroke(); });
   });
   c.restore();
+}
+/* マルチトレー：立ち上げの折り目・四隅のつまみ線・プラホックの穴 */
+function drawTrayGuides(c, s, p) {
+  const { T, E } = p.tray, W = s.w, H = s.h;
+  c.save();
+  c.lineWidth = 0.4; c.setLineDash([1.6, 1.2]); c.strokeStyle = 'rgba(20,90,70,.85)';
+  p.folds.v.forEach((x) => { c.beginPath(); c.moveTo(x, E); c.lineTo(x, H - E); c.stroke(); });
+  p.folds.h.forEach((y) => { c.beginPath(); c.moveTo(E, y); c.lineTo(W - E, y); c.stroke(); });
+  c.strokeStyle = 'rgba(180,80,20,.8)'; c.setLineDash([0.8, 1]);
+  [[E, E, T, T], [W - E, E, W - T, T], [E, H - E, T, H - T], [W - E, H - E, W - T, H - T]].forEach(([x0, y0, x1, y1]) => { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); });
+  c.setLineDash([]);
+  // 四隅（耳になる部分）は薄く
+  c.fillStyle = 'rgba(255,255,255,.35)';
+  [[E, E], [W - T, E], [E, H - T], [W - T, H - T]].forEach(([x, y]) => c.fillRect(x, y, T - E, T - E));
+  const tag = (t, x, y, rot) => {
+    c.save(); c.translate(x, y); if (rot) c.rotate(rot);
+    c.font = '600 3.2px sans-serif'; const w = c.measureText(t).width + 3;
+    c.fillStyle = 'rgba(255,255,255,.82)'; c.fillRect(-w / 2, -2.6, w, 4.2);
+    c.fillStyle = 'rgba(20,70,60,.95)'; c.textAlign = 'center'; c.fillText(t, 0, 0.6); c.restore();
+  };
+  tag('底面', W / 2, H / 2);
+  tag('側面（立ち上がり）', W / 2, (E + T) / 2); tag('側面（立ち上がり）', W / 2, (H - T + H - E) / 2);
+  tag('側面', (E + T) / 2, H / 2, -Math.PI / 2); tag('側面', (W - T + W - E) / 2, H / 2, Math.PI / 2);
+  [[(E + T) / 2, (E + T) / 2], [W - (E + T) / 2, (E + T) / 2], [(E + T) / 2, H - (E + T) / 2], [W - (E + T) / 2, H - (E + T) / 2]].forEach(([x, y]) => tag('耳', x, y + 6));
+  c.fillStyle = 'rgba(0,0,0,.6)'; c.font = '2.6px sans-serif'; c.textAlign = 'center';
+  c.fillText('縁5mmは折り返して縫います（表に出ません）', W / 2, E / 2 + 1); c.textAlign = 'start';
+  drawHoles(c, p.sheet.holes);
+  c.restore();
+}
+/* プラホックの穴の印（入稿データにも同じものを入れる）：黒い丸にマゼンタのふち */
+function drawHoles(c, holes) {
+  holes.forEach(([x, y]) => {
+    c.beginPath(); c.arc(x, y, 2.1, 0, Math.PI * 2); c.fillStyle = '#ff00ff'; c.fill();
+    c.beginPath(); c.arc(x, y, 1.65, 0, Math.PI * 2); c.fillStyle = '#000'; c.fill();
+  });
 }
 function roundRectPath(c, x, y, w, h, r, reverse) {
   if (reverse) {
@@ -994,6 +1053,7 @@ function syncPartSwatches() {
 }
 function renderPreview() {
   if (state.product.shape === 'box') { renderBoxPreview(); syncPartSwatches(); return; }
+  if (state.product.shape === 'tray') { renderTrayPreview(); syncPartSwatches(); return; }
   const p = state.product, f = p.finish;
   const col = (k) => p.parts.find((x) => x.key === k).colors[state.colors[k]].hex;
   const tape = col('tape'), slider = col('slider'), cord = col('cord');
@@ -1188,6 +1248,95 @@ function boxFaces(k, opt = {}) {
   };
   out.endR = end(true); out.endL = end(false);
   return out;
+}
+/* ---------- マルチトレー ---------- */
+/* シート上の各部分（平らな多角形）と、立ち上げたときの3D位置（x:長さ, y:高さ, z:手前+）への対応。
+   四隅の正方形は対角線で折れ、2枚重ねの「耳」になって長い側面の延長に立つ */
+function trayRegions() {
+  const p = state.product, { T, E } = p.tray, W = p.sides[0].w, H = p.sides[0].h;
+  const bx = W / 2 - T, bz = H / 2 - T, HM = T - E, R = [];
+  const add = (name, pts, map, kind) => R.push({ name, pts, map, kind });
+  add('bottom', [[T, T], [W - T, T], [W - T, H - T], [T, H - T]], (x, y) => [x - W / 2, 0, y - H / 2], 'bottom');
+  add('far', [[T, E], [W - T, E], [W - T, T], [T, T]], (x, y) => [x - W / 2, T - y, -bz], 'wall');
+  add('near', [[T, H - T], [W - T, H - T], [W - T, H - E], [T, H - E]], (x, y) => [x - W / 2, y - (H - T), bz], 'wall');
+  add('left', [[E, T], [T, T], [T, H - T], [E, H - T]], (x, y) => [-bx, T - x, y - H / 2], 'wall');
+  add('right', [[W - T, T], [W - E, T], [W - E, H - T], [W - T, H - T]], (x, y) => [bx, x - (W - T), y - H / 2], 'wall');
+  // 四隅：sx,sy＝外向きの向き。a＝折り目から外へ（長さ方向）、b＝折り目から外へ（奥行き方向）
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => {
+    const fx = sx < 0 ? T : W - T, fy = sy < 0 ? T : H - T, ex = sx < 0 ? E : W - E, ey = sy < 0 ? E : H - E;
+    const A = (x) => Math.abs(x - fx), B = (y) => Math.abs(y - fy), z0 = sy * bz;
+    // 長い側面につながる三角形（b≧a）と、短い側面につながる三角形（a≧b、折り返されて重なる）
+    add('earA', [[fx, fy], [fx, ey], [ex, ey]], (x, y) => [sx * (bx + A(x)), B(y), z0], 'ear');
+    add('earB', [[fx, fy], [ex, fy], [ex, ey]], (x, y) => [sx * (bx + B(y)), A(x), z0 + sy * 0.35], 'ear');
+  });
+  return { R, W, H, bx, bz, HM };
+}
+function sheetCanvas(k) {
+  const s = state.product.sides[0], cv = mkCanvas(s.w * k, s.h * k), c = cv.getContext('2d');
+  c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
+  c.setTransform(k, 0, 0, k, 0, 0); drawSide(c, s.key);
+  return cv;
+}
+const snapColor = () => { const pt = state.product.parts.find((x) => x.key === 'snap'); return pt.colors[state.colors.snap || 0].hex; };
+/* イラスト：斜め上から見た立ち上げ状態と、平らに広げた状態 */
+function renderTrayPreview() {
+  const K = 3, k = 4, src = sheetCanvas(k);
+  const { R, W, H, bx, bz, HM } = trayRegions();
+  const pitch = 0.82, yaw = 0.2;
+  const proj = (v) => { const x = v[0] * Math.cos(yaw) + v[2] * Math.sin(yaw), z = -v[0] * Math.sin(yaw) + v[2] * Math.cos(yaw); return [x, z * Math.sin(pitch) - v[1] * Math.cos(pitch)]; };
+  const corners = [];
+  R.forEach((r) => r.pts.forEach((q) => corners.push(proj(r.map(...q)))));
+  const minX = Math.min(...corners.map((q) => q[0])), maxX = Math.max(...corners.map((q) => q[0]));
+  const minY = Math.min(...corners.map((q) => q[1])), maxY = Math.max(...corners.map((q) => q[1]));
+  const pad = 10, label = 9, gap = 14, vw1 = maxX - minX, vh1 = maxY - minY + label;
+  const fw = vw1 * 0.82, fh = fw * H / W, vh2 = fh + label;
+  const vertical = (preview.parentElement.clientWidth || 600) < 560, rowH = Math.max(vh1, vh2);
+  preview.width = ((vertical ? vw1 : vw1 + fw + gap) + pad * 2) * K;
+  preview.height = ((vertical ? vh1 + vh2 + gap : rowH) + pad * 2) * K;
+  const c = pctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, preview.width, preview.height);
+  const ty = vertical ? pad : pad + (rowH - vh1) / 2;
+  const ox = pad - minX, oy = ty - minY;
+  const P = (v) => { const q = proj(v); return [(q[0] + ox) * K, (q[1] + oy) * K]; };
+  // 影
+  c.save(); c.fillStyle = 'rgba(0,0,0,.16)'; if ('filter' in c) c.filter = 'blur(6px)';
+  c.beginPath(); [[-bx - 4, 0, -bz - 4], [bx + 4, 0, -bz - 4], [bx + 4, 0, bz + 4], [-bx - 4, 0, bz + 4]].map(P).forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.closePath(); c.fill(); c.restore();
+  // 奥から順に描く（奥の側面・耳 → 左右 → 底 → 手前）
+  const order = (r) => { const v = r.map(...r.pts[0]); const cz = r.pts.reduce((a, q) => a + r.map(...q)[2], 0) / r.pts.length; return r.name === 'bottom' ? -bz + 1 : cz + (r.kind === 'wall' && (r.name === 'left' || r.name === 'right') ? -bz * 0.5 : 0); };
+  [...R].sort((a, b) => order(a) - order(b)).forEach((r) => {
+    const S = r.pts.map((q) => [q[0] * k, q[1] * k]), D = r.pts.map((q) => P(r.map(...q)));
+    const tris = r.pts.length === 4 ? [[0, 1, 2], [0, 2, 3]] : [[0, 1, 2]];
+    // 裏から見ている面（プリントの裏側）は、半透明の生地ごしに見えるよう白っぽくする
+    const area = (D[1][0] - D[0][0]) * (D[2][1] - D[0][1]) - (D[2][0] - D[0][0]) * (D[1][1] - D[0][1]);
+    const sArea = (S[1][0] - S[0][0]) * (S[2][1] - S[0][1]) - (S[2][0] - S[0][0]) * (S[1][1] - S[0][1]);
+    const back = area * sArea < 0;
+    tris.forEach(([i, j, l]) => drawTri(c, src, S[i], S[j], S[l], D[i], D[j], D[l]));
+    c.save(); c.beginPath(); D.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.closePath();
+    const shade = r.kind === 'bottom' ? 'rgba(0,0,0,.03)' : r.name === 'far' ? 'rgba(0,0,0,.08)' : r.kind === 'ear' ? 'rgba(0,0,0,.06)' : 'rgba(0,0,0,.12)';
+    c.fillStyle = back ? 'rgba(246,244,238,.55)' : shade; c.fill();
+    c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = 1; c.stroke(); c.restore();
+  });
+  // プラホック
+  const sc = snapColor();
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => {
+    const q = P([sx * (bx + 1.5), HM - 10, sy * (bz + 0.6)]);
+    c.beginPath(); c.arc(q[0], q[1], 3.4 * K * 0.55, 0, Math.PI * 2); c.fillStyle = sc; c.fill();
+    c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1; c.stroke();
+  });
+  // 平らに広げた状態
+  const fx = vertical ? pad + (vw1 - fw) / 2 : pad + vw1 + gap, fy = vertical ? pad + vh1 + gap : pad + (rowH - vh2) / 2;
+  c.save(); c.setTransform(K, 0, 0, K, 0, 0);
+  c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(fx + 1.2, fy + 1.2, fw, fh);
+  c.drawImage(src, 0, 0, src.width, src.height, fx, fy, fw, fh);
+  const m = fw / W;
+  c.fillStyle = 'rgba(246,244,238,.7)';   // 縁の折り返し（5mm）
+  c.beginPath(); c.rect(fx, fy, fw, fh); c.rect(fx + 5 * m, fy + 5 * m, fw - 10 * m, fh - 10 * m); c.fill('evenodd');
+  c.translate(fx, fy); c.scale(m, m);
+  state.product.sheet.holes.forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 3.2, 0, Math.PI * 2); c.fillStyle = sc; c.fill(); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 0.5; c.stroke(); });
+  c.setTransform(K, 0, 0, K, 0, 0);
+  c.fillStyle = '#55595d'; c.font = '5px sans-serif'; c.textAlign = 'center';
+  c.fillText('平らに広げたとき（約26.5×20.5cm）', fx + fw / 2, fy + fh + 7);
+  c.fillText('四隅を留めてトレーにしたとき', pad + vw1 / 2, ty + vh1 - 1);
+  c.restore();
 }
 /* イラスト：手前（側面A・上面・右の端）と奥（側面B・上面・左の端）の2方向 */
 function renderBoxPreview() {
@@ -1438,6 +1587,7 @@ function exportSheet() {
       sh.marks.ys.forEach((y) => { c.beginPath(); c.moveTo(0, y); c.lineTo(sh.marks.len, y); c.moveTo(sh.w - sh.marks.len, y); c.lineTo(sh.w, y); c.stroke(); });
     });
   }
+  if (sh.holes) { c.setTransform(pxPerMM, 0, 0, pxPerMM, 0, 0); drawHoles(c, sh.holes); }
   return cv.toDataURL('image/jpeg', 0.95);
 }
 function exportSide(s) {
@@ -1533,6 +1683,6 @@ $('saveReceiptImg').onclick = () => {
 window.addEventListener('resize', () => renderPreview());
 init();
 </script>
-<script src="viewer.js?v=20261210d"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=20261210e"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>

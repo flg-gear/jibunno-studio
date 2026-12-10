@@ -281,9 +281,13 @@
         bumpMap: bump, bumpScale: 0.35, sheen: 0.3, sheenColor: 0xffffff, side: T.FrontSide,
       });
     };
-    three.home = three.shape === 'box' ? { yaw: -0.6, pitch: 0.32, dist: 300 } : { yaw: -0.5, pitch: 0.18, dist: 420 };
+    three.home = three.shape === 'box' ? { yaw: -0.6, pitch: 0.32, dist: 300 }
+      : three.shape === 'tray' ? { yaw: -0.35, pitch: 0.62, dist: 380 } : { yaw: -0.5, pitch: 0.18, dist: 420 };
     Object.assign(three, three.home);
-    if (three.shape === 'box') buildBox(pouch, fabric); else buildFlat(pouch, fabric);
+    three.boxMats = null; three.trayMat = null;
+    if (three.shape === 'box') buildBox(pouch, fabric);
+    else if (three.shape === 'tray') buildTray(pouch, fabric);
+    else buildFlat(pouch, fabric);
   }
 
   /* ボックスポーチ：直方体を少しふくらませ、6面それぞれにシートから切り出した画像を貼る */
@@ -363,6 +367,33 @@
     Object.assign(three, { boxMats: mats, boxKeys: keys, sliderMat, cordMat, tapeMat, front: null, back: null });
   }
 
+  /* マルチトレー：シートの各部分（底・側面・四隅の耳）をそれぞれ立ち上げた位置に置く。テクスチャはシート全体1枚 */
+  function buildTray(pouch, fabric) {
+    const { R, W, H, bx, bz, HM } = trayRegions();
+    three.ground.position.y = -0.6;
+    const mat = fabric(); mat.side = T.DoubleSide; mat.transparent = false;
+    const pos = [], uv = [], idx = [];
+    R.forEach((r) => {
+      const base = pos.length / 3;
+      r.pts.forEach(([x, y]) => { const v = r.map(x, y); pos.push(v[0], v[1], v[2]); uv.push(x / W, 1 - y / H); });
+      if (r.pts.length === 4) idx.push(base, base + 1, base + 2, base, base + 2, base + 3); else idx.push(base, base + 1, base + 2);
+    });
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx); g.computeVertexNormals();
+    const mesh = new T.Mesh(g, mat); mesh.castShadow = true; mesh.receiveShadow = true; mesh.position.y = 0; pouch.add(mesh);
+    // プラホック（耳の付け根、2枚を挟んで表裏に）
+    const snapMat = new T.MeshStandardMaterial({ color: 0x1b1b1c, roughness: 0.45 });
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => {
+      [1, -1].forEach((side) => {
+        const m = new T.Mesh(new T.CylinderGeometry(5.5, 5.5, 1.6, 24), snapMat);
+        m.rotation.x = Math.PI / 2; m.position.set(sx * (bx + 1.5), HM - 10, sy * bz + side * 1.4); m.castShadow = true; pouch.add(m);
+      });
+    });
+    pouch.position.y = 0;
+    Object.assign(three, { trayMat: mat, snapMat, front: null, back: null });
+  }
+
   function buildFlat(pouch, fabric) {
     const f = state.product.finish;
     three.ground.position.y = -f.h / 2 - 0.5;
@@ -425,6 +456,11 @@
   function update3DTextures() {
     if (!three) return;
     if (three.shape !== state.product.shape) buildPouch();
+    if (three.trayMat) {
+      three.trayMat.map.image = sheetCanvas(5); three.trayMat.map.needsUpdate = true;
+      three.snapMat.color.set(snapColor());
+      return;
+    }
     if (three.boxMats) {
       const F = boxFaces(5);
       three.boxKeys.forEach((k, i) => { const m = three.boxMats[i]; m.map.image = F[k]; m.map.needsUpdate = true; });
