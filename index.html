@@ -384,8 +384,8 @@ const PRODUCTS = [
     sheet: { w: 216, h: 280, place: [ { key: 'front', x: 0, y: 0, rot: 0 }, { key: 'back', x: 0, y: 140, rot: 180 } ] },
     safe: 6,
     zipper: 'top',
-    /* 表から見える縫い目（面の座標mm）：ファスナーを縫い付けた線 */
-    stitches: [ [[7, 12.5], [209, 12.5]] ],
+    /* 表から見える縫い目（面の座標mm）：ファスナーを縫い付けた線。仕上がりの縁（y=10）から7mm */
+    stitches: [ [[7, 17], [209, 17]] ],
     parts: [...STD_PARTS, THREAD],
   },
   {
@@ -415,7 +415,7 @@ const PRODUCTS = [
     ],
     zipper: 'edges',
     /* 表から見える縫い目：ファスナーの両脇（端の面の縫い目は内側に入る） */
-    stitches: [ [[7, 7.5], [209, 7.5]], [[7, 271.5], [209, 271.5]] ],
+    stitches: [ [[7, 12], [209, 12]], [[7, 267], [209, 267]] ],   /* 仕上がりの縁（y=5／274）から7mm */
     parts: [...STD_PARTS, THREAD],
   },
   {
@@ -436,8 +436,8 @@ const PRODUCTS = [
     /* 立ち上げの折り目（底面と側面の境目）。四隅の正方形は対角線でつまんで「耳」になる */
     folds: { h: [41.75, 174.25], v: [41.75, 237.25] },
     tray: { T: 41.75, E: 5 },
-    /* 縁の三つ折り（5mm）を押さえる縫い目 */
-    stitches: [ [[8, 8], [271, 8], [271, 208], [8, 208], [8, 8]] ],
+    /* 縁の折り返し（5mm）を押さえる縫い目：仕上がりの縁から約2.5mm */
+    stitches: [ [[7.5, 7.5], [271.5, 7.5], [271.5, 208.5], [7.5, 208.5], [7.5, 7.5]] ],
     parts: [
       { key: 'snap', label: 'プラホック', colors: [
         { name: 'ブラック', hex: '#1b1b1c' }, { name: 'ホワイト', hex: '#f1f0ea' }, { name: 'ベージュ', hex: '#d9c39c' }, { name: 'ライトピンク', hex: '#f3c6d0' } ] },
@@ -1708,6 +1708,6 @@ $('saveReceiptImg').onclick = () => {
 window.addEventListener('resize', () => renderPreview());
 init();
 </script>
-<script src="viewer.js?v=20261210g"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=20261210g2"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>
