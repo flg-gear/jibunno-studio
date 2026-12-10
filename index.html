@@ -444,6 +444,30 @@ const PRODUCTS = [
       THREAD,
     ],
   },
+  {
+    id: '145639426',
+    name: 'A3-FRAME マルチトレー',
+    price: 5900,
+    priceLabel: 'DCF ¥5,900／DCFハイブリッド ¥6,900',
+    url: 'https://shop.flg-gear.jp/items/145639426',
+    shape: 'tray',
+    note: '入稿シートは縦長279×426mm／四隅をプラホックで留めるトレー／点線が折り目です／素材はBASEのご注文時に選びます',
+    sides: [ { key: 'sheet', label: '全面', w: 279, h: 426 } ],
+    /* 縦長279×426mm。縁5mm折返しはA4版の仕様を踏襲 */
+    finish: { x: 5, y: 5, w: 269, h: 416, r: 0 },
+    safe: 3,
+    sheet: { w: 279, h: 426, label: '全面シート', place: [ { key: 'sheet', x: 0, y: 0, rot: 0 } ],
+      holes: [[52, 15], [15, 52], [227, 15], [264, 52], [15, 374], [52, 411], [264, 374], [227, 411]] },
+    /* 穴位置図を縦長に配置。折り目は耳の付け根と一致する52mmの位置 */
+    folds: { h: [52, 374], v: [52, 227] },
+    tray: { T: 52, E: 5 },
+    stitches: [ [[7.5, 7.5], [271.5, 7.5], [271.5, 418.5], [7.5, 418.5], [7.5, 7.5]] ],
+    parts: [
+      { key: 'snap', label: 'プラホック', colors: [
+        { name: 'ブラック', hex: '#1b1b1c' }, { name: 'ホワイト', hex: '#f1f0ea' }, { name: 'ベージュ', hex: '#d9c39c' }, { name: 'ライトピンク', hex: '#f3c6d0' } ] },
+      THREAD,
+    ],
+  },
 ];
 
 /* ================================================================ */
@@ -1713,6 +1737,6 @@ $('saveReceiptImg').onclick = () => {
 window.addEventListener('resize', () => renderPreview());
 init();
 </script>
-<script src="viewer.js?v=20261210g2"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=20261210g3"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>

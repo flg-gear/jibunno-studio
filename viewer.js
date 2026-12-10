@@ -222,7 +222,6 @@
   function stop3D() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
 
   function build3D(roomMod) {
-    const f = state.product.finish;
     const host = $('threeWrap');
     const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
@@ -245,7 +244,7 @@
     const ground = new T.Mesh(new T.PlaneGeometry(1200, 1200), new T.ShadowMaterial({ opacity: 0.18 }));
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
     scene.add(ground);
-    three = { renderer, scene, camera, ground, pouch: null, shape: null, yaw: -0.5, pitch: 0.18, dist: 420, auto: true, last: performance.now() };
+    three = { renderer, scene, camera, ground, sun, pouch: null, shape: null, yaw: -0.5, pitch: 0.18, dist: 420, auto: true, last: performance.now() };
     buildPouch();
 
     // 操作：ドラッグで回転、ホイール・ピンチで拡大
@@ -271,6 +270,9 @@
       three.pouch.traverse((o) => { if (o.geometry) o.geometry.dispose(); const ms = o.material ? [].concat(o.material) : []; ms.forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); }); });
     }
     three.shape = state.product.shape;
+    const shadowSpan = Math.max(180, Math.max(state.product.finish.w, state.product.finish.h) * 0.6);
+    Object.assign(three.sun.shadow.camera, { left: -shadowSpan, right: shadowSpan, top: shadowSpan, bottom: -shadowSpan });
+    three.sun.shadow.camera.updateProjectionMatrix();
     const pouch = new T.Group(); three.scene.add(pouch); three.pouch = pouch;
     const bump = new T.CanvasTexture(noiseCanvas()); bump.wrapS = bump.wrapT = T.RepeatWrapping; bump.repeat.set(3, 2);
     const fabric = () => {
@@ -281,8 +283,9 @@
         bumpMap: bump, bumpScale: 0.35, sheen: 0.3, sheenColor: 0xffffff, side: T.FrontSide,
       });
     };
+    const traySize = Math.max(state.product.sides[0].w, state.product.sides[0].h);
     three.home = three.shape === 'box' ? { yaw: -0.6, pitch: 0.32, dist: 300 }
-      : three.shape === 'tray' ? { yaw: -0.35, pitch: 0.62, dist: 380 } : { yaw: -0.5, pitch: 0.18, dist: 420 };
+      : three.shape === 'tray' ? { yaw: -0.35, pitch: 0.62, dist: traySize * 1.36 } : { yaw: -0.5, pitch: 0.18, dist: 420 };
     Object.assign(three, three.home);
     three.boxMats = null; three.trayMat = null;
     if (three.shape === 'box') buildBox(pouch, fabric);
