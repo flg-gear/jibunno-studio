@@ -384,8 +384,8 @@ const PRODUCTS = [
     sheet: { w: 216, h: 280, place: [ { key: 'front', x: 0, y: 0, rot: 0 }, { key: 'back', x: 0, y: 140, rot: 180 } ] },
     safe: 6,
     zipper: 'top',
-    /* 表から見える縫い目（面の座標mm）：ファスナーを縫い付けた線。仕上がりの縁（y=10）から7mm */
-    stitches: [ [[7, 17], [209, 17]] ],
+    /* 縫い目（面の座標mm）：ファスナーを縫い付けた線。生地の端から7mm（2026-12-10 ユーザー確認） */
+    stitches: [ [[7, 7], [209, 7]] ],
     parts: [...STD_PARTS, THREAD],
   },
   {
@@ -415,7 +415,7 @@ const PRODUCTS = [
     ],
     zipper: 'edges',
     /* 表から見える縫い目：ファスナーの両脇（端の面の縫い目は内側に入る） */
-    stitches: [ [[7, 12], [209, 12]], [[7, 267], [209, 267]] ],   /* 仕上がりの縁（y=5／274）から7mm */
+    stitches: [ [[7, 7], [209, 7]], [[7, 272], [209, 272]] ],   /* 生地の端から7mm（2026-12-10 ユーザー確認） */
     parts: [...STD_PARTS, THREAD],
   },
   {
@@ -1131,6 +1131,11 @@ function renderPreview() {
     c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(ox + 2, top + zt - 0.8, f.w - 4, 0.8);
     c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 0.25;
     c.beginPath(); c.moveTo(ox + 3, top + zt / 2); c.lineTo(ox + f.w - 3, top + zt / 2); c.stroke();
+    // ファスナーを縫い付けた縫い目（生地の端から7mm＝テープの上に出る）。この帯は面の座標 y=f.y-zt〜f.y
+    (p.stitches || []).forEach((pl) => { const y = pl[0][1]; if (y >= f.y - zt && y < f.y) {
+      const yy = top + (y - (f.y - zt));
+      c.save(); c.setLineDash([2.1, 1.0]); c.lineWidth = 0.42; c.strokeStyle = threadColor();
+      c.beginPath(); c.moveTo(ox + 2, yy); c.lineTo(ox + f.w - 2, yy); c.stroke(); c.restore(); } });
     // スライダー2個＋パラコードの引き手（表面のみ）
     if (i === 0) {
       const sx = ox + f.w * 0.27, sy = top + zt / 2;
