@@ -283,10 +283,21 @@
     for (let i = 0; i < zp.count; i++) { const x = zp.getX(i), z = zp.getZ(i) + zc; const nx = x / (L / 2), nz = z / (D / 2); zp.setY(i, H / 2 + PUFF * (1 - nx * nx) * (1 - nz * nz) + 0.25); zp.setZ(i, z); }
     zg.computeVertexNormals();
     pouch.add(new T.Mesh(zg, tapeMat));
+    // 両端の面：ファスナーが端の中ほどまで続く
+    [-1, 1].forEach((sx) => {
+      const eg = new T.PlaneGeometry(b.zip, H / 2, 1, 20); eg.rotateY(sx * Math.PI / 2);
+      const ep = eg.attributes.position;
+      for (let i = 0; i < ep.count; i++) {
+        const y = ep.getY(i) + H / 4, z = ep.getZ(i) + zc; const ny = y / (H / 2), nz = z / (D / 2);
+        ep.setXYZ(i, sx * (L / 2 + PUFF * (1 - ny * ny) * (1 - nz * nz) + 0.25), y, z);
+      }
+      eg.computeVertexNormals();
+      pouch.add(new T.Mesh(eg, tapeMat));
+    });
     const teeth = new T.Mesh(new T.BoxGeometry(L - 6, 0.8, 2.4), new T.MeshStandardMaterial({ color: 0x111111, roughness: 0.4 }));
     teeth.position.set(0, H / 2 + PUFF + 0.4, zc); pouch.add(teeth);
     const tabMat = new T.MeshStandardMaterial({ color: 0x141414, roughness: 0.8 });
-    [-1, 1].forEach((s) => { const t = new T.Mesh(new T.BoxGeometry(8, 9, 1.6), tabMat); t.position.set(s * (L / 2 + PUFF + 2.5), H / 2 - 4, zc); t.castShadow = true; pouch.add(t); });
+    [-1, 1].forEach((s) => { const t = new T.Mesh(new T.BoxGeometry(8, 9, 1.6), tabMat); t.position.set(s * (L / 2 + PUFF + 2.5), 1, zc); t.castShadow = true; pouch.add(t); });
     Object.assign(three, { boxMats: mats, boxKeys: keys, sliderMat, cordMat, tapeMat, front: null, back: null });
   }
 
@@ -381,4 +392,6 @@
     camera.lookAt(0, 0, 0);
     three.renderer.render(three.scene, camera);
   }
+  // 最初に選ばれている商品にも反映（?item= で開いたときなど）
+  if (state.product) window.onProductChange();
 })();

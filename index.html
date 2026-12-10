@@ -79,6 +79,8 @@
   button:hover { border-color: var(--ink); }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; padding: 12px 22px; }
   button.primary:hover { background: #245a5e; }
+  .swatch.sm.auto { width:auto; padding:0 8px; font-size:11px; border-radius:999px; background:#fff; color:var(--ink); }
+  .save-row { align-items:center; gap:10px; margin-top:4px; } .save-row .save-status { margin:0; }
   select:focus, input:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   button.primary:disabled { opacity: .45; cursor: not-allowed; }
   .tabs { display: flex; gap: 4px; margin-bottom: 12px; padding: 4px; background: #efebe3; border-radius: 99px; }
@@ -193,7 +195,7 @@
         <button id="pickBtn">画像を選ぶ</button>
         <input type="file" id="file" accept="image/*,.heic,.heif" class="hidden">
         <button id="copyBtn" title="もう一方の面に同じ画像を使う">反対の面にコピー</button>
-        <button id="clearBtn">この面をクリア</button>
+        <button id="clearBtn">画像を外す</button>
       </div>
       <p class="small hidden" id="loadStatus" style="margin:0 0 8px;"></p>
       <div class="stage-wrap" id="stageWrap">
@@ -216,7 +218,7 @@
           <button id="centerBtn">中央に戻す</button>
         </div>
         <p class="small" style="margin:0;">画像はドラッグで移動、スマホは2本指で拡大できます。表面・裏面とも、ファスナー側を上にして配置してください（制作用データでは裏面を自動で上下反転します）。</p>
-        <p class="save-status" id="saveStatus"></p>
+        <div class="row save-row"><button id="saveNow">このデザインを保存</button><p class="save-status" id="saveStatus"></p></div>
       </div>
       <div class="text-panel">
         <h3>文字を入れる</h3>
@@ -226,6 +228,7 @@
           <button data-tpl="peak">山名・標高</button>
           <button data-tpl="date">日付</button>
           <button data-tpl="record">山行記録</button>
+          <button id="clearTexts">文字をすべて消す</button>
         </div>
         <div class="chips" id="textChips"></div>
         <div class="text-edit hidden" id="textEdit">
@@ -244,6 +247,10 @@
             <div class="swatches" id="tColors"></div>
           </div>
           <label style="font-size:13px; color:var(--ink);"><input type="checkbox" id="tOutline"> ふちどり</label>
+          <div id="tOutlineBox" class="hidden">
+            <label>ふちどりの色</label>
+            <div class="swatches" id="tOutlineColors"></div>
+          </div>
           <div class="row">
             <button id="tCenterH">左右中央へ</button>
             <button id="tDup">複製</button>
@@ -566,7 +573,16 @@ $('fillBtn').onclick = () => { const L = curLayer(); if (L.img) { fill(L); rende
 $('fitBtn').onclick = () => { const L = curLayer(); if (L.img) { fit(L); renderAll(); } };
 $('centerBtn').onclick = () => { const L = curLayer(); if (L.img) { const s = curSide(); L.cx = s.w / 2; L.cy = s.h / 2; renderAll(); } };
 $('rotBtn').onclick = () => { const L = curLayer(); if (L.img) { L.rot = (L.rot + 90) % 360; fill(L); renderAll(); } };
-$('clearBtn').onclick = () => { state.layers[curSide().key] = null; renderAll(); };
+$('clearBtn').onclick = () => {
+  const L = state.layers[curSide().key]; if (!L || !L.img) return;
+  if (!confirm('この面の画像を外します（文字は残ります）。よろしいですか？')) return;
+  state.layers[curSide().key] = null; renderAll();
+};
+$('clearTexts').onclick = () => {
+  const s = curSide(), n = textsOf(s.key).length; if (!n) return;
+  if (!confirm(`${state.product.sides.length > 1 ? s.label + 'の' : ''}文字（${n}件）をすべて消します（画像は残ります）。よろしいですか？`)) return;
+  state.texts[s.key] = []; state.sel = null; renderAll(); syncTextPanel();
+};
 $('copyBtn').onclick = () => {
   const src = curLayer();
   const other = state.product.sides[(state.side + 1) % state.product.sides.length];
@@ -624,7 +640,7 @@ function drawText(ctx, t) {
     const y = -b.h / 2 + b.lh * (i + 0.5);
     if (t.outline) {
       ctx.lineJoin = 'round'; ctx.lineWidth = t.size * 0.16;
-      ctx.strokeStyle = isLight(t.color) ? '#111111' : '#ffffff';
+      ctx.strokeStyle = t.outlineColor || (isLight(t.color) ? '#111111' : '#ffffff');
       ctx.strokeText(line, ax, y);
     }
     ctx.fillStyle = t.color; ctx.fillText(line, ax, y);
@@ -693,6 +709,19 @@ function buildTextPanel() {
   $('tSize').oninput = () => editSel((t) => { t.size = +$('tSize').value; });
   $('tRot').oninput = () => editSel((t) => { t.rot = +$('tRot').value; });
   $('tOutline').onchange = () => editSel((t) => { t.outline = $('tOutline').checked; });
+  // ふちどりの色：「自動」は文字色に合わせて白か黒
+  const ob = $('tOutlineColors');
+  const auto = document.createElement('button'); auto.className = 'swatch sm auto'; auto.title = '自動（文字色に合わせて白か黒）'; auto.textContent = '自動'; auto.dataset.hex = '';
+  auto.onclick = () => editSel((t) => { t.outlineColor = ''; });
+  ob.appendChild(auto);
+  TEXT_COLORS.forEach((c) => {
+    const b = document.createElement('button'); b.className = 'swatch sm'; b.style.background = c.hex; b.title = c.name; b.dataset.hex = c.hex;
+    b.onclick = () => editSel((t) => { t.outlineColor = c.hex; });
+    ob.appendChild(b);
+  });
+  const opick = document.createElement('input'); opick.type = 'color'; opick.title = 'ほかの色';
+  opick.oninput = () => editSel((t) => { t.outlineColor = opick.value; });
+  ob.appendChild(opick);
   $('tCenterH').onclick = () => editSel((t) => { t.x = curSide().w / 2; });
   $('tDup').onclick = () => { const t = selText(); if (t) newText({ ...t, id: undefined, y: t.y + t.size * 1.4 }); };
   $('tDel').onclick = () => {
@@ -727,6 +756,8 @@ function syncTextPanel() {
   $('tSize').value = t.size; $('tSizeVal').textContent = t.size;
   $('tRot').value = t.rot; $('tRotVal').textContent = t.rot;
   $('tOutline').checked = !!t.outline;
+  $('tOutlineBox').classList.toggle('hidden', !t.outline);
+  [...$('tOutlineColors').querySelectorAll('.swatch')].forEach((b) => b.classList.toggle('active', b.dataset.hex === (t.outlineColor || '')));
   [...$('tColors').querySelectorAll('.swatch')].forEach((b) => b.classList.toggle('active', b.dataset.hex === t.color));
 }
 async function ensureFonts() {
@@ -792,8 +823,20 @@ function drawFoldGuides(c, s, p) {
   };
   const b = p.box, mid = (b.x0 + b.x1) / 2;
   p.faces.forEach((fc) => tag(fc.label, mid, (fc.y[0] + fc.y[1]) / 2));
-  tag('端（左右のマチに折り込まれます）', (b.xe[0] + b.x0) / 2, s.h / 2, -Math.PI / 2);
-  tag('端（左右のマチに折り込まれます）', (b.x1 + b.xe[1]) / 2, s.h / 2, Math.PI / 2);
+  // 側面の帯の両端は内側に折り込まれて見えない → 斜線で示す
+  c.save(); c.strokeStyle = 'rgba(60,60,60,.35)'; c.lineWidth = 0.35;
+  [[b.xe[0], b.x0], [b.x1, b.xe[1]]].forEach(([x0, x1]) => [b.front, b.back].forEach(([y0, y1]) => {
+    c.save(); c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); c.clip();
+    c.fillStyle = 'rgba(255,255,255,.45)'; c.fill();
+    for (let d = -80; d < 80; d += 3) { c.beginPath(); c.moveTo(x0 + d, y0); c.lineTo(x0 + d + (y1 - y0), y1); c.stroke(); }
+    c.restore();
+  }));
+  c.restore();
+  [[b.xe[0], b.x0], [b.x1, b.xe[1]]].forEach(([x0, x1], i) => {
+    const r = i ? Math.PI / 2 : -Math.PI / 2, cx = (x0 + x1) / 2;
+    [b.front, b.back].forEach(([y0, y1]) => tag('内側に折り込まれ見えません', cx, (y0 + y1) / 2, r));
+    tag('端の面の下半分', cx, (b.bottom[0] + b.bottom[1]) / 2, r);
+  });
   // 生地の折り目マーク（入稿データにも入ります）
   [['#fff', 0.7], ['#111', 0.3]].forEach(([col, lw]) => {
     c.strokeStyle = col; c.lineWidth = lw;
@@ -1096,33 +1139,41 @@ function boxFaces(k, opt = {}) {
     [-1, 1].forEach((d) => { const x = L * 0.3 + d * 4.2; tc.fillStyle = sl; tc.fillRect(x - 3.3, cy - 3.2, 6.6, 6.4); tc.strokeStyle = 'rgba(0,0,0,.4)'; tc.strokeRect(x - 3.3, cy - 3.2, 6.6, 6.4); tc.fillStyle = 'rgba(255,255,255,.4)'; tc.fillRect(x - 2.6, cy - 2.6, 5.2, 0.8); });
   }
   out.top = top;
-  // 端（マチ）：四方の三角で構成。xe=縁から35mm内側（折り込みの奥）
+  // 端（マチ）：ファスナー側を短辺にした筒を、側面の中央（67.5/211.5）で内側へ折り込み、縁7mmで縫って返す。
+  // → 端の面の上半分＝上面の帯（ファスナーが端の中ほどまで続く）を折り下げたもの、下半分＝底面の帯を折り上げたもの。
+  //   側面の帯の端（7–42／174–209）は内側に折り込まれて見えない。中央の横線が縫い目。
   const end = (right) => {
     const cv = mkCanvas(D * k, H * k), c = cv.getContext('2d');
     c.fillStyle = '#e9e6dc'; c.fillRect(0, 0, cv.width, cv.height);
-    const ex = right ? b.x1 : b.x0, ax = right ? b.xe[1] : b.xe[0];
+    const ex = right ? b.x1 : b.x0, ax = right ? b.xe[1] : b.xe[0], h2 = H / 2;
     const S = (x, y) => [x * k, y * k], P = (x, y) => [x * k, y * k];
-    const C = P(D / 2, H / 2), mid = (r) => (r[0] + r[1]) / 2;
-    const tri = (s0, s1, s2, d0, d1, d2) => drawTri(c, src, S(...s0), S(...s1), S(...s2), d0, d1, d2);
-    const zl = right ? nN : nF, zr = zl + b.zip;
+    const add = (p, q, r) => [q[0] + r[0] - p[0], q[1] + r[1] - p[1]];
+    const quad = (s0, s1, s2, d0, d1, d2) => {   // 平行四辺形を三角形2枚で貼る
+      const a0 = S(...s0), a1 = S(...s1), a2 = S(...s2), b0 = P(...d0), b1 = P(...d1), b2 = P(...d2);
+      drawTri(c, src, a0, a1, a2, b0, b1, b2);
+      drawTri(c, src, a1, add(a0, a1, a2), a2, b1, add(b0, b1, b2), b2);
+    };
+    const first = right ? b.topN : b.topF, second = right ? b.topF : b.topN;
+    const n1 = first[1] - first[0], zr = n1 + b.zip;
     if (right) {   // 右の端：左が側面A（手前）
-      tri([ex, b.front[0]], [ex, b.front[1]], [ax, mid(b.front)], P(0, 0), P(0, H), C);
-      tri([ex, b.back[1]], [ex, b.back[0]], [ax, mid(b.back)], P(D, 0), P(D, H), C);
-      tri([ex, b.bottom[0]], [ex, b.bottom[1]], [ax, mid(b.bottom)], P(0, H), P(D, H), C);
-      tri([ex, b.topN[1]], [ex, b.topN[0]], [ax, mid(b.topN)], P(0, 0), P(zl, 0), C);
-      tri([ex, b.topF[1]], [ex, b.topF[0]], [ax, mid(b.topF)], P(zr, 0), P(D, 0), C);
+      quad([ex, b.topN[1]], [ex, b.topN[0]], [ax, b.topN[1]], [0, 0], [n1, 0], [0, h2]);
+      quad([ex, b.topF[1]], [ex, b.topF[0]], [ax, b.topF[1]], [zr, 0], [D, 0], [zr, h2]);
+      quad([ex, b.bottom[0]], [ex, b.bottom[1]], [ax, b.bottom[0]], [0, H], [D, H], [0, h2]);
     } else {       // 左の端：左が側面B（奥）
-      tri([ex, b.back[1]], [ex, b.back[0]], [ax, mid(b.back)], P(0, 0), P(0, H), C);
-      tri([ex, b.front[0]], [ex, b.front[1]], [ax, mid(b.front)], P(D, 0), P(D, H), C);
-      tri([ex, b.bottom[1]], [ex, b.bottom[0]], [ax, mid(b.bottom)], P(0, H), P(D, H), C);
-      tri([ex, b.topF[1]], [ex, b.topF[0]], [ax, mid(b.topF)], P(0, 0), P(zl, 0), C);
-      tri([ex, b.topN[0]], [ex, b.topN[1]], [ax, mid(b.topN)], P(zr, 0), P(D, 0), C);
+      quad([ex, b.topF[0]], [ex, b.topF[1]], [ax, b.topF[0]], [0, 0], [n1, 0], [0, h2]);
+      quad([ex, b.topN[0]], [ex, b.topN[1]], [ax, b.topN[0]], [zr, 0], [D, 0], [zr, h2]);
+      quad([ex, b.bottom[1]], [ex, b.bottom[0]], [ax, b.bottom[1]], [0, H], [D, H], [0, h2]);
     }
     c.setTransform(k, 0, 0, k, 0, 0);
-    c.fillStyle = tape; c.beginPath(); c.moveTo(zl, 0); c.lineTo(zr, 0); c.lineTo(D / 2 + 1.5, 9); c.lineTo(D / 2 - 1.5, 9); c.closePath(); c.fill();
-    c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = 0.4;
-    [[0, 0], [D, 0], [0, H], [D, H]].forEach(([x, y]) => { c.beginPath(); c.moveTo(x, y); c.lineTo(D / 2, H / 2); c.stroke(); });
-    c.beginPath(); c.moveTo(D * 0.25, H / 2); c.lineTo(D * 0.75, H / 2); c.stroke();
+    // ファスナー（上面から続いて、端の中ほどまで）
+    c.fillStyle = tape; c.fillRect(n1, 0, b.zip, h2 - 1.5);
+    c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(n1 + b.zip / 2 - 1.2, 0, 2.4, h2 - 3);
+    c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(n1, 0, 1, h2 - 1.5); c.fillRect(zr - 1, 0, 1, h2 - 1.5);
+    // 縫い目（中央の横線）と、折り込みのシワ
+    c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 0.5;
+    c.beginPath(); c.moveTo(0, h2); c.lineTo(D, h2); c.stroke();
+    c.strokeStyle = 'rgba(0,0,0,.14)'; c.lineWidth = 0.4;
+    [[0, 0, 1], [D, 0, -1], [0, H, 1], [D, H, -1]].forEach(([x, y, d]) => { c.beginPath(); c.moveTo(x, y); c.lineTo(x + d * h2 * 0.9, h2); c.stroke(); });
     return cv;
   };
   out.endR = end(true); out.endL = end(false);
@@ -1238,6 +1289,17 @@ function startNewDraft() {
 function hasContent() {
   return state.product.sides.some((s) => (state.layers[s.key] && state.layers[s.key].img) || textsOf(s.key).length) || $('memo').value.trim();
 }
+let lastManualSave = 0;
+$('saveNow').onclick = async () => {
+  if (!hasContent()) { $('saveStatus').textContent = '保存する内容がまだありません（画像か文字を入れてください）'; return; }
+  clearTimeout(saveTimer);
+  const btn = $('saveNow'); btn.disabled = true;
+  await ensureFonts(); renderPreview();
+  lastManualSave = Date.now();
+  await saveDraft({ savedByUser: Date.now() });
+  btn.disabled = false;
+  $('draftCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+};
 function scheduleSave() {
   if (restoring || !state.draftId) return;
   clearTimeout(saveTimer);
@@ -1261,7 +1323,7 @@ async function saveDraft(extra = {}) {
   try {
     await dbPut(rec);
     const t = new Date(rec.updatedAt);
-    $('saveStatus').textContent = `この端末に自動保存しました（${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}）`;
+    $('saveStatus').textContent = `${extra.savedByUser || Date.now() - lastManualSave < 5000 ? '保存しました' : '自動保存しました'}（${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}）。上の「保存したデザイン」からいつでも再開できます`;
     refreshDraftList();
   } catch (err) {
     $('saveStatus').textContent = '自動保存できませんでした（プライベートブラウズ中や空き容量不足の可能性があります）';
