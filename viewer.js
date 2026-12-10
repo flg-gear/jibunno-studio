@@ -382,11 +382,11 @@
     g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
     g.setIndex(idx); g.computeVertexNormals();
     const mesh = new T.Mesh(g, mat); mesh.castShadow = true; mesh.receiveShadow = true; mesh.position.y = 0; pouch.add(mesh);
-    // プラホック（耳の付け根、2枚を挟んで表裏に）
+    // プラホック（直径9mm。耳の付け根、2枚を挟んで表裏に）
     const snapMat = new T.MeshStandardMaterial({ color: 0x1b1b1c, roughness: 0.45 });
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => {
       [1, -1].forEach((side) => {
-        const m = new T.Mesh(new T.CylinderGeometry(5.5, 5.5, 1.6, 24), snapMat);
+        const m = new T.Mesh(new T.CylinderGeometry(4.5, 4.5, 1.6, 24), snapMat);
         m.rotation.x = Math.PI / 2; m.position.set(sx * (bx + 1.5), HM - 10, sy * bz + side * 1.4); m.castShadow = true; pouch.add(m);
       });
     });
