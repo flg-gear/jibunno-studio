@@ -2004,6 +2004,17 @@ function exportSheet(sh = state.product.sheet) {
     c.translate(-side.w / 2, -side.h / 2);
     drawSide(c, pl.key);
     c.restore();
+    if (side.cut) {
+      // 缶ケース：裁断形状の輪郭を入稿JPEGにも表示する（白い縁＋黒線で柄を問わず見やすくする）
+      c.save();
+      c.setTransform(pxPerMM, 0, 0, pxPerMM, 0, 0);
+      c.translate(pl.x, pl.y);
+      c.beginPath(); shapePath(c, cutShape(side));
+      c.lineJoin = 'round'; c.lineCap = 'round';
+      c.strokeStyle = '#fff'; c.lineWidth = 0.8; c.stroke();
+      c.strokeStyle = '#000'; c.lineWidth = 0.25; c.stroke();
+      c.restore();
+    }
   });
   if (sh.marks) {   // 折り目マーク（左右の縫い代の中だけに入れる）
     c.setTransform(pxPerMM, 0, 0, pxPerMM, 0, 0);
