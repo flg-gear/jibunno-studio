@@ -428,11 +428,10 @@
     const bGeo = new T.CircleGeometry(rBot, 64); bGeo.rotateX(Math.PI / 2);   // 下向き（外から見た向き）
     const bottomMat = fabric(); bottomMat.side = T.DoubleSide;
     const bottom = new T.Mesh(bGeo, bottomMat); bottom.position.y = -H / 2; bottom.receiveShadow = true; pouch.add(bottom);
-    // 口の縁のパラコード（通し口の中を通る：外からは少しふくらみとして見える）とコードロック
+    // パラコード：口の通し口（生地の中）を通るので外からは見えない。背中の縫い目の出口から出た輪とコードロックだけを描く
     const cordMat = new T.MeshStandardMaterial({ color: 0x1f1f1f, roughness: 0.7 });
     const yc = H / 2 - (s.stitchYs[0] - y0) / 2, rc = rTop + (rBot - rTop) * ((s.stitchYs[0] - y0) / 2) / H;
-    const ring = new T.Mesh(new T.TorusGeometry(rc + 0.6, 0.9, 8, 96), cordMat); ring.rotation.x = Math.PI / 2; ring.position.y = yc; pouch.add(ring);
-    const zb = -(rc + 1.2);
+    const zb = -(rc + 0.3);
     const loop = new T.CatmullRomCurve3([
       new T.Vector3(-1.4, yc, zb), new T.Vector3(-2.6, yc - 8, zb - 2.5), new T.Vector3(-1.2, yc - 15, zb - 3.2),
       new T.Vector3(0, yc - 27, zb - 3.5), new T.Vector3(1.2, yc - 15, zb - 3.2), new T.Vector3(2.6, yc - 8, zb - 2.5), new T.Vector3(1.4, yc, zb),

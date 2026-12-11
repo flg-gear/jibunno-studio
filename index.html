@@ -126,6 +126,10 @@
   .draft .tag:not(.sent) { background: #efebe3; }
   .draft .btns { display: flex; gap: 6px; }
   .draft .btns button { padding: 6px 10px; font-size: 13px; }
+  .draft .btns button.primary { padding: 8px 14px; }
+  .draft.resumable img, .draft.resumable .meta { cursor: pointer; }
+  .draft .now { font-size: 12px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+  .draft-hint { margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); font-size: 13px; line-height: 1.5; }
   .text-panel { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
   .text-panel h3 { font-size: 14px; margin: 0; }
   .chips { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -178,11 +182,12 @@
   <div style="display:grid; gap:16px;">
     <section class="card" id="draftCard">
       <h2>保存したデザイン</h2>
+      <p class="draft-hint hidden" id="draftHint">前に作ったデザインの続きは、<b>「続きから編集」</b>を押すと開けます。</p>
       <div class="draft-list" id="draftList"></div>
       <div class="row" style="margin-top:10px;">
         <button id="newDraftBtn">＋ 新しいデザインを作る</button>
       </div>
-      <p class="small" style="margin:8px 0 0;">編集内容はこのスマホ・パソコンのブラウザに自動で保存されます。別の端末やブラウザには引き継がれません。また、ブラウザの履歴やデータを消去すると保存したデザインも消えます。</p>
+      <p class="small" style="margin:8px 0 0;">編集内容はこのスマホ・パソコンのブラウザに自動で保存されます。もう一度このページを開いたときは、上の一覧の「続きから編集」から続きを作れます。別の端末やブラウザには引き継がれません。また、ブラウザの履歴やデータを消去すると保存したデザインも消えます。</p>
     </section>
 
     <section class="card">
@@ -512,27 +517,27 @@ const PRODUCTS = [
      側面の上は15mmを内側へ折り返し、折り返した上端から10mmの所を縫ってパラコードを通す。
      寸法・位置はユーザーのカットライン画像（300dpi）から測った値。入稿データはサンプル画像と同じ用紙サイズ・同じ位置 */
   canProduct({
-    id: 'CAN110', name: 'OD110缶ケース', price: 4400, note: '仕上がり 約 直径9cm × 高さ7.7cm（OD110缶用）',
+    id: '168905103', oldIds: ['CAN110'],   /* 2026-12-11 BASE登録前の仮ID */ name: 'OD110缶ケース', price: 4400, note: '仕上がり 約 直径9cm × 高さ7.7cm（OD110缶用）',
     side: { x: 6.86, y: 13.46, wt: 315.04, wb: 294.98, h: 99.02 },
     bottom: { x: 318.05, y: 11.03, d: 104.1 },
     sheets: [ { w: 432.05, h: 279.06, px: [5103, 3296], label: '側面・底面（A3横）', name: '432x279mm', place: ['side', 'bottom'] } ],
   }),
   canProduct({
-    id: 'CAN250', name: 'OD250缶ケース', price: 4900, note: '仕上がり 約 直径10.9cm × 高さ10.8cm（OD250缶用）',
+    id: '168905136', oldIds: ['CAN250'],   /* 2026-12-11 BASE登録前の仮ID */ name: 'OD250缶ケース', price: 4900, note: '仕上がり 約 直径10.9cm × 高さ10.9cm（OD250缶用）',
     side: { x: 4.91, y: 4.95, wt: 375.24, wb: 356.11, h: 129.97 },
     bottom: { x: 7.2, y: 8.21, d: 123.19 },
     sheets: [ { w: 432.05, h: 279.06, px: [5103, 3296], label: '側面（A3横）', name: '側面_432x279mm', place: ['side'] },
               { w: 279.06, h: 216.07, px: [3296, 2552], label: '底面（A4横）', name: '底面_279x216mm', place: ['bottom'] } ],
   }),
   canProduct({
-    id: 'CUP400', name: 'Ti400ケース', price: 5300, note: '仕上がり 約 直径12cm × 高さ12.6cm（エバニュー Ti 400FD Cup用）',
+    id: '168905184', oldIds: ['CUP400'],   /* 2026-12-11 BASE登録前の仮ID */ name: 'Ti400ケース', price: 5300, note: '仕上がり 約 直径12cm × 高さ12.6cm（エバニュー Ti 400FD Cup用）',
     side: { x: 9.95, y: 10.03, wt: 401.19, wb: 390.23, h: 148.04 },
     bottom: { x: 135.83, y: 9.14, d: 134.15 },
     sheets: [ { w: 558.04, h: 216.07, px: [6591, 2552], label: '側面（558×216mm）', name: '側面_558x216mm', place: ['side'] },
               { w: 279.06, h: 216.07, px: [3296, 2552], label: '底面（A4横）', name: '底面_279x216mm', place: ['bottom'] } ],
   }),
   canProduct({
-    id: 'CUP570', name: 'Ti570ケース', price: 5400, note: '仕上がり 約 直径13.6cm × 高さ13.2cm（エバニュー Ti 570FD Cup用）',
+    id: '168905201', oldIds: ['CUP570'],   /* 2026-12-11 BASE登録前の仮ID */ name: 'Ti570ケース', price: 5400, note: '仕上がり 約 直径13.6cm × 高さ13.1cm（エバニュー Ti 570FD Cup用）',
     side: { x: 9.91, y: 10.03, wt: 452.2, wb: 441.2, h: 154.1 },
     bottom: { x: 119.8, y: 9.06, d: 150.11 },
     sheets: [ { w: 558.04, h: 216.07, px: [6591, 2552], label: '側面（558×216mm）', name: '側面_558x216mm', place: ['side'] },
@@ -549,7 +554,7 @@ function canProduct(o) {
   const bottom = { key: 'bottom', label: '底面', w: o.bottom.d, h: o.bottom.d, cut: { circle: [r, r, r] }, inset: CAN.seam, optional: true };
   const pos = { side: [S.x, S.y], bottom: [o.bottom.x, o.bottom.y] };
   const p = {
-    id: o.id, name: o.name, price: o.price || 0, url: '',
+    id: o.id, oldIds: o.oldIds, name: o.name, price: o.price || 0, url: 'https://shop.flg-gear.jp/items/' + o.id,
     // 価格＝GRAPHICAシリーズの同じ商品＋¥1,000（OD250缶ケースはユーザー指定）
     // 口をパラコードで絞るタイプは DCFハイブリッドを選べない（2026-12-11 ユーザー指示。今後の同じタイプも）
     noHybrid: true,
@@ -1897,7 +1902,7 @@ async function saveDraft(extra = {}) {
   try {
     await dbPut(rec);
     const t = new Date(rec.updatedAt);
-    $('saveStatus').textContent = `${extra.savedByUser || Date.now() - lastManualSave < 5000 ? '保存しました' : '自動保存しました'}（${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}）。上の「保存したデザイン」からいつでも再開できます`;
+    $('saveStatus').textContent = `${extra.savedByUser || Date.now() - lastManualSave < 5000 ? '保存しました' : '自動保存しました'}（${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}）。上の「保存したデザイン」の「続きから編集」からいつでも再開できます`;
     refreshDraftList();
   } catch (err) {
     $('saveStatus').textContent = '自動保存できませんでした（プライベートブラウズ中や空き容量不足の可能性があります）';
@@ -1914,23 +1919,26 @@ async function refreshDraftList() {
   try { list = await dbAll(); } catch (_) {}
   list.sort((a, b) => b.updatedAt - a.updatedAt);
   $('draftCard').classList.toggle('hidden', !list.length);
+  $('draftHint').classList.toggle('hidden', !list.some((d) => d.id !== state.draftId));
   const box = $('draftList'); box.innerHTML = '';
   list.forEach((d) => {
     const prod = PRODUCTS[productIndex(d.productId)];
     const t = new Date(d.updatedAt);
     const last = d.receipts && d.receipts[d.receipts.length - 1];
     const el = document.createElement('div');
-    el.className = 'draft' + (d.id === state.draftId ? ' current' : '');
+    const resumable = d.id !== state.draftId && prod;
+    el.className = 'draft' + (d.id === state.draftId ? ' current' : '') + (resumable ? ' resumable' : '');
     el.innerHTML = `<img alt=""><div class="meta"><b></b>${t.getMonth() + 1}/${t.getDate()} ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')} 更新<br><span class="tag"></span></div><div class="btns"></div>`;
     el.querySelector('img').src = d.thumb || '';
     el.querySelector('b').textContent = prod ? prod.name : '（販売終了した商品）';
     const tag = el.querySelector('.tag');
-    if (last) { tag.textContent = '送信済み ' + last.receipt; tag.classList.add('sent'); } else tag.textContent = '編集中';
+    if (last) { tag.textContent = '送信済み ' + last.receipt; tag.classList.add('sent'); } else tag.textContent = '未送信';
     const btns = el.querySelector('.btns');
-    if (d.id !== state.draftId && prod) {
-      const r = document.createElement('button'); r.textContent = '再開'; r.onclick = () => restoreDraft(d.id); btns.appendChild(r);
+    if (resumable) {   // 続きから編集：ボタンのほか、サムネイル・商品名を押しても開く
+      const r = document.createElement('button'); r.className = 'primary'; r.textContent = '続きから編集'; r.onclick = () => restoreDraft(d.id); btns.appendChild(r);
+      el.querySelector('img').onclick = el.querySelector('.meta').onclick = () => restoreDraft(d.id);
     } else if (d.id === state.draftId) {
-      const cur = document.createElement('span'); cur.className = 'small'; cur.textContent = '編集中'; btns.appendChild(cur);
+      const cur = document.createElement('span'); cur.className = 'now'; cur.textContent = 'いま編集中'; btns.appendChild(cur);
     }
     const del = document.createElement('button'); del.textContent = '削除';
     del.onclick = async () => {
@@ -2104,6 +2112,6 @@ $('saveReceiptImg').onclick = () => {
 window.addEventListener('resize', () => renderPreview());
 init();
 </script>
-<script src="viewer.js?v=20261211c1"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=20261211c2"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>
