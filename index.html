@@ -105,6 +105,9 @@
   .swatch { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); padding: 0; }
   .swatch.active { box-shadow: 0 0 0 2px var(--ink); }
   .small { font-size: 12px; color: var(--muted); }
+  .material { background: #f4f2ec; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; line-height: 1.6; margin-top: 8px; }
+  .material ul { margin: 4px 0 0; padding-left: 1.2em; }
+  .material li + li { margin-top: 4px; }
   .result { margin-top: 14px; padding: 18px; border-radius: 14px; background: var(--accent-soft); border: 1px solid #cfe0e0; display: none; }
   .result .code { font-family: Montserrat, sans-serif; font-size: 30px; font-weight: 800; letter-spacing: .08em; user-select: all; color: var(--accent); }
   .demo-badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 99px; background: #fdf3e1; color: var(--warn); }
@@ -191,6 +194,7 @@
         <div class="small" style="display:flex;justify-content:space-between;"><span>5cm（高さ9.4cm）</span><span>9cm（高さ5.4cm）</span></div>
       </div>
       <p class="small" id="productNote"></p>
+      <div class="material" id="materialInfo"></div>
     </section>
 
     <section class="card">
@@ -222,7 +226,7 @@
           <button id="rotBtn">90°回転</button>
           <button id="centerBtn">中央に戻す</button>
         </div>
-        <p class="small" style="margin:0;">画像はドラッグで移動、スマホは2本指で拡大できます。表面・裏面とも、ファスナー側を上にして配置してください（制作用データでは裏面を自動で上下反転します）。</p>
+        <p class="small" style="margin:0;">画像はドラッグで移動、スマホは2本指で拡大できます。<span id="placeHint">表面・裏面とも、ファスナー側を上にして配置してください（制作用データでは裏面を自動で上下反転します）。</span></p>
         <div class="row save-row"><button id="saveNow">このデザインを保存</button><p class="save-status" id="saveStatus"></p></div>
       </div>
       <div class="text-panel">
@@ -370,6 +374,9 @@ const THREAD = { key: 'thread', label: '縫い糸', colors: [
   { name: 'ブラック', hex: '#1d1d1f' }, { name: 'グレー', hex: '#8c8c8e' }, { name: 'ホワイト', hex: '#f3f2ee' },
   { name: 'レッド', hex: '#c8262c' }, { name: 'コヨーテ', hex: '#b39473' } ] };
 
+/* 缶ケース（shape:'can'）の縫い代など（mm）。fold＝上の折り返し、seam＝縫い代、channel＝折り返した上端からパラコードの縫い目まで */
+const CAN = { fold: 15, seam: 7, channel: 10 };
+
 const PRODUCTS = [
   {
     id: '168876309',
@@ -379,7 +386,7 @@ const PRODUCTS = [
     priceLabel: 'DCF 1.0oz・1.43oz ¥4,900／DCFハイブリッド ¥5,900',
     url: 'https://shop.flg-gear.jp/items/168876309',
     shape: 'flat',
-    note: '仕上がり 約 横20cm × 縦14cm／表・裏の2面にプリントします／素材（DCF 1.0oz・DCF 1.43oz・DCFハイブリッド）はBASEのご注文時に選びます',
+    note: '仕上がり 約 横20cm × 縦14cm／表・裏の2面にプリントします',
     sides: [
       { key: 'front', label: '表面', w: 216, h: 140 },
       { key: 'back',  label: '裏面', w: 216, h: 140 },
@@ -404,7 +411,7 @@ const PRODUCTS = [
     url: 'https://shop.flg-gear.jp/items/168876366',
     photo: { base: 'assets/box_a4/' },   /* 写真風の素材（IMG_8628から印刷を消して作成：tools/make_box_photo_assets.py） */
     shape: 'box',
-    note: '仕上がり 約 長さ15cm × 幅7.5cm × マチ7cm／A4サイズ1枚の生地を箱型に縫い上げます（全面プリント）／点線が折り目です／素材（DCF 1.0oz・DCF 1.43oz・DCFハイブリッド）はBASEのご注文時に選びます',
+    note: '仕上がり 約 長さ15cm × 幅7.5cm × マチ7cm／A4サイズ1枚の生地を箱型に縫い上げます（全面プリント）／点線が折り目です',
     sides: [ { key: 'sheet', label: '全面', w: 216, h: 279 } ],
     /* 生地＝デザイン＝216×279mm。上下の縁どうしをファスナーでつないで筒にする。縫い代は上下5mm・左右7mm */
     finish: { x: 7, y: 5, w: 202, h: 269, r: 0 },
@@ -456,7 +463,7 @@ const PRODUCTS = [
     priceLabel: 'DCF 1.0oz・1.43oz ¥4,900／DCFハイブリッド ¥5,900',
     url: 'https://shop.flg-gear.jp/items/168876400',
     shape: 'tray',
-    note: '平置き 約26.5×20.5cm／立ち上げ時 約19×13cm・高さ約4cm（四隅をプラホックで留めてトレーに）／点線が折り目です／素材（DCF 1.0oz・DCF 1.43oz・DCFハイブリッド）はBASEのご注文時に選びます',
+    note: '平置き 約26.5×20.5cm／立ち上げ時 約19×13cm・高さ約4cm（四隅をプラホックで留めてトレーに）／点線が折り目です',
     sides: [ { key: 'sheet', label: '全面', w: 279, h: 216 } ],
     /* 生地＝デザイン＝279×216mm（横長）。縁は5mm折り返して縫う（ほつれ止め）。プリントが見える面＝トレーの内側 */
     finish: { x: 5, y: 5, w: 269, h: 206, r: 0 },
@@ -483,7 +490,7 @@ const PRODUCTS = [
     priceLabel: 'DCF 1.0oz・1.43oz ¥5,900／DCFハイブリッド ¥6,900',
     url: 'https://shop.flg-gear.jp/items/168876444',
     shape: 'tray',
-    note: '入稿シートは縦長279×432mm／四隅をプラホックで留めるトレー／点線が折り目です／素材はBASEのご注文時に選びます',
+    note: '入稿シートは縦長279×432mm／四隅をプラホックで留めるトレー／点線が折り目です',
     sides: [ { key: 'sheet', label: '全面', w: 279, h: 432 } ],
     /* 生地279×432mm。縁5mm折返しはA4版の仕様を踏襲 */
     finish: { x: 5, y: 5, w: 269, h: 422, r: 0 },
@@ -500,7 +507,111 @@ const PRODUCTS = [
       THREAD,
     ],
   },
+  /* ---------- 缶ケース・カップケース（2026-12-11） ----------
+     作り方（4種共通）：側面の台形の生地を筒にして、両端を重ねて縫い代7mmで縫う。底の円と縫い代7mmで縫い合わせる。
+     側面の上は15mmを内側へ折り返し、折り返した上端から10mmの所を縫ってパラコードを通す。
+     寸法・位置はユーザーのカットライン画像（300dpi）から測った値。入稿データはサンプル画像と同じ用紙サイズ・同じ位置 */
+  canProduct({
+    id: 'CAN110', name: 'OD110缶ケース', price: 4400, note: '仕上がり 約 直径9cm × 高さ7.7cm（OD110缶用）',
+    side: { x: 6.86, y: 13.46, wt: 315.04, wb: 294.98, h: 99.02 },
+    bottom: { x: 318.05, y: 11.03, d: 104.1 },
+    sheets: [ { w: 432.05, h: 279.06, px: [5103, 3296], label: '側面・底面（A3横）', name: '432x279mm', place: ['side', 'bottom'] } ],
+  }),
+  canProduct({
+    id: 'CAN250', name: 'OD250缶ケース', price: 4900, note: '仕上がり 約 直径10.9cm × 高さ10.8cm（OD250缶用）',
+    side: { x: 4.91, y: 4.95, wt: 375.24, wb: 356.11, h: 129.97 },
+    bottom: { x: 7.2, y: 8.21, d: 123.19 },
+    sheets: [ { w: 432.05, h: 279.06, px: [5103, 3296], label: '側面（A3横）', name: '側面_432x279mm', place: ['side'] },
+              { w: 279.06, h: 216.07, px: [3296, 2552], label: '底面（A4横）', name: '底面_279x216mm', place: ['bottom'] } ],
+  }),
+  canProduct({
+    id: 'CUP400', name: 'Ti400ケース', price: 5300, note: '仕上がり 約 直径12cm × 高さ12.6cm（エバニュー Ti 400FD Cup用）',
+    side: { x: 9.95, y: 10.03, wt: 401.19, wb: 390.23, h: 148.04 },
+    bottom: { x: 135.83, y: 9.14, d: 134.15 },
+    sheets: [ { w: 558.04, h: 216.07, px: [6591, 2552], label: '側面（558×216mm）', name: '側面_558x216mm', place: ['side'] },
+              { w: 279.06, h: 216.07, px: [3296, 2552], label: '底面（A4横）', name: '底面_279x216mm', place: ['bottom'] } ],
+  }),
+  canProduct({
+    id: 'CUP570', name: 'Ti570ケース', price: 5400, note: '仕上がり 約 直径13.6cm × 高さ13.2cm（エバニュー Ti 570FD Cup用）',
+    side: { x: 9.91, y: 10.03, wt: 452.2, wb: 441.2, h: 154.1 },
+    bottom: { x: 119.8, y: 9.06, d: 150.11 },
+    sheets: [ { w: 558.04, h: 216.07, px: [6591, 2552], label: '側面（558×216mm）', name: '側面_558x216mm', place: ['side'] },
+              { w: 279.06, h: 216.07, px: [3296, 2552], label: '底面（A4横）', name: '底面_279x216mm', place: ['bottom'] } ],
+  }),
 ];
+
+/* 缶ケースの商品データを作る（側面＝上が広い台形、底＝円。座標は各面の左上が原点、単位mm） */
+function canProduct(o) {
+  const S = o.side, dx = (S.wt - S.wb) / 2, r = o.bottom.d / 2;
+  const side = { key: 'side', label: '側面', w: S.wt, h: S.h,
+    cut: { poly: [[0, 0], [S.wt, 0], [S.wt - dx, S.h], [dx, S.h]] },
+    inset: [CAN.fold, CAN.seam, CAN.seam, CAN.seam] };   // 上・右・下・左の、見えない幅
+  const bottom = { key: 'bottom', label: '底面', w: o.bottom.d, h: o.bottom.d, cut: { circle: [r, r, r] }, inset: CAN.seam, optional: true };
+  const pos = { side: [S.x, S.y], bottom: [o.bottom.x, o.bottom.y] };
+  const p = {
+    id: o.id, name: o.name, price: o.price || 0, url: '',
+    // 価格＝GRAPHICAシリーズの同じ商品＋¥1,000（OD250缶ケースはユーザー指定）
+    // 口をパラコードで絞るタイプは DCFハイブリッドを選べない（2026-12-11 ユーザー指示。今後の同じタイプも）
+    noHybrid: true,
+    priceLabel: o.price ? `DCF 1.0oz・1.43oz ¥${o.price.toLocaleString()}` : '価格未定',
+    shape: 'can',
+    note: o.note + '／側面の生地を筒にして底の円と縫い合わせます。側面の左右の端はつながります／上15mmは内側へ折り返してパラコードを通します',
+    sides: [side, bottom],
+    sheets: o.sheets.map((sh) => ({ ...sh, place: sh.place.map((k) => ({ key: k, x: pos[k][0], y: pos[k][1] })) })),
+    safe: 3,
+    parts: [STD_PARTS[2], THREAD],
+  };
+  // 縫い目：折り返した上端から10mm（パラコードの通し口）。表から見える
+  const g = canSeams(side), sy = CAN.fold + CAN.channel;
+  side.stitches = [[[g.xl(sy), sy], [g.xr(sy), sy]]];
+  side.stitchYs = [sy];
+  const v = shapeBox(shapeOf(side));
+  p.finish = { x: v.x, y: v.y, w: v.w, h: v.h, r: 0 };
+  bottom.finish = { ...shapeBox(shapeOf(bottom)), r: 0 };
+  side.finish = p.finish;
+  return p;
+}
+/* 面の形（cut＝裁断線）を内側へ d mm 縮めた形。d を省くと「仕上がりで見える範囲」 */
+function shapeOf(s, d = 0) {
+  if (s.cut.circle) { const [cx, cy, r] = s.cut.circle; return { circle: [cx, cy, r - (s.inset || 0) - d] }; }
+  const [t, r, b, l] = s.inset.map((v) => v + d), g = canSeams(s, d);
+  const y0 = t, y1 = s.h - b;
+  return { poly: [[g.xl(y0), y0], [g.xr(y0), y0], [g.xr(y1), y1], [g.xl(y1), y1]] };
+}
+/* 側面の台形で、高さyのときに見える左右の端（斜めの辺から縫い代＋dだけ内側） */
+function canSeams(s, d = 0) {
+  const P = s.cut.poly, dx = P[3][0] - P[0][0], h = P[3][1] - P[0][1];
+  const k = (CAN.seam + d) * Math.hypot(h, dx) / h;   // 斜めの辺から垂直にseam離れる＝横方向にはk
+  return { xl: (y) => P[0][0] + dx * y / h + k, xr: (y) => P[1][0] - dx * y / h - k };
+}
+function shapeBox(sh) {
+  if (sh.circle) { const [cx, cy, r] = sh.circle; return { x: cx - r, y: cy - r, w: 2 * r, h: 2 * r }; }
+  const xs = sh.poly.map((q) => q[0]), ys = sh.poly.map((q) => q[1]);
+  return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+}
+function shapePath(c, sh) {
+  if (sh.circle) { const [cx, cy, r] = sh.circle; c.moveTo(cx + r, cy); c.arc(cx, cy, r, 0, Math.PI * 2); return; }
+  sh.poly.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath();
+}
+function inShape(sh, x, y) {
+  if (sh.circle) { const [cx, cy, r] = sh.circle; return (x - cx) ** 2 + (y - cy) ** 2 <= r * r; }
+  const P = sh.poly; let inside = false;   // 凸の四角形なので、交差数で判定
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+    if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) inside = !inside;
+  }
+  return inside;
+}
+const cutShape = (s) => (s.cut.circle ? { circle: s.cut.circle } : { poly: s.cut.poly });
+const finishOf = (s) => s.finish || state.product.finish;
+
+/* 素材の説明（注文前に違いが分かるように。2026-12-11 ユーザー指示） */
+function materialHtml(p) {
+  const dcf = '<li><b>DCF 1.0oz／DCF 1.43oz</b>（同じ価格）：2つの違いは厚みと生地の硬さです（1.43ozのほうが厚く、ハリがあります）。どちらも半透明で、透けやすい素材です。</li>';
+  const hybrid = p.noHybrid
+    ? '<li>この商品は口をパラコードで絞って閉じるタイプのため、DCFハイブリッドは選べません。</li>'
+    : '<li><b>DCFハイブリッド</b>（＋¥1,000）：DCF生地にポリエステル生地を貼り合わせた（ハイブリッド）素材です。張り感があり、透けにくい素材です。</li>';
+  return `<b>素材</b>（BASEのご注文時に選びます）<ul>${dcf}${hybrid}</ul>`;
+}
 
 /* ================================================================ */
 const $ = (id) => document.getElementById(id);
@@ -561,7 +672,7 @@ function applyGusset(D) {
   state.gusset = D;
   const g = boxGeometry(D);
   p.box = g.box; p.folds = g.folds; p.faces = g.faces; p.sheet.marks.ys = g.marks;
-  p.note = `仕上がり 約 長さ${(g.L / 10).toFixed(1)}cm × 高さ${(g.H / 10).toFixed(1)}cm × マチ${(D / 10).toFixed(1)}cm（型紙上の寸法）／マチは5〜9cmで1mm刻みに選べます。生地はA4サイズ1枚のままなので、マチを広げると高さが低く、長さが長くなります／点線が折り目です／素材（DCF 1.0oz・DCF 1.43oz・DCFハイブリッド）はBASEのご注文時に選びます`;
+  p.note = `仕上がり 約 長さ${(g.L / 10).toFixed(1)}cm × 高さ${(g.H / 10).toFixed(1)}cm × マチ${(D / 10).toFixed(1)}cm（型紙上の寸法）／マチは5〜9cmで1mm刻みに選べます。生地はA4サイズ1枚のままなので、マチを広げると高さが低く、長さが長くなります／点線が折り目です`;
   $('productNote').textContent = p.note;
   $('gussetVal').textContent = (D / 10).toFixed(1);
   $('gussetDims').textContent = `長さ ${(g.L / 10).toFixed(1)}cm × 高さ ${(g.H / 10).toFixed(1)}cm × マチ ${(D / 10).toFixed(1)}cm`;
@@ -579,14 +690,18 @@ function selectProduct(i) {
   $('gussetBox').classList.toggle('hidden', !state.product.gusset);
   if (state.product.gusset) { const g = state.product.gusset; $('gusset').min = g.min; $('gusset').max = g.max; applyGusset(g.def); } else state.gusset = null;
   $('productNote').textContent = state.product.note;
+  $('materialInfo').innerHTML = materialHtml(state.product);
+  $('placeHint').textContent = state.product.shape === 'can'
+    ? '側面は横に長い1枚の生地を筒にします。左右の端はつながり、真ん中あたりが正面に来ます。底面は入れなくても注文できます（生地の色のままになります）。'
+    : '表面・裏面とも、ファスナー側を上にして配置してください（制作用データでは裏面を自動で上下反転します）。';
   const tabs = $('sideTabs'); tabs.innerHTML = '';
   state.product.sides.forEach((s, idx) => {
     const b = document.createElement('button');
-    b.textContent = `${s.label}（${s.w}×${s.h}mm）`;
+    b.textContent = `${s.label}（${Math.round(s.w)}×${Math.round(s.h)}mm）`;
     b.onclick = () => { state.side = idx; state.sel = null; renderAll(); syncTextPanel(); };
     tabs.appendChild(b);
   });
-  $('copyBtn').classList.toggle('hidden', state.product.sides.length < 2);
+  $('copyBtn').classList.toggle('hidden', state.product.sides.length < 2 || state.product.shape === 'can');
   $('copyBtn').textContent = '反対の面にコピー';
   const box = $('parts'); box.innerHTML = '';
   state.product.parts.forEach((pt) => {
@@ -805,7 +920,7 @@ function hitText(key, pt) {
   return null;
 }
 function newText(over = {}) {
-  const s = curSide(), f = state.product.finish;
+  const s = curSide(), f = finishOf(s);
   const t = { id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), text: 'テキスト', font: 'gothic', size: 12, color: '#111111', align: 'center', rot: 0, outline: false, x: s.w / 2, y: f.y + f.h * 0.72, ...over };
   textsOf(s.key).push(t);
   state.sel = { key: s.key, id: t.id };
@@ -906,6 +1021,8 @@ function renderEditor() {
   c.setTransform(EDIT_PX_PER_MM, 0, 0, EDIT_PX_PER_MM, 0, 0);
   c.fillStyle = '#fff'; c.fillRect(0, 0, s.w, s.h);
   drawSide(c, s.key);
+  if (p.shape === 'can') drawCanGuides(c, s, p);
+  else {
   // 仕上がり外を薄く
   const f = p.finish;
   c.fillStyle = 'rgba(255,255,255,.55)';
@@ -917,6 +1034,8 @@ function renderEditor() {
   c.setLineDash([]);
   if (p.shape === 'tray') drawTrayGuides(c, s, p);
   else if (p.folds) drawFoldGuides(c, s, p);
+  }
+  const f = p.finish;
   if (p.zipper === 'edges') {
     c.fillStyle = 'rgba(0,0,0,.6)'; c.font = '2.6px sans-serif'; c.textAlign = 'center';
     c.fillText(`ファスナー側（縫い代${f.y}mm・表に出ません）`, s.w / 2, f.y / 2 + 1); c.fillText(`ファスナー側（縫い代${s.h - f.y - f.h}mm・表に出ません）`, s.w / 2, s.h - (s.h - f.y - f.h) / 2 + 1); c.textAlign = 'start';
@@ -938,6 +1057,45 @@ function renderEditor() {
   }
   $('dropHint').classList.toggle('hidden', !!L.img || textsOf(s.key).length > 0);
   [...$('sideTabs').children].forEach((b, i) => b.classList.toggle('active', i === state.side));
+}
+/* 缶ケース：裁断線の外は白く、縫い代・折り返し（表に出ない所）は薄く。赤＝仕上がりで見える範囲、青＝文字を入れる目安 */
+function drawCanGuides(c, s, p) {
+  const cut = cutShape(s), vis = shapeOf(s), safe = shapeOf(s, p.safe);
+  c.save();
+  c.fillStyle = 'rgba(255,255,255,.92)';
+  c.beginPath(); c.rect(0, 0, s.w, s.h); shapePath(c, cut); c.fill('evenodd');
+  c.fillStyle = 'rgba(255,255,255,.55)';
+  c.beginPath(); shapePath(c, cut); shapePath(c, vis); c.fill('evenodd');
+  c.lineWidth = 0.4; c.strokeStyle = '#8a8d90'; c.beginPath(); shapePath(c, cut); c.stroke();
+  c.lineWidth = 0.6; c.setLineDash([2.4, 1.6]);
+  c.strokeStyle = '#e0245e'; c.beginPath(); shapePath(c, vis); c.stroke();
+  c.strokeStyle = '#1e88e5'; c.beginPath(); shapePath(c, safe); c.stroke();
+  c.setLineDash([]);
+  c.fillStyle = 'rgba(0,0,0,.62)'; c.textAlign = 'center';
+  if (s.cut.poly) {
+    const g = canSeams(s), cx = s.w / 2;
+    (s.stitches || []).forEach((pl) => {   // パラコードを通す縫い目
+      c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 0.35; c.setLineDash([1.6, 0.9]);
+      c.beginPath(); c.moveTo(pl[0][0], pl[0][1]); c.lineTo(pl[1][0], pl[1][1]); c.stroke(); c.setLineDash([]);
+    });
+    c.font = '3.2px sans-serif';
+    c.fillText(`上${CAN.fold}mmは内側へ折り返します（表に出ません）`, cx, CAN.fold / 2 + 1.2);
+    const sy = s.stitchYs[0];
+    c.font = '2.6px sans-serif';
+    c.fillText(`↑ パラコードの通し口（折り返した上端から${CAN.channel}mmを縫います。点線＝縫い目）`, cx, sy + 3.6);
+    c.fillText(`縫い代${CAN.seam}mm（底面と縫い合わせ）`, cx, s.h - 2);
+    [[g.xl(s.h / 2) - CAN.seam / 2 - 0.6, -1], [g.xr(s.h / 2) + CAN.seam / 2 + 0.6, 1]].forEach(([x, d]) => {
+      c.save(); c.translate(x, s.h / 2 + 4); c.rotate(-d * Math.PI / 2);
+      c.fillText(`縫い代${CAN.seam}mm（反対の端と重ねて縫います）`, 0, 0); c.restore();
+    });
+  } else {
+    const [cx, cy, r] = s.cut.circle;
+    c.font = '2.8px sans-serif';
+    c.fillText(`縫い代${s.inset}mm（表に出ません）`, cx, cy - r + s.inset / 2 + 1.1);
+    c.fillText('底面（外側から見た向き）', cx, cy + r - s.inset / 2 + 1.1);
+  }
+  c.textAlign = 'start';
+  c.restore();
 }
 /* ボックスポーチ：折り目の点線と、各面の名前 */
 function drawFoldGuides(c, s, p) {
@@ -1075,7 +1233,7 @@ function runChecks() {
   p.sides.forEach((s) => {
     const L = state.layers[s.key];
     textChecks(s, out);
-    if (!L || !L.img) { out.push([textsOf(s.key).length ? 'ok' : '', textsOf(s.key).length ? `${s.label}：画像なし（文字のみ・生地の色が地色になります）` : `${s.label}：画像か文字を入れてください`]); return; }
+    if (!L || !L.img) { out.push([textsOf(s.key).length || s.optional ? 'ok' : '', textsOf(s.key).length ? `${s.label}：画像なし（文字のみ・生地の色が地色になります）` : s.optional ? `${s.label}：画像なし（入れない場合は生地の色のままです）` : `${s.label}：画像か文字を入れてください`]); return; }
     const dpi = 25.4 / L.scale;   // 1mmあたりの元画像ピクセル数 → dpi
     if (dpi >= 250) out.push(['ok', `${s.label}：解像度 OK（約${Math.round(dpi)}dpi）`]);
     else if (dpi >= 150) out.push(['warn', `${s.label}：解像度がやや不足しています（約${Math.round(dpi)}dpi）。少しぼやけて印刷される可能性があります`]);
@@ -1086,7 +1244,7 @@ function runChecks() {
     if (white > 0.4) out.push(['warn', `${s.label}：真っ白な部分が多めです（約${Math.round(white * 100)}%）。白はインクが乗らず、半透明の生地の色になります。白い被写体はくっきり出ません`]);
   });
   $('checks').innerHTML = out.map(([k, t]) => `<div class="check ${k}">${t}</div>`).join('');
-  const ready = p.sides.every((s) => (state.layers[s.key] && state.layers[s.key].img) || textsOf(s.key).some((t) => String(t.text).trim()));
+  const ready = p.sides.every((s) => s.optional || (state.layers[s.key] && state.layers[s.key].img) || textsOf(s.key).some((t) => String(t.text).trim()));
   $('submitBtn').disabled = !(ready && $('agreeRights').checked && $('agreeTerms').checked);
 }
 function textChecks(s, out) {
@@ -1096,7 +1254,14 @@ function textChecks(s, out) {
     const pts = textCorners(ectx, t);
     const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
     const name = `「${String(t.text).split('\n')[0].slice(0, 10)}」`;
-    if (Math.min(...xs) < f.x || Math.max(...xs) > f.x + f.w || Math.min(...ys) < f.y || Math.max(...ys) > f.y + f.h)
+    if (s.cut) {   // 缶ケース：台形・円の形で判定（どちらも凸形なので4隅が入っていれば全体が入る）
+      if (!pts.every((q) => inShape(shapeOf(s), q[0], q[1])))
+        out.push(['bad', `${s.label}：文字${name}が仕上がり線の外にはみ出しています（縫い代や折り返しに隠れます）`]);
+      else if (!pts.every((q) => inShape(shapeOf(s, m), q[0], q[1])))
+        out.push(['warn', `${s.label}：文字${name}が端に近く、縫い目にかかる可能性があります`]);
+      else if ((s.stitchYs || []).some((y) => y > Math.min(...ys) - 1 && y < Math.max(...ys) + 1))
+        out.push(['warn', `${s.label}：文字${name}がパラコードを通す縫い目（点線）にかかっています`]);
+    } else if (Math.min(...xs) < f.x || Math.max(...xs) > f.x + f.w || Math.min(...ys) < f.y || Math.max(...ys) > f.y + f.h)
       out.push(['bad', `${s.label}：文字${name}が仕上がり線の外にはみ出しています（縫い代に隠れます）`]);
     else if (Math.min(...xs) < f.x + m || Math.max(...xs) > f.x + f.w - m || Math.min(...ys) < f.y + m || Math.max(...ys) > f.y + f.h - m)
       out.push(['warn', `${s.label}：文字${name}が端に近く、縫い目や折り目にかかる可能性があります`]);
@@ -1111,7 +1276,7 @@ function textChecks(s, out) {
 }
 const sampleCanvas = document.createElement('canvas');
 function sampleFinish(s, L) {
-  const f = state.product.finish, k = 0.5;
+  const f = finishOf(s), k = 0.5;
   sampleCanvas.width = Math.round(f.w * k); sampleCanvas.height = Math.round(f.h * k);
   const c = sampleCanvas.getContext('2d', { willReadFrequently: true });
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, sampleCanvas.width, sampleCanvas.height);
@@ -1119,14 +1284,23 @@ function sampleFinish(s, L) {
   drawLayer(c, L);
   return c.getImageData(0, 0, sampleCanvas.width, sampleCanvas.height).data;
 }
+/* 調べる画素が「見える範囲」に入るか（缶ケースの台形・円。ほかの商品は四角なのですべて対象） */
+function sampleMask(s) {
+  const f = finishOf(s), k = 0.5, w = Math.round(f.w * k), h = Math.round(f.h * k);
+  if (!s.cut) return null;
+  const sh = shapeOf(s), mask = new Uint8Array(w * h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) mask[j * w + i] = inShape(sh, f.x + (i + 0.5) / k, f.y + (j + 0.5) / k) ? 1 : 0;
+  return mask;
+}
 function coverage(s, L) {
-  const d = sampleFinish(s, L); let n = 0;
-  for (let i = 3; i < d.length; i += 4) if (d[i] > 250) n++;
-  return n / (d.length / 4);
+  const d = sampleFinish(s, L), mask = sampleMask(s); let n = 0, t = 0;
+  for (let i = 3, q = 0; i < d.length; i += 4, q++) { if (mask && !mask[q]) continue; t++; if (d[i] > 250) n++; }
+  return t ? n / t : 1;
 }
 function whiteRatio(s, L) {
-  const d = sampleFinish(s, L); let n = 0, t = 0;
-  for (let i = 0; i < d.length; i += 4) {
+  const d = sampleFinish(s, L), mask = sampleMask(s); let n = 0, t = 0;
+  for (let i = 0, q = 0; i < d.length; i += 4, q++) {
+    if (mask && !mask[q]) continue;
     if (d[i + 3] < 250) continue; t++;
     const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]);
     if (mx > 242 && mx - mn < 14) n++;
@@ -1161,6 +1335,7 @@ function syncPartSwatches() {
 function renderPreview() {
   if (state.product.shape === 'box') { renderBoxPreview(); syncPartSwatches(); return; }
   if (state.product.shape === 'tray') { renderTrayPreview(); syncPartSwatches(); return; }
+  if (state.product.shape === 'can') { renderCanPreview(); syncPartSwatches(); return; }
   const p = state.product, f = p.finish;
   const col = (k) => p.parts.find((x) => x.key === k).colors[state.colors[k]].hex;
   const tape = col('tape'), slider = col('slider'), cord = col('cord');
@@ -1388,8 +1563,9 @@ function trayRegions() {
 }
 /* 縫い目（プレビュー専用。入稿データには入れない） */
 const threadColor = () => { const pt = state.product.parts.find((x) => x.key === 'thread'); return pt ? pt.colors[state.colors.thread || 0].hex : '#1d1d1f'; };
-function drawStitches(c) {
-  const st = state.product.stitches; if (!st) return;
+function drawStitches(c, key) {
+  const sd = key && state.product.sides.find((x) => x.key === key);
+  const st = (sd && sd.stitches) || state.product.stitches; if (!st) return;
   c.save(); c.lineCap = 'butt'; c.lineJoin = 'miter';
   [['rgba(0,0,0,.28)', 0.62, 0], [threadColor(), 0.42, 0]].forEach(([col, lw]) => {
     c.strokeStyle = col; c.lineWidth = lw; c.setLineDash([2.1, 1.0]);
@@ -1462,6 +1638,118 @@ function renderTrayPreview() {
   c.fillStyle = '#55595d'; c.font = '5px sans-serif'; c.textAlign = 'center';
   c.fillText('平らに広げたとき（約26.5×20.5cm）', fx + fw / 2, fy + fh + 7);
   c.fillText('四隅を留めてトレーにしたとき', pad + vw1 / 2, ty + vh1 - 1);
+  c.restore();
+}
+/* 缶ケースの立体の寸法：側面の見える範囲を、上が少し広い円すい台（筒）に巻いた形
+   rTop・rBot＝上端（折り返した縁）・下端（底との縫い目）の半径、H＝高さ、y0・y1＝側面の生地上での上端・下端 */
+function canDims() {
+  const p = state.product, s = p.sides[0], b = p.sides[1], g = canSeams(s);
+  const y0 = s.inset[0], y1 = s.h - s.inset[2];
+  return { s, b, g, y0, y1, H: y1 - y0, rTop: (g.xr(y0) - g.xl(y0)) / (2 * Math.PI), rBot: (g.xr(y1) - g.xl(y1)) / (2 * Math.PI) };
+}
+/* 面の絵（縫い目込み）を k px/mm で作る */
+function canFaceCanvas(side, k) {
+  const cv = mkCanvas(side.w * k, side.h * k), c = cv.getContext('2d');
+  c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
+  c.setTransform(k, 0, 0, k, 0, 0); drawSide(c, side.key); drawStitches(c, side.key);
+  return cv;
+}
+/* イラスト：正面（縫い合わせが奥）・背面（縫い合わせとパラコード）・底面 */
+function renderCanPreview() {
+  const K = 3, k = 4, D = canDims(), { s, b, g, y0, y1, H, rTop, rBot } = D;
+  const src = canFaceCanvas(s, k), bsrc = canFaceCanvas(b, k);
+  const pitch = 0.32, sp = Math.sin(pitch), cp = Math.cos(pitch);
+  const cord = state.product.parts.find((x) => x.key === 'cord').colors[state.colors.cord].hex;
+  const pad = 10, label = 10, gap = 16, vw = 2 * rTop + 8, vh = H * cp + 2 * rTop * sp + 14 + label;
+  const bd = b.w - 2 * b.inset, bw = bd + 8;
+  const vertical = (preview.parentElement.clientWidth || 600) < 560;
+  const cols = [[0, 0], [1, 0], vertical ? [0, 1] : [2, 0]];
+  const W = vertical ? 2 * vw + gap : 2 * vw + bw + 2 * gap, Hh = vertical ? vh * 2 + gap : vh;
+  preview.width = (W + pad * 2) * K; preview.height = (Hh + pad * 2) * K;
+  const c = pctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, preview.width, preview.height);
+  const origin = (i) => { const [cx, cy] = cols[i]; return [pad + cx * (vw + gap), pad + cy * (vh + gap)]; };
+  // 側面の生地の点（u：見える範囲の左端0〜右端1、yy：生地上の高さ）
+  const srcPt = (u, yy) => [(g.xl(yy) + (g.xr(yy) - g.xl(yy)) * u) * k, yy * k];
+  const rAt = (yy) => rTop + (rBot - rTop) * (yy - y0) / H;
+  [0, 1].forEach((view) => {
+    const [ox, oy] = origin(view), cx = ox + vw / 2, base = oy + 6 + H * cp + rTop * sp;   // base＝底の中心の高さ
+    const P = (th, yy) => { const r = rAt(yy); return [(cx + r * Math.sin(th)) * K, (base - (y1 - yy) * cp + r * Math.cos(th) * sp) * K]; };
+    const rot = view === 0 ? 0 : Math.PI;   // 背面は縫い合わせ（生地の両端）が手前
+    const uOf = (th) => { let u = (th + rot) / (2 * Math.PI) + 0.5; u -= Math.floor(u); return u; };
+    // 影
+    c.save(); c.fillStyle = 'rgba(0,0,0,.18)'; if ('filter' in c) c.filter = 'blur(5px)';
+    c.beginPath(); c.ellipse(cx * K, (base + 2) * K, (rBot + 4) * K, (rBot * sp + 3) * K, 0, 0, Math.PI * 2); c.fill(); c.restore();
+    // 口の中（内側の生地）
+    const top = P(0, y0), topC = [cx * K, (base - H * cp) * K];
+    c.save(); c.beginPath(); c.ellipse(topC[0], topC[1], rTop * K, rTop * sp * K, 0, 0, Math.PI * 2);
+    const gi = c.createRadialGradient(topC[0], topC[1] + rTop * sp * K * 0.35, 0, topC[0], topC[1], rTop * K);
+    gi.addColorStop(0, '#2f2c28'); gi.addColorStop(0.6, '#6b665d'); gi.addColorStop(1, '#bdb7a9'); c.fillStyle = gi; c.fill();
+    c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 1; c.stroke(); c.restore();
+    // 手前半分の外側を、細い帯に分けて貼る
+    const N = 96;
+    for (let i = 0; i < N; i++) {
+      const t0 = -Math.PI / 2 + Math.PI * i / N, t1 = -Math.PI / 2 + Math.PI * (i + 1) / N;
+      let u0 = uOf(t0), u1 = uOf(t1); if (u1 < u0) { if (u0 > 0.5) u1 = 1; else u0 = 0; }   // 縫い合わせをまたぐ帯
+      const a = srcPt(u0, y0), bq = srcPt(u1, y0), cq = srcPt(u1, y1), d = srcPt(u0, y1);
+      const A = P(t0, y0), B = P(t1, y0), C = P(t1, y1), Dd = P(t0, y1);
+      if ('filter' in c) c.filter = 'saturate(0.85) contrast(0.93) sepia(0.12)';
+      drawTri(c, src, a, bq, cq, A, B, C); drawTri(c, src, a, cq, d, A, C, Dd);
+      c.filter = 'none';
+      const tm = (t0 + t1) / 2, shade = 0.3 * (1 - Math.cos(tm)) * (tm > 0 ? 1 : 0.7) - 0.06 * Math.max(0, Math.cos(tm + 0.6));
+      c.beginPath(); [A, B, C, Dd].forEach((q, j) => (j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.closePath();
+      c.fillStyle = shade >= 0 ? `rgba(0,0,0,${shade.toFixed(3)})` : `rgba(255,255,255,${(-shade).toFixed(3)})`; c.fill();
+    }
+    // DCFの質感
+    c.save(); c.beginPath();
+    for (let i = 0; i <= 48; i++) { const q = P(-Math.PI / 2 + Math.PI * i / 48, y0); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }
+    for (let i = 48; i >= 0; i--) { const q = P(-Math.PI / 2 + Math.PI * i / 48, y1); c.lineTo(q[0], q[1]); }
+    c.closePath(); c.clip(); c.globalCompositeOperation = 'overlay'; c.globalAlpha = 0.18;
+    c.fillStyle = c.createPattern(noiseCanvas(), 'repeat'); c.fillRect(ox * K, oy * K, vw * K, vh * K);
+    c.restore();
+    // 上の縁・下の縫い目の線
+    c.save(); c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 1;
+    [y0, y1].forEach((yy) => { c.beginPath(); for (let i = 0; i <= 48; i++) { const q = P(-Math.PI / 2 + Math.PI * i / 48, yy); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.stroke(); });
+    c.restore();
+    if (view === 1) {
+      // 縫い合わせ（両端を重ねて縫う）とパラコード・コードロック
+      const sy = s.stitchYs[0];
+      c.save(); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1.2;
+      const s0 = P(0, y0), s1 = P(0, y1); c.beginPath(); c.moveTo(s0[0], s0[1]); c.lineTo(s1[0], s1[1]); c.stroke();
+      c.strokeStyle = threadColor(); c.lineWidth = 0.42 * K; c.setLineDash([2.1 * K, 1 * K]);
+      const s2 = P(-0.035, y0 + 1), s3 = P(-0.035, y1); c.beginPath(); c.moveTo(s2[0], s2[1]); c.lineTo(s3[0], s3[1]); c.stroke();
+      c.restore();
+      const ex = P(0.05, sy - (sy - y0) / 2);
+      c.save(); c.setTransform(K, 0, 0, K, 0, 0); c.strokeStyle = cord; c.lineWidth = 1.3; c.lineCap = 'round';
+      const x0 = ex[0] / K, yA = ex[1] / K;
+      [-1, 1].forEach((d) => { c.beginPath(); c.moveTo(x0 + d * 1.2, yA); c.bezierCurveTo(x0 + d * 4, yA + 6, x0 + d * 3, yA + 12, x0 + d * 1.4, yA + 18); c.stroke(); });
+      c.beginPath(); c.moveTo(x0 - 1.4, yA + 26); c.bezierCurveTo(x0 - 3, yA + 34, x0 + 3, yA + 34, x0 + 1.4, yA + 26); c.stroke();
+      c.fillStyle = '#141414'; c.beginPath(); c.ellipse(x0, yA + 22, 3.4, 5, 0, 0, Math.PI * 2); c.fill();   // コードロック
+      c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(x0 - 1.8, yA + 18.5, 1, 6);
+      c.restore();
+    }
+    c.save(); c.setTransform(K, 0, 0, K, 0, 0);
+    c.fillStyle = '#55595d'; c.font = '5px sans-serif'; c.textAlign = 'center';
+    c.fillText(view === 0 ? '正面（縫い合わせは奥）' : '背面（縫い合わせ・パラコード）', cx, base + rBot * sp + 9);
+    c.restore();
+  });
+  // 底面（外から見た向き）
+  const [bx, by] = origin(2), bcx = bx + bw / 2, bcy = by + 4 + bd / 2, rr = bd / 2, [ccx, ccy] = b.cut.circle;
+  c.save(); c.setTransform(K, 0, 0, K, 0, 0);
+  c.fillStyle = 'rgba(0,0,0,.16)'; c.beginPath(); c.arc(bcx + 1, bcy + 1.5, rr + 1, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(bcx, bcy, rr, 0, Math.PI * 2); c.clip();
+  c.fillStyle = '#e9e6dc'; c.fillRect(bcx - rr, bcy - rr, bd, bd);
+  if ('filter' in c) c.filter = 'saturate(0.85) contrast(0.93) sepia(0.12)';
+  c.drawImage(bsrc, (ccx - rr) * k, (ccy - rr) * k, bd * k, bd * k, bcx - rr, bcy - rr, bd, bd);
+  c.filter = 'none';
+  c.globalCompositeOperation = 'overlay'; c.globalAlpha = 0.18; c.fillStyle = c.createPattern(noiseCanvas(), 'repeat'); c.fillRect(bcx - rr, bcy - rr, bd, bd);
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+  const gb = c.createRadialGradient(bcx, bcy, rr * 0.6, bcx, bcy, rr); gb.addColorStop(0, 'rgba(0,0,0,0)'); gb.addColorStop(1, 'rgba(0,0,0,.2)');
+  c.fillStyle = gb; c.fillRect(bcx - rr, bcy - rr, bd, bd);
+  c.restore();
+  c.save(); c.setTransform(K, 0, 0, K, 0, 0);
+  c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 0.4; c.beginPath(); c.arc(bcx, bcy, rr, 0, Math.PI * 2); c.stroke();
+  c.fillStyle = '#55595d'; c.font = '5px sans-serif'; c.textAlign = 'center';
+  c.fillText(`底面（直径 約${(bd / 10).toFixed(1)}cm）`, bcx, bcy + rr + 8);
   c.restore();
 }
 /* イラスト：手前（側面A・上面・右の端）と奥（側面B・上面・左の端）の2方向 */
@@ -1688,10 +1976,10 @@ $('newDraftBtn').onclick = () => { selectProduct(+$('product').value); startNewD
 $('memo').addEventListener('input', scheduleSave);
 
 /* ---------- 入稿データ書き出し ---------- */
-function exportSheet() {
-  const p = state.product, sh = p.sheet, pxPerMM = EXPORT_DPI / 25.4;
+function exportSheet(sh = state.product.sheet) {
+  const p = state.product, pxPerMM = EXPORT_DPI / 25.4;
   const cv = document.createElement('canvas');
-  cv.width = Math.ceil(sh.w * pxPerMM); cv.height = Math.ceil(sh.h * pxPerMM);
+  cv.width = sh.px ? sh.px[0] : Math.ceil(sh.w * pxPerMM); cv.height = sh.px ? sh.px[1] : Math.ceil(sh.h * pxPerMM);   // px：サンプル画像と同じピクセル数にそろえる
   const c = cv.getContext('2d');
   c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
   c.imageSmoothingQuality = 'high';
@@ -1699,9 +1987,12 @@ function exportSheet() {
     const side = p.sides.find((x) => x.key === pl.key);
     c.save();
     c.setTransform(pxPerMM, 0, 0, pxPerMM, 0, 0);
-    c.beginPath(); c.rect(pl.x, pl.y, side.w, side.h); c.clip();
+    c.beginPath();
+    if (side.cut) { c.translate(pl.x, pl.y); shapePath(c, cutShape(side)); c.translate(-pl.x, -pl.y); }   // 缶ケース：裁断線の形で切り抜く（外は白）
+    else c.rect(pl.x, pl.y, side.w, side.h);
+    c.clip();
     c.translate(pl.x + side.w / 2, pl.y + side.h / 2);
-    c.rotate(pl.rot * Math.PI / 180);
+    c.rotate((pl.rot || 0) * Math.PI / 180);
     c.translate(-side.w / 2, -side.h / 2);
     drawSide(c, pl.key);
     c.restore();
@@ -1748,7 +2039,9 @@ $('submitBtn').onclick = async () => {
   await new Promise((r) => setTimeout(r, 30));
   await ensureFonts();
   const receipt = makeReceipt();
-  const files = p.sheet
+  const files = p.sheets
+    ? p.sheets.map((sh) => ({ side: sh.label, name: `${receipt}_${sh.name}.jpg`, data: exportSheet(sh) }))
+    : p.sheet
     ? [{ side: p.sheet.label || '表裏シート', name: `${receipt}_${p.sheet.w}x${p.sheet.h}mm${state.gusset ? `_マチ${state.gusset}mm` : ''}.jpg`, data: exportSheet() }]
     : p.sides.map((s) => ({ side: s.label, name: `${receipt}_${s.key}.jpg`, data: exportSide(s) }));
   const previewData = preview.toDataURL('image/jpeg', 0.85);
@@ -1811,6 +2104,6 @@ $('saveReceiptImg').onclick = () => {
 window.addEventListener('resize', () => renderPreview());
 init();
 </script>
-<script src="viewer.js?v=20261211m1"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=20261211c1"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>
