@@ -269,7 +269,7 @@
       three.scene.remove(three.pouch);
       three.pouch.traverse((o) => { if (o.geometry) o.geometry.dispose(); const ms = o.material ? [].concat(o.material) : []; ms.forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); }); });
     }
-    three.shape = state.product.shape;
+    three.shape = state.product.shape; three.dimKey = dimKey();
     const shadowSpan = Math.max(180, Math.max(state.product.finish.w, state.product.finish.h) * 0.6);
     Object.assign(three.sun.shadow.camera, { left: -shadowSpan, right: shadowSpan, top: shadowSpan, bottom: -shadowSpan });
     three.sun.shadow.camera.updateProjectionMatrix();
@@ -456,9 +456,11 @@
     host.style.height = h + 'px';
     three.renderer.setSize(w, h, false); three.camera.aspect = w / h; three.camera.updateProjectionMatrix();
   }
+  /* 形が変わったら（商品の切り替え・マチの変更）3Dを作り直す */
+  function dimKey() { return state.product.id + ':' + JSON.stringify(state.product.box || state.product.tray || null); }
   function update3DTextures() {
     if (!three) return;
-    if (three.shape !== state.product.shape) buildPouch();
+    if (three.shape !== state.product.shape || three.dimKey !== dimKey()) buildPouch();
     if (three.trayMat) {
       three.trayMat.map.image = sheetCanvas(5); three.trayMat.map.needsUpdate = true;
       three.snapMat.color.set(snapColor());

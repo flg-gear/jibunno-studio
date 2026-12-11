@@ -185,6 +185,11 @@
     <section class="card">
       <h2><span class="num">1</span>商品を選ぶ</h2>
       <select id="product"></select>
+      <div id="gussetBox" class="hidden" style="margin-top:10px;">
+        <label>マチ（奥行き）<b><span id="gussetVal"></span>cm</b>　<span class="small" id="gussetDims"></span></label>
+        <input type="range" id="gusset" min="50" max="90" step="1">
+        <div class="small" style="display:flex;justify-content:space-between;"><span>5cm（高さ9.4cm）</span><span>9cm（高さ5.4cm）</span></div>
+      </div>
       <p class="small" id="productNote"></p>
     </section>
 
@@ -370,11 +375,11 @@ const PRODUCTS = [
     id: '168876309',
     oldIds: ['145634809'],   /* 2026-12-11 BASEで新規登録し直す前のID（古いリンク・下書き用） */
     name: 'A4-FRAME フラットポーチ',
-    price: 4900,                          /* 本体＝DCF。DCFハイブリッドはBASEのオプション「素材」で＋1,000円（計5,900円） */
-    priceLabel: 'DCF ¥4,900／DCFハイブリッド ¥5,900',
+    price: 4900,                          /* 本体＝DCF 1.0oz・1.43oz（同価格）。DCFハイブリッドはBASEのオプション「素材」で＋1,000円（計5,900円） */
+    priceLabel: 'DCF 1.0oz・1.43oz ¥4,900／DCFハイブリッド ¥5,900',
     url: 'https://shop.flg-gear.jp/items/168876309',
     shape: 'flat',
-    note: '仕上がり 約 横20cm × 縦14cm／表・裏の2面にプリントします／素材（DCF・DCFハイブリッド）はBASEのご注文時に選びます',
+    note: '仕上がり 約 横20cm × 縦14cm／表・裏の2面にプリントします／素材（DCF 1.0oz・DCF 1.43oz・DCFハイブリッド）はBASEのご注文時に選びます',
     sides: [
       { key: 'front', label: '表面', w: 216, h: 140 },
       { key: 'back',  label: '裏面', w: 216, h: 140 },
@@ -394,12 +399,12 @@ const PRODUCTS = [
     id: '168876366',
     oldIds: ['145634756'],   /* 2026-12-11 BASEで新規登録し直す前のID（古いリンク・下書き用） */
     name: 'A4-FRAME ボックスポーチ',
-    price: 4900,                          /* 本体＝DCF。DCFハイブリッドはBASEのオプション「素材」で＋1,000円（計5,900円） */
-    priceLabel: 'DCF ¥4,900／DCFハイブリッド ¥5,900',
+    price: 4900,                          /* 本体＝DCF 1.0oz・1.43oz（同価格）。DCFハイブリッドはBASEのオプション「素材」で＋1,000円（計5,900円） */
+    priceLabel: 'DCF 1.0oz・1.43oz ¥4,900／DCFハイブリッド ¥5,900',
     url: 'https://shop.flg-gear.jp/items/168876366',
     photo: { base: 'assets/box_a4/' },   /* 写真風の素材（IMG_8628から印刷を消して作成：tools/make_box_photo_assets.py） */
     shape: 'box',
-    note: '仕上がり 約 長さ15cm × 幅7.5cm × マチ7cm／A4サイズ1枚の生地を箱型に縫い上げます（全面プリント）／点線が折り目です／素材（DCF・DCFハイブリッド）はBASEのご注文時に選びます',
+    note: '仕上がり 約 長さ15cm × 幅7.5cm × マチ7cm／A4サイズ1枚の生地を箱型に縫い上げます（全面プリント）／点線が折り目です／素材（DCF 1.0oz・DCF 1.43oz・DCFハイブリッド）はBASEのご注文時に選びます',
     sides: [ { key: 'sheet', label: '全面', w: 216, h: 279 } ],
     /* 生地＝デザイン＝216×279mm。上下の縁どうしをファスナーでつないで筒にする。縫い代は上下5mm・左右7mm */
     finish: { x: 7, y: 5, w: 202, h: 269, r: 0 },
@@ -422,14 +427,36 @@ const PRODUCTS = [
     parts: [...STD_PARTS, THREAD],
   },
   {
+    id: '168896224',
+    name: 'A4-FRAME マチが選べるボックスポーチ',
+    price: 5900,                          /* 通常のボックスポーチ＋1,000円。DCFハイブリッドはオプション「素材」で＋1,000円（計6,900円） */
+    priceLabel: 'DCF 1.0oz・1.43oz ¥5,900／DCFハイブリッド ¥6,900',
+    url: 'https://shop.flg-gear.jp/items/168896224',
+    shape: 'box',
+    /* マチ（上面・底面の幅）を5〜9cmで1mm刻みに選べる。生地は216×279mmのまま、
+       高さ＝144mm−マチ、長さ＝202mm−高さ。型紙は boxGeometry() で作る */
+    gusset: { min: 50, max: 90, def: 70 },
+    note: '',
+    sides: [ { key: 'sheet', label: '全面', w: 216, h: 279 } ],
+    finish: { x: 7, y: 5, w: 202, h: 269, r: 0 },
+    safe: 3,
+    sheet: { w: 216, h: 279, label: '全面シート', place: [ { key: 'sheet', x: 0, y: 0, rot: 0 } ], marks: { ys: [], len: 6, inset: 0 } },
+    folds: { h: [], v: [] },
+    box: null,
+    faces: [],
+    zipper: 'edges',
+    stitches: [ [[7, 7], [209, 7]], [[7, 272], [209, 272]] ],
+    parts: [...STD_PARTS, THREAD],
+  },
+  {
     id: '168876400',
     oldIds: ['145639425'],   /* 2026-12-11 BASEで新規登録し直す前のID（古いリンク・下書き用） */
     name: 'A4-FRAME マルチトレー',
-    price: 4900,                          /* 本体＝DCF。DCFハイブリッドはBASEのオプション「素材」で＋1,000円（計5,900円） */
-    priceLabel: 'DCF ¥4,900／DCFハイブリッド ¥5,900',
+    price: 4900,                          /* 本体＝DCF 1.0oz・1.43oz（同価格）。DCFハイブリッドはBASEのオプション「素材」で＋1,000円（計5,900円） */
+    priceLabel: 'DCF 1.0oz・1.43oz ¥4,900／DCFハイブリッド ¥5,900',
     url: 'https://shop.flg-gear.jp/items/168876400',
     shape: 'tray',
-    note: '平置き 約26.5×20.5cm／立ち上げ時 約19×13cm・高さ約4cm（四隅をプラホックで留めてトレーに）／点線が折り目です／素材（DCF・DCFハイブリッド）はBASEのご注文時に選びます',
+    note: '平置き 約26.5×20.5cm／立ち上げ時 約19×13cm・高さ約4cm（四隅をプラホックで留めてトレーに）／点線が折り目です／素材（DCF 1.0oz・DCF 1.43oz・DCFハイブリッド）はBASEのご注文時に選びます',
     sides: [ { key: 'sheet', label: '全面', w: 279, h: 216 } ],
     /* 生地＝デザイン＝279×216mm（横長）。縁は5mm折り返して縫う（ほつれ止め）。プリントが見える面＝トレーの内側 */
     finish: { x: 5, y: 5, w: 269, h: 206, r: 0 },
@@ -453,7 +480,7 @@ const PRODUCTS = [
     oldIds: ['145639426'],   /* 2026-12-11 BASEで新規登録し直す前のID（古いリンク・下書き用） */
     name: 'A3-FRAME マルチトレー',
     price: 5900,
-    priceLabel: 'DCF ¥5,900／DCFハイブリッド ¥6,900',
+    priceLabel: 'DCF 1.0oz・1.43oz ¥5,900／DCFハイブリッド ¥6,900',
     url: 'https://shop.flg-gear.jp/items/168876444',
     shape: 'tray',
     note: '入稿シートは縦長279×432mm／四隅をプラホックで留めるトレー／点線が折り目です／素材はBASEのご注文時に選びます',
@@ -480,7 +507,7 @@ const $ = (id) => document.getElementById(id);
 const editor = $('editor'), ectx = editor.getContext('2d');
 const preview = $('preview'), pctx = preview.getContext('2d');
 const EDIT_PX_PER_MM = 4;   // 編集キャンバスの解像度
-const state = { product: null, side: 0, layers: {}, texts: {}, sel: null, colors: {}, draftId: null, receipt: null };
+const state = { product: null, side: 0, layers: {}, texts: {}, sel: null, colors: {}, gusset: null, draftId: null, receipt: null };
 
 function layerFor(key) {
   if (!state.layers[key]) state.layers[key] = { img: null, name: '', scale: 1, cx: 0, cy: 0, rot: 0 };
@@ -497,6 +524,7 @@ function init() {
     $('product').appendChild(o);
   });
   $('product').onchange = () => { selectProduct(+$('product').value); scheduleSave(); };
+  $('gusset').oninput = () => { applyGusset($('gusset').value); renderAll(); };
   if (!ENDPOINT) $('demoBadge').classList.remove('hidden');
   buildTextPanel();
   // 商品ページからのリンク（?item=商品ID）でその商品を選んだ状態にする
@@ -504,6 +532,40 @@ function init() {
   selectProduct(Math.max(0, productIndex(want)));
   startNewDraft();
   refreshDraftList();
+}
+
+/* マチが選べるボックスポーチの型紙（mm）。D＝マチ（上面・底面の幅）
+   縦（y）：縫い代5mm＋上面の片側t＋側面H＋底面D＋側面H＋上面の片側t＋縫い代5mm＝279。t＝(D−ファスナー19)/2、H＝144−D
+   横（x）：縫い代7mm＋端の折り込みH/2＋長さL＋端の折り込みH/2＋縫い代7mm＝216。L＝202−H */
+const ZIP_W = 19;
+function boxGeometry(D) {
+  const t = (D - ZIP_W) / 2, H = 144 - D, e = H / 2, r1 = (v) => Math.round(v * 10) / 10;
+  const y0 = 5, y1 = y0 + t, y2 = y1 + H, y3 = y2 + D, y4 = y3 + H, y5 = y4 + t;
+  const x0 = r1(7 + e), x1 = r1(209 - e), m1 = r1((y1 + y2) / 2), m2 = r1((y3 + y4) / 2);
+  return {
+    D, H, L: r1(x1 - x0),
+    box: { x0, x1, xe: [7, 209], topN: [y0, r1(y1)], front: [r1(y1), r1(y2)], bottom: [r1(y2), r1(y3)], back: [r1(y3), r1(y4)], topF: [r1(y4), r1(y5)], zip: ZIP_W },
+    folds: { h: [r1(y1), m1, r1(y2), r1(y3), m2, r1(y4)], v: [x0, x1] },
+    marks: [r1(y1), m1, r1(y2), r1(y3), m2, r1(y4)],
+    faces: [
+      { y: [y0, r1(y1)], label: '上面（ファスナー脇）' }, { y: [r1(y1), r1(y2)], label: '側面A' },
+      { y: [r1(y2), r1(y3)], label: '底面' }, { y: [r1(y3), r1(y4)], label: '側面B（仕上がりでは上下逆向き）' },
+      { y: [r1(y4), r1(y5)], label: '上面（ファスナー脇）' },
+    ],
+  };
+}
+/* 選んだマチを商品の型紙に反映する */
+function applyGusset(D) {
+  const p = state.product; if (!p.gusset) return;
+  D = Math.max(p.gusset.min, Math.min(p.gusset.max, Math.round(+D || p.gusset.def)));
+  state.gusset = D;
+  const g = boxGeometry(D);
+  p.box = g.box; p.folds = g.folds; p.faces = g.faces; p.sheet.marks.ys = g.marks;
+  p.note = `仕上がり 約 長さ${(g.L / 10).toFixed(1)}cm × 高さ${(g.H / 10).toFixed(1)}cm × マチ${(D / 10).toFixed(1)}cm（型紙上の寸法）／マチは5〜9cmで1mm刻みに選べます。生地はA4サイズ1枚のままなので、マチを広げると高さが低く、長さが長くなります／点線が折り目です／素材（DCF 1.0oz・DCF 1.43oz・DCFハイブリッド）はBASEのご注文時に選びます`;
+  $('productNote').textContent = p.note;
+  $('gussetVal').textContent = (D / 10).toFixed(1);
+  $('gussetDims').textContent = `長さ ${(g.L / 10).toFixed(1)}cm × 高さ ${(g.H / 10).toFixed(1)}cm × マチ ${(D / 10).toFixed(1)}cm`;
+  $('gusset').value = D;
 }
 
 /* 商品IDから商品の番号を探す（BASEで登録し直す前の古いIDでも見つかる） */
@@ -514,6 +576,8 @@ function selectProduct(i) {
   state.side = 0; state.layers = {}; state.texts = {}; state.sel = null; state.colors = {};
   state.product.parts.forEach((pt) => { state.colors[pt.key] = 0; });
   $('product').value = i;
+  $('gussetBox').classList.toggle('hidden', !state.product.gusset);
+  if (state.product.gusset) { const g = state.product.gusset; $('gusset').min = g.min; $('gusset').max = g.max; applyGusset(g.def); } else state.gusset = null;
   $('productNote').textContent = state.product.note;
   const tabs = $('sideTabs'); tabs.innerHTML = '';
   state.product.sides.forEach((s, idx) => {
@@ -1472,7 +1536,8 @@ function renderAll(withChecks = true) {
   scheduleSave();
 }
 function colorSummary() {
-  return state.product.parts.map((pt) => `${pt.label}：${pt.colors[state.colors[pt.key]].name}`).join('／');
+  const g = state.gusset ? `マチ：${state.gusset}mm／` : '';
+  return g + state.product.parts.map((pt) => `${pt.label}：${pt.colors[state.colors[pt.key]].name}`).join('／');
 }
 
 /* ================================================================
@@ -1537,7 +1602,7 @@ async function saveDraft(extra = {}) {
   const rec = {
     ...prev,
     id: state.draftId, productId: state.product.id, updatedAt: Date.now(),
-    colors: { ...state.colors }, memo: $('memo').value, side: state.side, layers,
+    colors: { ...state.colors }, gusset: state.gusset, memo: $('memo').value, side: state.side, layers,
     texts: JSON.parse(JSON.stringify(state.texts)),
     thumb: thumbnail(), receipts: prev.receipts || [], ...extra,
   };
@@ -1601,6 +1666,7 @@ async function restoreDraft(id) {
     selectProduct(idx);
     state.draftId = d.id;
     Object.keys(d.colors || {}).forEach((k) => { if (k in state.colors) state.colors[k] = d.colors[k]; });
+    if (state.product.gusset && d.gusset) applyGusset(d.gusset);
     for (const [key, v] of Object.entries(d.layers || {})) {
       const img = await loadImageFromBlob(v.blob);
       state.layers[key] = { img, blob: v.blob, name: v.name, scale: v.scale, cx: v.cx, cy: v.cy, rot: v.rot };
@@ -1683,11 +1749,11 @@ $('submitBtn').onclick = async () => {
   await ensureFonts();
   const receipt = makeReceipt();
   const files = p.sheet
-    ? [{ side: p.sheet.label || '表裏シート', name: `${receipt}_${p.sheet.w}x${p.sheet.h}mm.jpg`, data: exportSheet() }]
+    ? [{ side: p.sheet.label || '表裏シート', name: `${receipt}_${p.sheet.w}x${p.sheet.h}mm${state.gusset ? `_マチ${state.gusset}mm` : ''}.jpg`, data: exportSheet() }]
     : p.sides.map((s) => ({ side: s.label, name: `${receipt}_${s.key}.jpg`, data: exportSide(s) }));
   const previewData = preview.toDataURL('image/jpeg', 0.85);
   const payload = {
-    receipt, productId: p.id, productName: p.name,
+    receipt, productId: p.id, productName: p.name + (state.gusset ? `（マチ${state.gusset}mm）` : ''),
     color: colorSummary(), colors: Object.fromEntries(p.parts.map((pt) => [pt.label, pt.colors[state.colors[pt.key]].name])),
     memo: $('memo').value.trim(), email: $('email').value.trim(),
     texts: p.sides.flatMap((s) => textsOf(s.key).filter((t) => String(t.text).trim()).map((t) => `${s.label}：${String(t.text).replace(/\n/g, ' ')}（${fontOf(t).name}・${t.size}mm）`)),
@@ -1745,6 +1811,6 @@ $('saveReceiptImg').onclick = () => {
 window.addEventListener('resize', () => renderPreview());
 init();
 </script>
-<script src="viewer.js?v=20261210g3"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=20261211m1"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>
