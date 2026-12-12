@@ -2113,11 +2113,12 @@ function renderStackSackPreview() {
   const bottomPoint=q=>miniProject(q[0]-b.w/2,bottomY,q[1]-b.h/2,bottomCx,bottomCy,bottomYaw,bottomPitch);
   const centerPoint=bottomPoint(bottomCenter),sourceCenter=[bottomCv.width/2,bottomCv.height/2];
   // 底面側から斜めに見たとき、手前側の側面が立ち上がって見えるようにする。
-  // 底面からの斜視では底面外周に続く側面の高さが分かるよう、側面を全周投影する。
-  const bottomFaces=faces;
+  // 底面からの斜視では奥側の側面だけを控えめに見せ、底面を主面として見せる。
+  const bottomFaceDepths=faces.map(f=>Math.sin(bottomYaw)*(f.a[0]+f.d[0])/2+Math.cos(bottomYaw)*(f.a[1]+f.d[1])/2),farDepth=Math.max(...bottomFaceDepths);
+  const bottomFaces=faces.filter((f,i)=>bottomFaceDepths[i]>=farDepth-24);
   // 側面を奥に描き、底面パネルを最後に重ねる。底面が側面の手前で接する見え方にする。
   for(const f of bottomFaces){
-    const band=Math.min(Hcut*.82,185),y1=bottomY+band;
+    const band=Math.min(Hcut*.6,135),y1=bottomY+band;
     const p0=miniProject(f.a[0],y1,f.a[1],bottomCx,bottomCy,bottomYaw,bottomPitch),p1=miniProject(f.d[0],y1,f.d[1],bottomCx,bottomCy,bottomYaw,bottomPitch),p2=miniProject(f.d[0],bottomY,f.d[1],bottomCx,bottomCy,bottomYaw,bottomPitch),p3=miniProject(f.a[0],bottomY,f.a[1],bottomCx,bottomCy,bottomYaw,bottomPitch);
     const y0=Math.max(0,sideCv.height-band*2),yB=sideCv.height,s0=[f.u0*sideCv.width,y0],s1=[f.u1*sideCv.width,y0],s2=[f.u1*sideCv.width,yB],s3=[f.u0*sideCv.width,yB];
     tri(sideCv,s0,s1,s2,p0,p1,p2);tri(sideCv,s0,s2,s3,p0,p2,p3);
