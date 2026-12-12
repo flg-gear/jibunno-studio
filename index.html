@@ -2113,7 +2113,7 @@ function renderStackSackPreview() {
   const bottomPoint=q=>miniProject(q[0]-b.w/2,-H/2,q[1]-b.h/2,bottomCx,bottomCy,bottomYaw,bottomPitch);
   const centerPoint=bottomPoint(bottomCenter),sourceCenter=[bottomCv.width/2,bottomCv.height/2];
   // 底面側の斜め視点では、底面パネルの手前縁にだけ側面を短く重ねる。
-  const bottomFaceCandidates=faces.map(f=>{const edge=miniProject((f.a[0]+f.d[0])/2,bottomY,(f.a[1]+f.d[1])/2,bottomCx,bottomCy,bottomYaw,bottomPitch);return{f,edgeY:edge[1]};});const nearEdgeY=Math.max(...bottomFaceCandidates.map(x=>x.edgeY));const bottomFaces=bottomFaceCandidates.filter(x=>x.edgeY>=nearEdgeY-1).map(x=>x.f);
+  const bottomFaceCandidates=faces.map(f=>{const edge=miniProject((f.a[0]+f.d[0])/2,bottomY,(f.a[1]+f.d[1])/2,bottomCx,bottomCy,bottomYaw,bottomPitch);return{f,edgeY:edge[1]};});const nearEdgeY=Math.max(...bottomFaceCandidates.map(x=>x.edgeY));const bottomFaces=bottomFaceCandidates.filter(x=>x.edgeY>=nearEdgeY-8).map(x=>x.f);
   for(let i=0;i<bottomOutline.length;i++){
     const a=bottomOutline[i],d=bottomOutline[(i+1)%bottomOutline.length];
     tri(bottomCv,sourceCenter,[a[0]*2,a[1]*2],[d[0]*2,d[1]*2],centerPoint,bottomPoint(a),bottomPoint(d));
