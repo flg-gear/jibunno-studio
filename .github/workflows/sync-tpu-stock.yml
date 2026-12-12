@@ -1,0 +1,63 @@
+name: Sync TPU stock
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - tpu-stock.json
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-tpu-stock
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Fetch eligible colors from BASE inventory
+        run: |
+          python3 - <<'PY'
+          import json
+          import urllib.parse
+          import urllib.request
+          from pathlib import Path
+
+          endpoint = 'https://script.google.com/macros/s/AKfycbxWni_ooDyTygGISowiwd5GbFGfgRC0T_kw-vcPQUZst-qTstMPomg6rWYHNkymsZVr/exec'
+          params = urllib.parse.urlencode({'action': 'stackTpuColors', 'callback': 'stockSync', '_': 'github-actions'})
+          request = urllib.request.Request(endpoint + '?' + params, headers={'User-Agent': 'jibunno-stock-sync/1.0'})
+          try:
+              with urllib.request.urlopen(request, timeout=25) as response:
+                  body = response.read().decode('utf-8')
+              prefix, sep, wrapped = body.partition('(')
+              if prefix != 'stockSync' or not sep or not wrapped.endswith(');'):
+                  raise ValueError('Unexpected inventory response')
+              result = json.loads(wrapped[:-2])
+              if result.get('ok') is not True or not isinstance(result.get('colors'), list):
+                  raise ValueError('Inventory service did not return colors')
+              output = {'ok': True, 'colors': result['colors']}
+          except Exception as error:
+              print(f'Inventory refresh failed: {error}')
+              output = {'ok': False, 'colors': []}
+          Path('tpu-stock.json').write_text(json.dumps(output, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
+          print(json.dumps(output, ensure_ascii=False))
+          PY
+      - name: Publish changed stock list
+        run: |
+          if git diff --quiet -- tpu-stock.json; then
+            echo 'Stock list is unchanged.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add tpu-stock.json
+          git commit -m 'Sync TPU color availability'
+          git push

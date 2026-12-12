@@ -874,9 +874,6 @@ function loadTpuColors(product, attempt = 0) {
   pt.colors = [];
   status.textContent = attempt ? `BASE在庫を再確認しています…（${attempt + 1}/3）` : 'BASE在庫を確認しています…';
   syncPartSwatches();
-  const callback = `jibunTpuStock_${Date.now()}_${Math.floor(Math.random()*1e6)}`;
-  const script = document.createElement('script');
-  const cleanup = () => { delete window[callback]; script.remove(); };
   const retryOrFail = () => {
     if (token !== tpuLoadToken || state.product.id !== product.id) return;
     if (attempt < 2) {
@@ -896,7 +893,8 @@ function loadTpuColors(product, attempt = 0) {
     status.appendChild(retry);
     syncPartSwatches();
   };
-  const timeout = setTimeout(() => { cleanup(); finish(null); }, 25000);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
   const finish = (names) => {
     clearTimeout(timeout);
     if (token !== tpuLoadToken || state.product.id !== product.id) return;
@@ -908,10 +906,13 @@ function loadTpuColors(product, attempt = 0) {
     rebuildPartSwatches(pt);
     renderAll();
   };
-  window[callback] = (result) => { cleanup(); finish(result?.ok ? result.colors : null); };
-  script.onerror = () => { cleanup(); finish(null); };
-  script.src = `${ENDPOINT}?action=stackTpuColors&callback=${encodeURIComponent(callback)}&_=${Date.now()}`;
-  document.head.appendChild(script);
+  // BASE在庫はGitHub Actionsが定期取得し、同一オリジンのJSONとして公開する。
+  // iPhone SafariのコンテンツブロッカーにGoogle Apps ScriptのJSONPを遮断されないようにする。
+  const stockUrl = new URL(`tpu-stock.json?v=${Date.now()}`, location.href);
+  fetch(stockUrl, { cache: 'no-store', signal: controller.signal })
+    .then((response) => { if (!response.ok) throw new Error(`HTTP ${response.status}`); return response.json(); })
+    .then((result) => finish(result?.ok === true ? result.colors : null))
+    .catch(() => finish(null));
 }
 function rebuildPartSwatches(pt) {
   const swatches = document.querySelector(`[data-part="${pt.key}"]`);
