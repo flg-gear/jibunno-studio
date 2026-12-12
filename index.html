@@ -2106,7 +2106,7 @@ function renderStackSackPreview() {
   }
   cardCaption(reverseCx,'反対側から');
   // 底面側からの小窓は、編集された底面デザインを輪郭に沿って表示する。
-  const bottomCx=cx+89,bottomCy=miniY+60,bottomYaw=0,bottomPitch=.92;card(bottomCx);
+  const bottomCx=cx+89,bottomCy=miniY+60,bottomYaw=0,bottomPitch=-.92;card(bottomCx);
   const bottomCv=document.createElement('canvas');bottomCv.width=Math.ceil(b.w*2);bottomCv.height=Math.ceil(b.h*2);
   const bc=bottomCv.getContext('2d');bc.fillStyle='#e9e6dc';bc.fillRect(0,0,bottomCv.width,bottomCv.height);bc.setTransform(2,0,0,-2,0,bottomCv.height);drawSide(bc,'bottom');
   const bottomOutline=b.cut.poly, bottomCenter=[b.w/2,b.h/2];
