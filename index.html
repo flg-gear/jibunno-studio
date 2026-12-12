@@ -2122,7 +2122,7 @@ function renderStackSackPreview() {
   }
   // 底面輪郭の最長辺に、外側へ連続する細い側面帯を接続して立体感を出す。
   for(const f of bottomFaces){
-    const p0=bottomPoint(f.a),p1=bottomPoint(f.d),dx=p1[0]-p0[0],dy=p1[1]-p0[1],len=Math.hypot(dx,dy)||1;
+    const p0=miniProject(f.a[0],bottomY,f.a[1],bottomCx,bottomCy,bottomYaw,bottomPitch),p1=miniProject(f.d[0],bottomY,f.d[1],bottomCx,bottomCy,bottomYaw,bottomPitch),dx=p1[0]-p0[0],dy=p1[1]-p0[1],len=Math.hypot(dx,dy)||1;
     const mid=[(p0[0]+p1[0])/2,(p0[1]+p1[1])/2],away=[mid[0]-centerPoint[0],mid[1]-centerPoint[1]];
     let nx=-dy/len,ny=dx/len;if(nx*away[0]+ny*away[1]<0){nx=-nx;ny=-ny;}
     const strip=10,p2=[p1[0]+nx*strip,p1[1]+ny*strip],p3=[p0[0]+nx*strip,p0[1]+ny*strip];
