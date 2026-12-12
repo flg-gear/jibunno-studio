@@ -2120,16 +2120,16 @@ function renderStackSackPreview() {
     const a=bottomOutline[i],d=bottomOutline[(i+1)%bottomOutline.length];
     tri(bottomCv,sourceCenter,[a[0]*2,a[1]*2],[d[0]*2,d[1]*2],centerPoint,bottomPoint(a),bottomPoint(d));
   }
-  // 側面は底面の投影面の外側だけに描き、底面画像を隠さない。
-  c.save();c.beginPath();c.rect(bottomCx-miniW/2+2,miniY+2,miniW-4,miniH-28);
-  bottomOutline.forEach((q,i)=>{const v=bottomPoint(q);if(!i)c.moveTo(...v);else c.lineTo(...v);});c.closePath();c.clip('evenodd');
+  // 底面輪郭の最長辺に、外側へ連続する細い側面帯を接続して立体感を出す。
   for(const f of bottomFaces){
-    const band=Math.min(Hcut*.42,85),y1=bottomY+band;
-    const p0=miniProject(f.a[0],y1,f.a[1],bottomCx,bottomCy,bottomYaw,bottomPitch),p1=miniProject(f.d[0],y1,f.d[1],bottomCx,bottomCy,bottomYaw,bottomPitch),p2=miniProject(f.d[0],bottomY,f.d[1],bottomCx,bottomCy,bottomYaw,bottomPitch),p3=miniProject(f.a[0],bottomY,f.a[1],bottomCx,bottomCy,bottomYaw,bottomPitch);
-    const y0=Math.max(0,sideCv.height-band*2),yB=sideCv.height,s0=[f.u0*sideCv.width,y0],s1=[f.u1*sideCv.width,y0],s2=[f.u1*sideCv.width,yB],s3=[f.u0*sideCv.width,yB];
+    const p0=bottomPoint(f.a),p1=bottomPoint(f.d),dx=p1[0]-p0[0],dy=p1[1]-p0[1],len=Math.hypot(dx,dy)||1;
+    const mid=[(p0[0]+p1[0])/2,(p0[1]+p1[1])/2],away=[mid[0]-centerPoint[0],mid[1]-centerPoint[1]];
+    let nx=-dy/len,ny=dx/len;if(nx*away[0]+ny*away[1]<0){nx=-nx;ny=-ny;}
+    const strip=10,p2=[p1[0]+nx*strip,p1[1]+ny*strip],p3=[p0[0]+nx*strip,p0[1]+ny*strip];
+    const yB=sideCv.height,y0=Math.max(0,yB-170),s0=[f.u0*sideCv.width,y0],s1=[f.u1*sideCv.width,y0],s2=[f.u1*sideCv.width,yB],s3=[f.u0*sideCv.width,yB];
     tri(sideCv,s0,s1,s2,p0,p1,p2);tri(sideCv,s0,s2,s3,p0,p2,p3);
+    c.beginPath();c.moveTo(...p3);c.lineTo(...p2);c.strokeStyle='rgba(39,37,32,.48)';c.lineWidth=.7;c.stroke();
   }
-  c.restore();
   c.beginPath();bottomOutline.forEach((q,i)=>{const v=bottomPoint(q);if(!i)c.moveTo(...v);else c.lineTo(...v);});c.closePath();c.strokeStyle='rgba(39,37,32,.72)';c.lineWidth=1.2;c.stroke();
 
   cardCaption(bottomCx,'底面側から');
