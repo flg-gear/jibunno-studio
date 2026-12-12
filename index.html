@@ -885,12 +885,25 @@ function loadTpuColors(product) {
     pt.colors = TPU_CATALOG.filter((c) => names.includes(c.name));
     state.colors.tpu = Math.max(0, pt.colors.findIndex((c) => c.name === oldName));
     status.textContent = pt.colors.length ? '' : '現在選べるカラーはありません。';
+    rebuildPartSwatches(pt);
     renderAll();
   };
   window[callback] = (result) => { cleanup(); finish(result?.ok ? result.colors : null); };
   script.onerror = () => { cleanup(); finish(null); };
   script.src = `${ENDPOINT}?action=stackTpuColors&callback=${encodeURIComponent(callback)}&_=${Date.now()}`;
   document.head.appendChild(script);
+}
+function rebuildPartSwatches(pt) {
+  const swatches = document.querySelector(`[data-part="${pt.key}"]`);
+  if (!swatches) return;
+  swatches.innerHTML = '';
+  pt.colors.forEach((c, idx) => {
+    const b = document.createElement('button');
+    b.className = 'swatch'; b.style.background = c.hex; b.title = c.name; b.setAttribute('aria-label', c.name);
+    b.onclick = () => { state.colors[pt.key] = idx; renderAll(); };
+    swatches.appendChild(b);
+  });
+  syncPartSwatches();
 }
 
 /* ---------- 画像読み込み（HEICは自動でJPEGに変換） ---------- */
