@@ -298,7 +298,7 @@
     three.home = three.shape === 'drawstring' ? { yaw: -0.58, pitch: 0.2, dist: 410 }
       : three.shape === 'stackSack' ? { yaw: -0.48, pitch: 0.18, dist: Math.max(500, sackH * 3) }
       : three.shape === 'can' ? { yaw: 0.35, pitch: 0.42, dist: canSize * 3.1 }
-      : three.shape === 'fieldLeg' ? { yaw: 0.62, pitch: 0.9, dist: 100 }
+      : three.shape === 'fieldLeg' ? { yaw: 0.48, pitch: 0.48, dist: 135 }
       : three.shape === 'box' ? { yaw: -0.6, pitch: 0.32, dist: 300 }
       : three.shape === 'tray' ? { yaw: -0.35, pitch: 0.62, dist: traySize * 1.36 } : { yaw: -0.5, pitch: 0.18, dist: 420 };
     Object.assign(three, three.home);
@@ -313,40 +313,29 @@
     else buildFlat(pouch, fabric);
   }
 
-  /* FIELD RECORDの形状プレビュー。元STLの長い細身の本体、端部の二股、磁石穴を
-     外形プロファイルとして表現し、元STLのメッシュ自体は公開しない。 */
+  /* FIELD RECORDの形状プレビュー。磁石穴など内部構造は外観に表示しない。 */
   function buildFieldLeg(pouch) {
     const L=state.fieldLegLength||55,color=partColor('legColor'),mat=new T.MeshStandardMaterial({color,roughness:.56,metalness:.03});
-    const shape=new T.Shape(),half=L/2;
-    // 55mm元形状を基準に、長さ変更分は胴の直線部へ配分する。
-    // 座標は元メッシュの幅約14mmと、細長い胴・二股端部の比率に合わせた簡略輪郭。
-    const profile=[[-3.8,-half],[-1.4,-half],[-.2,-half+1.2],[2.6,-half+3.5],[2.6,half-10],
-      [5.9,half-8.8],[7,half-6.7],[7,half-4.6],[5.3,half-3.7],[5.3,half-3.2],
-      [7,half-2.4],[6.8,half-.9],[2.4,half],[-3.6,half],[-6.4,half-3.2],[-7,half-6.5],[-7,-half+3.5]];
-    profile.forEach((p,i)=>{const x=p[0],y=p[1];if(!i)shape.moveTo(x,y);else shape.lineTo(x,y);});shape.closePath();
-    // 6mm磁石用のくぼみと、反対側の小穴を形状に開ける。
-    const magnet=new T.Path();magnet.absellipse(0,half-12.1,3.05,3.05,0,0,Math.PI*2,true,0);shape.holes.push(magnet);
-    const pin=new T.Path();pin.absellipse(-1.8,-half+7.8,1.05,1.05,0,0,Math.PI*2,true,0);shape.holes.push(pin);
+    const minY=11.5,maxY=39.75,delta=L-55,warp=y=>y<=minY?y:y>=maxY?y+delta:minY+(y-minY)*(1+delta/(maxY-minY));
+    const toSceneY=y=>warp(y)-L/2,shape=new T.Shape();
+    // 元STLの上面外周を採寸した輪郭。長さ調整は受付側のSTL変形と同じ区間に適用する。
+    const profile=[[6,51.66],[6,53.59],[5.59,54],[-3.59,54],[-6,51.59],[-6,3.41],[-3.59,1],[-.91,1],[1.5,3.41],[1.5,46],[5.59,46],[6,46.41],[6,48.34],[4.59,49.75],[-2,49.75],[-2,50.25],[4.59,50.25],[6,51.66]];
+    profile.forEach(([x,y],i)=>{const yy=toSceneY(y);if(!i)shape.moveTo(x,yy);else shape.lineTo(x,yy);});shape.closePath();
     const geom=new T.ExtrudeGeometry(shape,{depth:4.8,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.55,bevelThickness:.55,curveSegments:12});
     geom.translate(0,0,-2.4);geom.computeVertexNormals();
     const body=new T.Mesh(geom,mat);body.castShadow=true;body.receiveShadow=true;pouch.add(body);
-    // 磁石穴の底に深さのある影を付け、貫通穴ではないことを見せる。
-    const recessMat=new T.MeshStandardMaterial({color:0x333432,roughness:.86});
-    const recess=new T.Mesh(new T.CircleGeometry(2.7,32),recessMat);recess.position.set(0,half-12.1,-1.82);pouch.add(recess);
-    const bevelMat=new T.MeshStandardMaterial({color:0xa09d96,roughness:.46});
-    const ring=new T.Mesh(new T.TorusGeometry(3.08,.12,6,32),bevelMat);ring.position.set(0,half-12.1,2.35);pouch.add(ring);
     if(state.fieldLegText){
       const cv=document.createElement('canvas');cv.width=416;cv.height=64;const c=cv.getContext('2d');
       c.clearRect(0,0,cv.width,cv.height);c.font='700 36px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';c.textAlign='center';c.textBaseline='middle';
       const m=c.measureText(state.fieldLegText),s=Math.min(1,400/m.width,56/(m.actualBoundingBoxAscent+m.actualBoundingBoxDescent||36));
-      c.save();c.translate(cv.width/2,cv.height/2);c.scale(s,s);c.fillStyle='rgba(255,255,255,.86)';c.fillText(state.fieldLegText,0,0);c.restore();
+      c.save();c.translate(cv.width/2,cv.height/2);c.scale(s,s);c.fillStyle='rgba(24,22,19,.72)';c.fillText(state.fieldLegText,0,0);c.restore();
       const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;
       const textMat=new T.MeshStandardMaterial({map:tex,transparent:true,color:0xffffff,roughness:.36,depthWrite:false});
-      const label=new T.Mesh(new T.PlaneGeometry(Math.min(26,L-29),3.3),textMat);label.rotation.z=-Math.PI/2;label.position.set(-1.8,0,3.05);pouch.add(label);
+      const label=new T.Mesh(new T.PlaneGeometry(Math.min(26,L-28),5.6),textMat);label.rotation.z=Math.PI/2;label.position.set(-2.25,toSceneY(25.625),2.96);pouch.add(label);
     }
-    three.ground.position.y=-half-2;
+    three.ground.position.y=-L/2-2;
     three.fieldLegMat=mat;
-    three.fieldLegHome={...three.home,dist:Math.max(105,L*2.5)};
+    three.fieldLegHome={...three.home,dist:Math.max(135,L*2.8),pitch:.48,yaw:.48};
     Object.assign(three,three.fieldLegHome);
   }
 

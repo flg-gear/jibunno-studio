@@ -213,12 +213,13 @@
         <p class="small" id="stackPrice"></p>
       </div>
       <div id="fieldLegBox" class="hidden" style="margin-top:10px;">
-        <label for="fieldLegLength">脚の全長 <b><span id="fieldLegLengthVal">55</span>mm</b></label>
-        <input type="range" id="fieldLegLength" min="40" max="70" step="1">
-        <div class="small" style="display:flex;justify-content:space-between;"><span>40mm</span><span>70mm・1mm刻み</span></div>
+        <label for="fieldLegLength">テーブル天板高 <b><span id="fieldLegLengthVal">50</span>mm</b></label>
+        <input type="range" id="fieldLegLength" min="50" max="145" step="1">
+        <div class="small" style="display:flex;justify-content:space-between;"><span>50mm</span><span>最大145mm・1mm刻み</span></div>
+        <p class="small" style="color:#8a4d20;">天板が高いほど横からの力で不安定になり、転倒しやすくなります。設置場所や用途に合わせて高さをお選びください。</p>
         <label for="fieldLegText" style="display:block;margin-top:12px;">片面にエンボスする文字（任意・8文字まで）</label>
         <input type="text" id="fieldLegText" maxlength="8" placeholder="例：FLG">
-        <p class="small" id="fieldLegTextHint">文字は磁石穴を避けた平面側に浮き出しで反映します。プレビューは形状確認用の簡易表示です。</p>
+        <p class="small" id="fieldLegTextHint">文字は内部の磁石位置を避けて浮き出しで反映します。プレビューは形状確認用の簡易表示です。</p>
       </div>
       <p class="small" id="productNote"></p>
       <div class="material" id="materialInfo"></div>
@@ -588,8 +589,8 @@ const PRODUCTS = [
     id:'FIELDLEG_CUSTOM', oldIds:['153920736'],
     name:'FIELD RECORD カーボンフィールドプレート用カスタムレッグ',
     price:1690, priceLabel:'BASE価格 ¥1,690', url:'https://shop.flg-gear.jp/items/153920736',
-    shape:'fieldLeg', fieldLeg:{min:40,max:70,def:55},
-    note:'FIELD RECORD カーボンフィールドプレート用レッグ。脚の全長は40〜70mm・1mm刻みで選択できます。6mmネオジム磁石用の穴と両端の取付形状を保ったまま、中央の脚部分を調整します。選んだ色とエンボス文字を反映した脚1本分のSTLを入稿できます。',
+    shape:'fieldLeg', fieldLeg:{min:55,max:150,def:55},
+    note:'FIELD RECORD カーボンフィールドプレート用レッグ。テーブル天板高を50〜145mm・1mm刻みで選択できます（レッグ全長は天板高＋5mm、最大150mm）。高さが増すほど安定感が下がります。6mmネオジム磁石用の内部穴と両端の取付形状を保ち、選んだ色とエンボス文字を反映した脚1本分のSTLを入稿できます。',
     sides:[{key:'emboss',label:'エンボス設定',w:55,h:6,optional:true}],
     finish:{x:0,y:0,w:55,h:6,r:0},safe:0,
     parts:[{key:'legColor',label:'レッグカラー',colors:[
@@ -782,7 +783,7 @@ function init() {
   $('gusset').oninput = () => { applyGusset($('gusset').value); renderAll(); };
   $('stackHeight').oninput = () => { applyStackSackHeight($('stackHeight').value); renderAll(); };
   $('stackBottomMaterial').onchange = () => { state.bottomMaterial = $('stackBottomMaterial').value; $('stackPrice').textContent=`価格：¥${stackPrice().toLocaleString()}（底面DCFハイブリッドは＋¥1,500）`; renderAll(); };
-  $('fieldLegLength').oninput = () => { state.fieldLegLength=+$('fieldLegLength').value; $('fieldLegLengthVal').textContent=state.fieldLegLength; $('fieldLegText').maxLength=fieldLegMaxText(); updateFieldLegTextHint(); renderAll(); scheduleSave(); };
+  $('fieldLegLength').oninput = () => { state.fieldLegLength=+$('fieldLegLength').value+5; $('fieldLegLengthVal').textContent=state.fieldLegLength-5; $('fieldLegText').maxLength=fieldLegMaxText(); updateFieldLegTextHint(); renderAll(); scheduleSave(); };
   $('fieldLegText').oninput = () => { state.fieldLegText=$('fieldLegText').value; $('fieldLegText').maxLength=fieldLegMaxText(); updateFieldLegTextHint(); renderAll(); scheduleSave(); };
   if (!ENDPOINT) $('demoBadge').classList.remove('hidden');
   buildTextPanel();
@@ -848,7 +849,7 @@ function updateFieldLegTextHint() {
   const n=[...state.fieldLegText].length,max=fieldLegMaxText();
   $('fieldLegTextHint').textContent=n>max
     ? `この脚長では最大${max}文字です。現在の文字を短くしてください。`
-    : `この脚長では最大${max}文字まで。磁石穴を避けた平面側にエンボスし、受付時に非公開元STLから脚1本分のSTLを作成します。`;
+    : `天板高${state.fieldLegLength-5}mm（レッグ全長${state.fieldLegLength}mm）。内部の磁石位置を避けてエンボスし、受付時に非公開の元STLから脚1本分のSTLを作成します。`;
 }
 function makeFieldLegMask(text,length) {
   const value=String(text||'').trim(), maxText=fieldLegMaxText();
@@ -883,7 +884,7 @@ function selectProduct(i) {
   $('stackBottomBox').classList.toggle('hidden', !state.product.staffSack);
   $('fieldLegBox').classList.toggle('hidden', !state.product.fieldLeg);
   $('designCard').classList.toggle('hidden', !!state.product.fieldLeg);
-  if(state.product.fieldLeg){$('fieldLegLength').min=state.product.fieldLeg.min;$('fieldLegLength').max=state.product.fieldLeg.max;$('fieldLegLength').value=state.fieldLegLength;$('fieldLegLengthVal').textContent=state.fieldLegLength;$('fieldLegText').value='';$('fieldLegText').maxLength=fieldLegMaxText();updateFieldLegTextHint();}
+  if(state.product.fieldLeg){$('fieldLegLength').min=state.product.fieldLeg.min-5;$('fieldLegLength').max=state.product.fieldLeg.max-5;$('fieldLegLength').value=state.fieldLegLength-5;$('fieldLegLengthVal').textContent=state.fieldLegLength-5;$('fieldLegText').value='';$('fieldLegText').maxLength=fieldLegMaxText();updateFieldLegTextHint();}
   if (state.product.staffSack) {
     $('stackHeight').min=state.product.staffSack.min; $('stackHeight').max=state.product.staffSack.max;
     $('stackBottomMaterial').value=state.bottomMaterial;
@@ -1753,21 +1754,16 @@ function renderFieldLegPreview() {
   const p=state.product,L=state.fieldLegLength,color=p.parts[0].colors[state.colors.legColor].hex,cv=preview,c=pctx;
   cv.width=620;cv.height=390;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);
   c.fillStyle='#f0efec';c.fillRect(0,0,cv.width,cv.height);
-  const scale=5.6,left=112,top=148,half=L/2;
-  // 元STLの細長い胴、端部の二股と丸みのある外周を、シルエットとして表示。
-  const outline=[[-3.8,-half],[-1.4,-half],[-.2,-half+1.2],[2.6,-half+3.5],[2.6,half-10],
-    [5.9,half-8.8],[7,half-6.7],[7,half-4.6],[5.3,half-3.7],[5.3,half-3.2],
-    [7,half-2.4],[6.8,half-.9],[2.4,half],[-3.6,half],[-6.4,half-3.2],[-7,half-6.5],[-7,-half+3.5]];
-  const map=(x,y)=>[left+(y+half)*scale,top+(x+7)*scale];
+  const scale=5.6,left=112,top=148,delta=L-55,warp=y=>y<=11.5?y:y>=39.75?y+delta:11.5+(y-11.5)*(1+delta/(39.75-11.5));
+  // 元STL上面の外周を簡易表示。内部の磁石穴はイラストに表示しない。
+  const outline=[[6,51.66],[6,53.59],[5.59,54],[-3.59,54],[-6,51.59],[-6,3.41],[-3.59,1],[-.91,1],[1.5,3.41],[1.5,46],[5.59,46],[6,46.41],[6,48.34],[4.59,49.75],[-2,49.75],[-2,50.25],[4.59,50.25],[6,51.66]];
+  const map=(x,y)=>[left+warp(y)*scale,top+(x+7)*scale];
   c.fillStyle='rgba(45,40,34,.18)';c.beginPath();c.ellipse(left+L*scale/2,top+42,L*scale*.44,11,0,0,Math.PI*2);c.fill();
   c.beginPath();outline.forEach(([x,y],i)=>{const [px,py]=map(x,y);if(!i)c.moveTo(px,py);else c.lineTo(px,py);});c.closePath();
   c.fillStyle=color;c.strokeStyle='rgba(27,27,27,.58)';c.lineWidth=2;c.fill();c.stroke();
-  const magnet=map(0,half-12.1),pin=map(-1.8,-half+7.8);
-  c.fillStyle='#363735';c.beginPath();c.arc(magnet[0],magnet[1],3.05*scale,0,Math.PI*2);c.fill();
-  c.strokeStyle='rgba(255,255,255,.86)';c.lineWidth=1.3;c.beginPath();c.arc(magnet[0],magnet[1],2.7*scale,0,Math.PI*2);c.stroke();
-  c.fillStyle='#363735';c.beginPath();c.arc(pin[0],pin[1],1.05*scale,0,Math.PI*2);c.fill();
-  if(state.fieldLegText){c.save();c.translate(left+L*scale/2,top+4*scale);c.rotate(0);c.font='bold 16px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='rgba(255,255,255,.8)';c.fillText(state.fieldLegText,0,0,Math.max(20,L*scale-110));c.restore();}
-  c.fillStyle='#494640';c.font='16px sans-serif';c.textAlign='center';c.fillText(`完成イメージ（全長 ${L}mm・磁石穴／取付穴）`,310,340);
+  const centerY=(warp(11.5)+warp(39.75))/2;
+  if(state.fieldLegText){c.save();c.translate(left+centerY*scale,top+4.75*scale);c.font='bold 15px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='rgba(255,255,255,.82)';c.fillText(state.fieldLegText,0,0,Math.max(20,Math.min(26,L-28)*scale));c.restore();}
+  c.fillStyle='#494640';c.font='15px sans-serif';c.textAlign='center';c.fillText(`天板高 ${L-5}mm　（レッグ全長 ${L}mm）`,310,340);
   c.textAlign='start';
 }
 function renderDrawstringPreview() {
@@ -2302,7 +2298,7 @@ function renderStackSackPreview() {
   c.textAlign='start';
 }
 function colorSummary() {
-  if(state.product.fieldLeg)return `脚の全長：${state.fieldLegLength}mm／レッグカラー：${state.product.parts[0].colors[state.colors.legColor].name}／エンボス文字：${state.fieldLegText||'なし'}`;
+  if(state.product.fieldLeg)return `天板高：${state.fieldLegLength-5}mm（レッグ全長：${state.fieldLegLength}mm）／レッグカラー：${state.product.parts[0].colors[state.colors.legColor].name}／エンボス文字：${state.fieldLegText||'なし'}`;
   const g = state.gusset ? `マチ：${state.gusset}mm／` : '';
   const stack = state.product.staffSack ? `側面高さ：${state.stackHeight}mm／側面素材：DCF 1.43oz／底面素材：${state.bottomMaterial==='hybrid'?'DCFハイブリッド':'DCF 1.43oz'}／` : '';
   return g + stack + state.product.parts.map((pt) => `${pt.label}：${pt.colors[state.colors[pt.key]].name}`).join('／');
@@ -2446,7 +2442,7 @@ async function restoreDraft(id) {
     }
     if(state.product.fieldLeg){
       state.fieldLegLength=d.fieldLegLength||state.product.fieldLeg.def;state.fieldLegText=d.fieldLegText||'';
-      $('fieldLegLength').value=state.fieldLegLength;$('fieldLegLengthVal').textContent=state.fieldLegLength;
+      $('fieldLegLength').value=state.fieldLegLength-5;$('fieldLegLengthVal').textContent=state.fieldLegLength-5;
       $('fieldLegText').value=state.fieldLegText;$('fieldLegText').maxLength=fieldLegMaxText();
       updateFieldLegTextHint();
     }
@@ -2560,7 +2556,7 @@ $('submitBtn').onclick = async () => {
     : p.sides.map((s) => ({ side: s.label, name: `${receipt}_${s.key}.jpg`, data: exportSide(s) }));
   const previewData = preview.toDataURL('image/jpeg', 0.85);
   const payload = {
-    receipt, productId: p.id, productName: p.name + (p.fieldLeg ? `（脚全長${state.fieldLegLength}mm${state.fieldLegText ? '・エンボス '+state.fieldLegText : ''}）` : state.gusset ? `（マチ${state.gusset}mm）` : p.staffSack ? `（側面高さ${state.stackHeight}mm・側面DCF 1.43oz・底面${state.bottomMaterial==='hybrid'?'DCFハイブリッド':'DCF 1.43oz'}）` : ''),
+    receipt, productId: p.id, productName: p.name + (p.fieldLeg ? `（天板高${state.fieldLegLength-5}mm・脚全長${state.fieldLegLength}mm${state.fieldLegText ? '・エンボス '+state.fieldLegText : ''}）` : state.gusset ? `（マチ${state.gusset}mm）` : p.staffSack ? `（側面高さ${state.stackHeight}mm・側面DCF 1.43oz・底面${state.bottomMaterial==='hybrid'?'DCFハイブリッド':'DCF 1.43oz'}）` : ''),
     color: colorSummary(), colors: Object.fromEntries(p.parts.map((pt) => [pt.label, pt.colors[state.colors[pt.key]].name])),
     materials: p.staffSack ? { side:'DCF 1.43oz', bottom:state.bottomMaterial==='hybrid'?'DCFハイブリッド':'DCF 1.43oz', price:stackPrice() } : undefined,
     memo: $('memo').value.trim(), email: $('email').value.trim(),
@@ -2621,6 +2617,6 @@ $('saveReceiptImg').onclick = () => {
 window.addEventListener('resize', () => renderPreview());
 init();
 </script>
-<script src="viewer.js?v=202612121731_drawstring_fold_upright"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=202612121854_drawstring_fold_upright"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>
