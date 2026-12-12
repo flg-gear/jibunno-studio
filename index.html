@@ -857,7 +857,7 @@ function makeFieldLegMask(text,length) {
   if([...value].length>maxText)throw new Error(`この脚長では文字は最大${maxText}文字です`);
   const pxPerMM=8,w=26,h=6,cv=document.createElement('canvas');cv.width=w*pxPerMM;cv.height=h*pxPerMM;
   const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';
-  c.font='700 26px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+  c.font='700 30px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
   const metrics=c.measureText(value),fit=Math.min(1,(cv.width-4)/metrics.width,(cv.height-3)/(metrics.actualBoundingBoxAscent+metrics.actualBoundingBoxDescent||20));
   c.save();c.translate(cv.width/2,cv.height/2);c.scale(fit,fit);c.fillText(value,0,0);c.restore();
   const alpha=c.getImageData(0,0,cv.width,cv.height).data,packed=new Uint8Array(Math.ceil(cv.width*cv.height/8));
