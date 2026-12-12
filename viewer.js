@@ -33,6 +33,8 @@
     const hasPhoto = !!state.product.photo;
     const pb = document.querySelector('[data-view="photo"]'); if (pb) pb.classList.toggle('hidden', !hasPhoto);
     if (!hasPhoto && mode === 'photo') setMode('illust');
+    const threeBtn = document.querySelector('[data-view="3d"]');
+    if (threeBtn) threeBtn.classList.remove('hidden');
     const isBox = state.product.shape === 'box';
     document.querySelectorAll('[data-photo-side]').forEach((x) => { x.textContent = isBox ? ['側面A側', '側面B側'][+x.dataset.photoSide] : ['表面', '裏面'][+x.dataset.photoSide]; });
     assetsPromise = null; photoSide = 0;
@@ -41,9 +43,10 @@
 
   /* デザインが変わったら、表示中のビューだけ更新（間引きあり） */
   window.onDesignChange = function () {
-    if (mode === 'illust') return;
+    // Keep an already-created 3D scene current even while another preview tab is active.
+    if (mode !== 'photo' && !three) return;
     clearTimeout(timer);
-    timer = setTimeout(() => { if (mode === 'photo') renderPhoto(); if (mode === '3d') update3DTextures(); }, 180);
+    timer = setTimeout(() => { if (mode === 'photo') renderPhoto(); if (three) update3DTextures(); }, 120);
   };
 
   /* 面の「見える範囲」（仕上がり線の内側）を画像にする */
@@ -56,7 +59,7 @@
     drawSide(c, key); drawStitches(c, key);
     return cv;
   }
-  const partColor = (k) => { const p = state.product.parts.find((x) => x.key === k); return p.colors[state.colors[k]].hex; };
+  const partColor = (k) => { const p = state.product.parts.find((x) => x.key === k); return p?.colors[state.colors[k]]?.hex || '#34312d'; };
 
   /* ================================================================
      写真風：実物写真（印刷を消した素のポーチ）にデザインを貼る
@@ -284,15 +287,147 @@
     };
     const traySize = Math.max(state.product.sides[0].w, state.product.sides[0].h);
     const canSize = three.shape === 'can' ? Math.max(state.product.sides[1].w, state.product.sides[0].h) : 0;
-    three.home = three.shape === 'can' ? { yaw: 0.35, pitch: 0.42, dist: canSize * 3.1 }
+    const sackH = state.stackHeight || 190;
+    three.home = three.shape === 'stackSack' ? { yaw: -0.48, pitch: 0.18, dist: Math.max(500, sackH * 3) }
+      : three.shape === 'can' ? { yaw: 0.35, pitch: 0.42, dist: canSize * 3.1 }
       : three.shape === 'box' ? { yaw: -0.6, pitch: 0.32, dist: 300 }
       : three.shape === 'tray' ? { yaw: -0.35, pitch: 0.62, dist: traySize * 1.36 } : { yaw: -0.5, pitch: 0.18, dist: 420 };
     Object.assign(three, three.home);
     three.boxMats = null; three.trayMat = null; three.canMats = null;
-    if (three.shape === 'can') buildCan(pouch, fabric);
+    three.stackMats = null;
+    if (three.shape === 'stackSack') buildStackSack(pouch, fabric);
+    else if (three.shape === 'can') buildCan(pouch, fabric);
     else if (three.shape === 'box') buildBox(pouch, fabric);
     else if (three.shape === 'tray') buildTray(pouch, fabric);
     else buildFlat(pouch, fabric);
+  }
+
+  /* STACK35：添付底面輪郭をフットプリントにした自立スタッフサック */
+  function buildStackSack(pouch, fabric) {
+    const p=state.product, b=p.sides[1], H=state.stackHeight||190;
+    const outline=b.cut.poly, cx=b.w/2, cz=b.h/2;
+    let pts=outline.map(([x,z])=>[x-cx,z-cz]);
+    // Put the vertical wrap seam at the center of the long side carrying the hardware.
+    // That keeps the seam on the plastic-parts side instead of at a corner.
+    const edgeIndex=pts.reduce((best,pt,i)=>{
+      const next=pts[(i+1)%pts.length], score=(pt[1]+next[1])/2;
+      return pt[0]*next[0]<=0 && score>best.score?{i,score}:best;
+    },{i:0,score:-Infinity}).i;
+    const edgeA=pts[edgeIndex], edgeB=pts[(edgeIndex+1)%pts.length];
+    const t=Math.max(0,Math.min(1,(0-edgeA[0])/(edgeB[0]-edgeA[0])));
+    const seam=[0,edgeA[1]+(edgeB[1]-edgeA[1])*t];
+    pts=[seam,...pts.slice(edgeIndex+1),...pts.slice(0,edgeIndex+1)];
+    const nx=pts.length, ny=24, pos=[], uv=[], idx=[];
+    const arc=[0];
+    for(let i=0;i<nx;i++) arc.push(arc[i]+Math.hypot(pts[(i+1)%nx][0]-pts[i][0],pts[(i+1)%nx][1]-pts[i][1]));
+    const perimeter=arc[nx];
+    for(let j=0;j<=ny;j++) {
+      const v=j/ny, y=-H/2+v*H;
+      const fold=H/2-15, taper=y>fold ? 1-0.01*((y-fold)/15) : 1;
+      for(let i=0;i<=nx;i++) {
+        const q=pts[i%nx]; pos.push(q[0]*taper,y,q[1]*taper);
+        uv.push(arc[i]/perimeter,v);
+      }
+    }
+    for(let j=0;j<ny;j++) for(let i=0;i<nx;i++) {
+      const a=j*(nx+1)+i, bb=a+1, c=a+nx+1, d=c+1;
+      idx.push(a,c,bb,bb,c,d);
+    }
+    const sideGeo=new T.BufferGeometry();
+    sideGeo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+    sideGeo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    sideGeo.setIndex(idx); sideGeo.computeVertexNormals();
+    const sideMat=fabric(); sideMat.side=T.DoubleSide;
+    const sideMesh=new T.Mesh(sideGeo,sideMat); sideMesh.castShadow=true; sideMesh.receiveShadow=true; pouch.add(sideMesh);
+    // 短辺同士をつなぐ位置を、プラパーツ側の長辺中央に縦の縫い目として示す。
+    const seamPos=[], seamIdx=[];
+    const seamPoint=pts[0], seamLen=Math.hypot(seamPoint[0],seamPoint[1])||1;
+    const sx=seamPoint[0]+seamPoint[0]/seamLen*3, sz=seamPoint[1]+seamPoint[1]/seamLen*3;
+    for(let y=-H/2+7;y<H/2-16;y+=4) { const k=seamPos.length/3; seamPos.push(sx,y,sz,sx,y+1.7,sz); seamIdx.push(k,k+1); }
+    const seamGeo=new T.BufferGeometry(); seamGeo.setAttribute('position',new T.Float32BufferAttribute(seamPos,3)); seamGeo.setIndex(seamIdx);
+    const seamMat=new T.LineBasicMaterial({color:partColor('thread')});
+    pouch.add(new T.LineSegments(seamGeo,seamMat));
+
+    // 上端15mmは内側へ折り返す。コードは折り返しの内側を通すため、周囲には見せない。
+    const cuffPos=[], cuffIdx=[], cuffRows=4;
+    for(let j=0;j<=cuffRows;j++) {
+      const t=j/cuffRows, scale=0.99-0.01*t, y=H/2-15*t;
+      for(let i=0;i<=nx;i++) { const q=pts[i%nx]; cuffPos.push(q[0]*scale,y,q[1]*scale); }
+    }
+    for(let j=0;j<cuffRows;j++) for(let i=0;i<nx;i++) {
+      const a=j*(nx+1)+i, bb=a+1, c=a+nx+1, d=c+1;
+      cuffIdx.push(a,c,bb,bb,c,d);
+    }
+    const cuffGeo=new T.BufferGeometry();
+    cuffGeo.setAttribute('position',new T.Float32BufferAttribute(cuffPos,3));
+    cuffGeo.setIndex(cuffIdx); cuffGeo.computeVertexNormals();
+    const cuffMat=new T.MeshStandardMaterial({color:0xd9d5ca,roughness:0.72,side:T.DoubleSide});
+    pouch.add(new T.Mesh(cuffGeo,cuffMat));
+
+    // 上端折返しから10mm下、コード通し用の縫製箇所を側面外周に表示する。
+    const channelY=H/2-10, channelScale=1-0.01*(5/15);
+    const channelSegments=(offset)=>{
+      const positions=[];
+      for(let i=0;i<nx;i++){
+        const a=pts[i],b=pts[(i+1)%nx],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;
+        for(let d=0;d<len;d+=4.6){
+          const e=Math.min(d+1.9,len),p0=[a[0]+dx*d/len,a[1]+dz*d/len],p1=[a[0]+dx*e/len,a[1]+dz*e/len];
+          for(const q of [p0,p1]){const r=Math.hypot(q[0],q[1])||1;positions.push(q[0]*channelScale+q[0]/r*offset,channelY,q[1]*channelScale+q[1]/r*offset);}
+        }
+      }
+      const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));return geo;
+    };
+    const channelBackMat=new T.LineBasicMaterial({color:0xf7f4eb});
+    const channelBack=new T.LineSegments(channelSegments(1.2),channelBackMat);channelBack.renderOrder=4;pouch.add(channelBack);
+    const channelMat=new T.LineBasicMaterial({color:partColor('thread')});
+    const channel=new T.LineSegments(channelSegments(1.7),channelMat);channel.renderOrder=5;pouch.add(channel);
+
+    // 底面は外側から見た元画像の左右向きを保つため、裏面視点に合わせてX方向のUVを反転する。
+    const bottomPos=[0,-H/2,0], bottomUv=[0.5,0.5], bottomIdx=[];
+    for(const [x,z] of pts) { bottomPos.push(x,-H/2,z); bottomUv.push(0.5-x/b.w,0.5-z/b.h); }
+    for(let i=0;i<pts.length;i++) bottomIdx.push(0,i+1,(i+1)%pts.length+1);
+    const bottomGeo=new T.BufferGeometry();
+    bottomGeo.setAttribute('position',new T.Float32BufferAttribute(bottomPos,3));
+    bottomGeo.setAttribute('uv',new T.Float32BufferAttribute(bottomUv,2));
+    bottomGeo.setIndex(bottomIdx); bottomGeo.computeVertexNormals();
+    const bottomMat=fabric(); bottomMat.side=T.DoubleSide;
+    const bottomMesh=new T.Mesh(bottomGeo,bottomMat); bottomMesh.receiveShadow=true; pouch.add(bottomMesh);
+
+    // コードの出口は長辺側の中央だけ。短い露出部分、黒いITW-NEXUS風ロック、10mm幅テープを示す。
+    const edgeZ=seamPoint[1], frontZ=edgeZ+3.2, exitY=H/2-4;
+    const cordMat=new T.MeshStandardMaterial({color:0x211f1d,roughness:0.68});
+    const cordPath=new T.CatmullRomCurve3([
+      new T.Vector3(0,H/2-12,edgeZ-2),
+      new T.Vector3(0,H/2-9,frontZ),
+      new T.Vector3(0,H/2-4,frontZ+2),
+      new T.Vector3(0,H/2-4,frontZ+5),
+    ]);
+    const cord=new T.Mesh(new T.TubeGeometry(cordPath,24,1.05,8,false),cordMat);
+    cord.castShadow=true; pouch.add(cord);
+    const tapeMat=new T.MeshStandardMaterial({color:0x34312d,roughness:0.88});
+    const tape=new T.Mesh(new T.BoxGeometry(10,15,1.2),tapeMat);
+    tape.position.set(0,H/2-11,frontZ+2.2); tape.castShadow=true; pouch.add(tape);
+    const lockMat=new T.MeshStandardMaterial({color:0x171717,roughness:0.4});
+    const lock=new T.Mesh(new T.CapsuleGeometry(3.2,7,6,14),lockMat);
+    lock.scale.set(0.82,1,0.78); lock.position.set(0,exitY,frontZ+4); lock.castShadow=true; pouch.add(lock);
+    // ロックの外側へ出るコードを別に描き、パーツに隠れて見えなくならないようにする。
+    const cordTailPath=new T.CatmullRomCurve3([
+      new T.Vector3(0,H/2-4,frontZ+6.5),
+      new T.Vector3(2,H/2-7,frontZ+10),
+      new T.Vector3(6,H/2-12,frontZ+13),
+      new T.Vector3(9,H/2-17,frontZ+12),
+      new T.Vector3(11,H/2-34,frontZ+11),
+      new T.Vector3(10,H/2-52,frontZ+13),
+      new T.Vector3(8,H/2-67,frontZ+15),
+    ]);
+    const cordTail=new T.Mesh(new T.TubeGeometry(cordTailPath,32,1.05,8,false),cordMat);
+    cordTail.renderOrder=3; cordTail.castShadow=true; pouch.add(cordTail);
+    const tipMat=new T.MeshStandardMaterial({color:partColor('tpu'),roughness:0.52});
+    const tip=new T.Mesh(new T.CapsuleGeometry(2.1,5,5,10),tipMat);
+    tip.position.set(8,H/2-67,frontZ+15);tip.rotation.z=-0.38;tip.castShadow=true;pouch.add(tip);
+    three.ground.position.y=-H/2-0.6;
+    cordMat.color.set(partColor('cord'));
+    Object.assign(three,{stackMats:{side:sideMat,bottom:bottomMat,cord:cordMat,tip:tipMat,seam:seamMat,channel:channelMat},canMats:null,boxMats:null,trayMat:null});
   }
 
   /* ボックスポーチ：直方体を少しふくらませ、6面それぞれにシートから切り出した画像を貼る */
@@ -502,10 +637,26 @@
     three.renderer.setSize(w, h, false); three.camera.aspect = w / h; three.camera.updateProjectionMatrix();
   }
   /* 形が変わったら（商品の切り替え・マチの変更）3Dを作り直す */
-  function dimKey() { return state.product.id + ':' + JSON.stringify(state.product.box || state.product.tray || null); }
+  function dimKey() { return state.product.id + ':' + JSON.stringify(state.product.box || state.product.tray || null) + (state.product.staffSack ? `:${state.stackHeight}:${state.bottomMaterial}` : ''); }
   function update3DTextures() {
     if (!three) return;
     if (three.shape !== state.product.shape || three.dimKey !== dimKey()) buildPouch();
+    if (three.stackMats) {
+      const p=state.product, side=p.sides[0], bottom=p.sides[1];
+      const replaceMap=(material,key,finish)=>{
+        const previous=material.map, texture=new T.CanvasTexture(finishCanvas(key,5,finish));
+        texture.colorSpace=T.SRGBColorSpace; texture.anisotropy=8; material.map=texture; material.needsUpdate=true;
+        if(previous) previous.dispose();
+      };
+      replaceMap(three.stackMats.side,side.key,side.finish||p.finish);
+      replaceMap(three.stackMats.bottom,bottom.key,bottom.finish);
+      three.stackMats.bottom.color.set(state.bottomMaterial==='hybrid'?0xf1eee7:0xf3eee2);
+      three.stackMats.cord.color.set(partColor('cord'));
+      three.stackMats.tip.color.set(partColor('tpu'));
+      three.stackMats.seam.color.set(partColor('thread'));
+      three.stackMats.channel.color.set(partColor('thread'));
+      return;
+    }
     if (three.canMats) {
       const p = state.product, f = p.sides[0].finish, b = p.sides[1], bf = b.finish;
       three.canMats.side.map.image = finishCanvas(p.sides[0].key, 5, f); three.canMats.side.map.needsUpdate = true;
