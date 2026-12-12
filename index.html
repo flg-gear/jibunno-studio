@@ -2120,15 +2120,11 @@ function renderStackSackPreview() {
     const a=bottomOutline[i],d=bottomOutline[(i+1)%bottomOutline.length];
     tri(bottomCv,sourceCenter,[a[0]*2,a[1]*2],[d[0]*2,d[1]*2],centerPoint,bottomPoint(a),bottomPoint(d));
   }
-  // 底面輪郭の最長辺に、外側へ連続する細い側面帯を接続して立体感を出す。
-  for(const f of bottomFaces){
-    const p0=miniProject(f.a[0],bottomY,f.a[1],bottomCx,bottomCy,bottomYaw,bottomPitch),p1=miniProject(f.d[0],bottomY,f.d[1],bottomCx,bottomCy,bottomYaw,bottomPitch),dx=p1[0]-p0[0],dy=p1[1]-p0[1],len=Math.hypot(dx,dy)||1;
-    const mid=[(p0[0]+p1[0])/2,(p0[1]+p1[1])/2],away=[mid[0]-centerPoint[0],mid[1]-centerPoint[1]];
-    let nx=-dy/len,ny=dx/len;if(nx*away[0]+ny*away[1]<0){nx=-nx;ny=-ny;}
-    const strip=7,p2=[p1[0]+nx*strip,p1[1]+ny*strip],p3=[p0[0]+nx*strip,p0[1]+ny*strip];
-    c.beginPath();c.moveTo(...p0);c.lineTo(...p1);c.lineTo(...p2);c.lineTo(...p3);c.closePath();
-    c.fillStyle='#d9d4c7';c.fill();c.strokeStyle='rgba(39,37,32,.45)';c.lineWidth=.65;c.stroke();
-  }
+  // 底面の奥側輪郭に沿う細い生地縁を添え、底面柄にかぶせず立体感を示す。
+  const projectedBottom=bottomOutline.map(bottomPoint),bottomLeft=Math.min(...projectedBottom.map(q=>q[0])),bottomRight=Math.max(...projectedBottom.map(q=>q[0])),bottomTop=Math.min(...projectedBottom.map(q=>q[1]));
+  const lipLeft=bottomLeft+12,lipRight=bottomRight-12,lipY=bottomTop+2,lipHeight=6;
+  c.beginPath();c.moveTo(lipLeft,lipY);c.lineTo(lipRight,lipY);c.lineTo(lipRight-2,lipY-lipHeight);c.lineTo(lipLeft+2,lipY-lipHeight);c.closePath();
+  c.fillStyle='#d9d4c7';c.fill();c.strokeStyle='rgba(39,37,32,.42)';c.lineWidth=.65;c.stroke();
   c.beginPath();bottomOutline.forEach((q,i)=>{const v=bottomPoint(q);if(!i)c.moveTo(...v);else c.lineTo(...v);});c.closePath();c.strokeStyle='rgba(39,37,32,.72)';c.lineWidth=1.2;c.stroke();
 
   cardCaption(bottomCx,'底面側から');
