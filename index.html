@@ -2114,8 +2114,8 @@ function renderStackSackPreview() {
   const centerPoint=bottomPoint(bottomCenter),sourceCenter=[bottomCv.width/2,bottomCv.height/2];
   // 底面側から斜めに見たとき、手前側の側面が立ち上がって見えるようにする。
   // 底面からの斜視では奥側の側面だけを控えめに見せ、底面を主面として見せる。
-  const bottomFaceLengths=faces.map(f=>Math.hypot(f.d[0]-f.a[0],f.d[1]-f.a[1])),longestBottomEdge=Math.max(...bottomFaceLengths);
-  const bottomFaces=faces.filter((f,i)=>bottomFaceLengths[i]>=longestBottomEdge-.5);
+  const bottomFaceDepths=faces.map(f=>(f.a[1]+f.d[1])/2),backBottomDepth=Math.max(...bottomFaceDepths);
+  const bottomFaces=faces.filter((f,i)=>bottomFaceDepths[i]>=backBottomDepth-18);
   for(let i=0;i<bottomOutline.length;i++){
     const a=bottomOutline[i],d=bottomOutline[(i+1)%bottomOutline.length];
     tri(bottomCv,sourceCenter,[a[0]*2,a[1]*2],[d[0]*2,d[1]*2],centerPoint,bottomPoint(a),bottomPoint(d));
