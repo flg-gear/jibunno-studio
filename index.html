@@ -2114,15 +2114,15 @@ function renderStackSackPreview() {
   const centerPoint=bottomPoint(bottomCenter),sourceCenter=[bottomCv.width/2,bottomCv.height/2];
   // 底面側から斜めに見たとき、手前側の側面が立ち上がって見えるようにする。
   const bottomFaceCandidates=faces.map(f=>{const edge=miniProject((f.a[0]+f.d[0])/2,bottomY,(f.a[1]+f.d[1])/2,bottomCx,bottomCy,bottomYaw,bottomPitch);return{f,edgeY:edge[1]};});const nearEdgeY=Math.max(...bottomFaceCandidates.map(x=>x.edgeY));const bottomFaces=bottomFaceCandidates.filter(x=>x.edgeY>=nearEdgeY-8).map(x=>x.f);
+  for(let i=0;i<bottomOutline.length;i++){
+    const a=bottomOutline[i],d=bottomOutline[(i+1)%bottomOutline.length];
+    tri(bottomCv,sourceCenter,[a[0]*2,a[1]*2],[d[0]*2,d[1]*2],centerPoint,bottomPoint(a),bottomPoint(d));
+  }
   for(const f of bottomFaces){
     const band=Math.min(Hcut*.45,95),y1=bottomY+band;
     const p0=miniProject(f.a[0],y1,f.a[1],bottomCx,bottomCy,bottomYaw,bottomPitch),p1=miniProject(f.d[0],y1,f.d[1],bottomCx,bottomCy,bottomYaw,bottomPitch),p2=miniProject(f.d[0],bottomY,f.d[1],bottomCx,bottomCy,bottomYaw,bottomPitch),p3=miniProject(f.a[0],bottomY,f.a[1],bottomCx,bottomCy,bottomYaw,bottomPitch);
     const y0=Math.max(0,sideCv.height-band*2),yB=sideCv.height,s0=[f.u0*sideCv.width,y0],s1=[f.u1*sideCv.width,y0],s2=[f.u1*sideCv.width,yB],s3=[f.u0*sideCv.width,yB];
     tri(sideCv,s0,s1,s2,p0,p1,p2);tri(sideCv,s0,s2,s3,p0,p2,p3);
-  }
-  for(let i=0;i<bottomOutline.length;i++){
-    const a=bottomOutline[i],d=bottomOutline[(i+1)%bottomOutline.length];
-    tri(bottomCv,sourceCenter,[a[0]*2,a[1]*2],[d[0]*2,d[1]*2],centerPoint,bottomPoint(a),bottomPoint(d));
   }
   c.beginPath();bottomOutline.forEach((q,i)=>{const v=bottomPoint(q);if(!i)c.moveTo(...v);else c.lineTo(...v);});c.closePath();c.strokeStyle='rgba(39,37,32,.65)';c.lineWidth=.8;c.stroke();
 
