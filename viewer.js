@@ -34,7 +34,9 @@
     const pb = document.querySelector('[data-view="photo"]'); if (pb) pb.classList.toggle('hidden', !hasPhoto);
     if (!hasPhoto && mode === 'photo') setMode('illust');
     const threeBtn = document.querySelector('[data-view="3d"]');
-    if (threeBtn) threeBtn.classList.remove('hidden');
+    const has3D = true;
+    if (threeBtn) threeBtn.classList.toggle('hidden', !has3D);
+    if (!has3D && mode === '3d') setMode('illust');
     const isBox = state.product.shape === 'box';
     document.querySelectorAll('[data-photo-side]').forEach((x) => { x.textContent = isBox ? ['側面A側', '側面B側'][+x.dataset.photoSide] : ['表面', '裏面'][+x.dataset.photoSide]; });
     assetsPromise = null; photoSide = 0;
@@ -288,18 +290,138 @@
     const traySize = Math.max(state.product.sides[0].w, state.product.sides[0].h);
     const canSize = three.shape === 'can' ? Math.max(state.product.sides[1].w, state.product.sides[0].h) : 0;
     const sackH = state.stackHeight || 190;
-    three.home = three.shape === 'stackSack' ? { yaw: -0.48, pitch: 0.18, dist: Math.max(500, sackH * 3) }
+    three.home = three.shape === 'drawstring' ? { yaw: -0.58, pitch: 0.2, dist: 410 }
+      : three.shape === 'stackSack' ? { yaw: -0.48, pitch: 0.18, dist: Math.max(500, sackH * 3) }
       : three.shape === 'can' ? { yaw: 0.35, pitch: 0.42, dist: canSize * 3.1 }
       : three.shape === 'box' ? { yaw: -0.6, pitch: 0.32, dist: 300 }
       : three.shape === 'tray' ? { yaw: -0.35, pitch: 0.62, dist: traySize * 1.36 } : { yaw: -0.5, pitch: 0.18, dist: 420 };
     Object.assign(three, three.home);
     three.boxMats = null; three.trayMat = null; three.canMats = null;
-    three.stackMats = null;
+    three.stackMats = null; three.drawstringMats = null;
     if (three.shape === 'stackSack') buildStackSack(pouch, fabric);
     else if (three.shape === 'can') buildCan(pouch, fabric);
     else if (three.shape === 'box') buildBox(pouch, fabric);
     else if (three.shape === 'tray') buildTray(pouch, fabric);
+    else if (three.shape === 'drawstring') buildDrawstring(pouch, fabric);
     else buildFlat(pouch, fabric);
+  }
+
+  /* A4巾着：長方形の筒。279mm辺の片端を折り、反対端を縫い合わせる。 */
+  function drawstringPanelCanvas(key, half, px = 5) {
+    const s = state.product.sides[0], src = document.createElement('canvas');
+    src.width = Math.round(s.w * px); src.height = Math.round(s.h * px);
+    const sc = src.getContext('2d'); sc.fillStyle = '#f3eee2'; sc.fillRect(0, 0, src.width, src.height); sc.setTransform(px, 0, 0, px, 0, 0); drawSide(sc, key);
+    const out = document.createElement('canvas'); out.width = Math.round(139.5 * px); out.height = Math.round(216 * px);
+    const c = out.getContext('2d'); c.translate(out.width, 0); c.rotate(Math.PI / 2);
+    c.drawImage(src, 0, half * 139.5 * px, src.width, 139.5 * px, 0, 0, src.width, 139.5 * px);
+    // 2枚目は中央で折り返した裏面。上下を保ったまま左右だけ返し、折り目で柄を続ける。
+    if (half) {
+      const folded = document.createElement('canvas'); folded.width = out.width; folded.height = out.height;
+      const fc = folded.getContext('2d'); fc.translate(folded.width, 0); fc.scale(-1, 1); fc.drawImage(out, 0, 0);
+      return folded;
+    }
+    return out;
+  }
+  function drawstringCuffCanvas(key, half, px = 5) {
+    const panel = drawstringPanelCanvas(key, half, px), cuff = document.createElement('canvas');
+    cuff.width = panel.width; cuff.height = Math.round(15 * px);
+    cuff.getContext('2d').drawImage(panel, 0, 0, panel.width, cuff.height, 0, 0, cuff.width, cuff.height);
+    return cuff;
+  }
+  function buildDrawstring(pouch, fabric) {
+    // 添付の実物サンプルに合わせ、3Dでも袋の奥行きを作らず完全な平面にする。
+    const W = 132, H = 196, D = 0;
+    three.ground.position.y = -H / 2 - 1;
+    // 生地本体は前後の印刷面を同一平面上に置き、立体的な胴・マチを作らない。
+    const front = fabric(), back = fabric(); front.side = back.side = T.DoubleSide;
+    front.map.image = drawstringPanelCanvas(state.product.sides[0].key, 0); front.map.needsUpdate = true;
+    back.map.image = drawstringPanelCanvas(state.product.sides[0].key, 1); back.map.needsUpdate = true;
+    const panelGeo = (zSign) => {
+      const pos = [], uv = [], idx = [], nx = 28, ny = 36;
+      for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+        const u = i / nx, v = j / ny, x = (u - .5) * W, y = (v - .5) * H;
+        pos.push(x, y, zSign * .02); uv.push(u, v);
+      }
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+        const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1;
+        if (zSign > 0) idx.push(a, b, c, b, d, c); else idx.push(a, c, b, b, c, d);
+      }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+    };
+    const frontMesh = new T.Mesh(panelGeo(1), front), backMesh = new T.Mesh(panelGeo(-1), back);
+    frontMesh.castShadow = backMesh.castShadow = true; frontMesh.receiveShadow = backMesh.receiveShadow = true;
+    pouch.add(frontMesh, backMesh);
+
+    const threadMat = new T.LineDashedMaterial({ color: partColor('thread'), dashSize: 1.15, gapSize: .8 });
+    // 279mm辺の縁同士を閉じる縦方向の縫い目。前後の面から見える側面の角に沿わせる。
+    [1, -1].forEach((side) => {
+      const sideSeam = new T.Line(new T.BufferGeometry().setFromPoints([
+        new T.Vector3(-W / 2, -H / 2 + 2, side * .09), new T.Vector3(-W / 2, H / 2 - 17, side * .09),
+      ]), threadMat);
+      sideSeam.computeLineDistances(); pouch.add(sideSeam);
+    });
+    // 反対側の長辺端は折り返し。縫い目と区別できる控えめな折り線を表示する。
+    const foldMat = new T.LineBasicMaterial({ color: 0x81796d, transparent: true, opacity: .62 });
+    [1, -1].forEach((side) => pouch.add(new T.Line(new T.BufferGeometry().setFromPoints([
+      new T.Vector3(W / 2, -H / 2 + 2, side * .09), new T.Vector3(W / 2, H / 2 - 17, side * .09),
+    ]), foldMat)));
+    const stitchLine = (y, z, width = W - 10) => {
+      const pts = [new T.Vector3(-width / 2, y, z), new T.Vector3(width / 2, y, z)];
+      const geo = new T.BufferGeometry().setFromPoints(pts);
+      const line = new T.Line(geo, threadMat); line.computeLineDistances(); pouch.add(line); return line;
+    };
+    const cuffFront = fabric(), cuffBack = fabric(); cuffFront.side = cuffBack.side = T.DoubleSide;
+    cuffFront.map.image = drawstringCuffCanvas(state.product.sides[0].key, 0); cuffFront.map.needsUpdate = true;
+    cuffBack.map.image = drawstringCuffCanvas(state.product.sides[0].key, 1); cuffBack.map.needsUpdate = true;
+    // 15mmの折返しを前後面に平面表示し、ポーチ本体に厚みを加えない。
+    const cuffY = H / 2 - 7.5;
+    const frontCuff = new T.Mesh(new T.PlaneGeometry(W - 2, 15), cuffFront);
+    const backCuff = new T.Mesh(new T.PlaneGeometry(W - 2, 15), cuffBack);
+    frontCuff.position.set(0, cuffY, .05); backCuff.position.set(0, cuffY, -.05);
+    pouch.add(frontCuff, backCuff);
+    stitchLine(H / 2 - 10, .07); stitchLine(H / 2 - 10, -.07);
+    const cordMat = new T.MeshStandardMaterial({ color: partColor('cord'), roughness: .7 });
+    const tpuMat = new T.MeshStandardMaterial({ color: partColor('tpu'), roughness: .48 });
+    // 細長い平板のTPUタブ。2本のコードが結び目でまとまり、その先に共通タブが付く。
+    const makeTpuTab = () => {
+      const shape = new T.Shape(), w = 2.5, h = 7, r = 1.6;
+      shape.moveTo(-w + r, -h); shape.lineTo(w - r, -h); shape.quadraticCurveTo(w, -h, w, -h + r);
+      shape.lineTo(w, h - r); shape.quadraticCurveTo(w, h, w - r, h); shape.lineTo(-w + r, h);
+      shape.quadraticCurveTo(-w, h, -w, h - r); shape.lineTo(-w, -h + r); shape.quadraticCurveTo(-w, -h, -w + r, -h);
+      const hole = new T.Path(); hole.absellipse(0, h - 2.3, 1.05, 1.2, 0, Math.PI * 2, true); shape.holes.push(hole);
+      const geo = new T.ExtrudeGeometry(shape, { depth: 1.1, bevelEnabled: true, bevelSegments: 2, steps: 1, bevelSize: .22, bevelThickness: .22 });
+      return new T.Mesh(geo, tpuMat);
+    };
+    const lockMat = new T.MeshStandardMaterial({ color: 0x171717, roughness: .42 });
+    const exitX = -W / 2 + 2, frontZ = D / 2 + 2;
+    const loopPath = new T.CatmullRomCurve3([
+      new T.Vector3(exitX, H / 2 - 10, frontZ), new T.Vector3(-W / 2 - 5, H / 2 - 8, frontZ + 2),
+      new T.Vector3(-W / 2 - 12, H / 2 - 12, frontZ + 3), new T.Vector3(-W / 2 - 8, H / 2 - 17, frontZ + 3),
+      new T.Vector3(-W / 2 - 3, H / 2 - 12, frontZ + 2),
+    ]);
+    pouch.add(new T.Mesh(new T.TubeGeometry(loopPath, 32, 1.05, 8, false), cordMat));
+    const lock = new T.Mesh(new T.CapsuleGeometry(4.4, 7, 6, 14), lockMat);
+    lock.scale.set(.9, 1, .75); lock.position.set(-W / 2 - 10, H / 2 - 14, frontZ + 3.5); lock.rotation.z = -.48; lock.castShadow = true; pouch.add(lock);
+    const joinedX = -W / 2 - 9;
+    [-1, 1].forEach((d) => {
+      const x = -W / 2 - 9 + d * 2, z = frontZ + 3.5;
+      const tailPath = new T.CatmullRomCurve3([
+        new T.Vector3(x, H / 2 - 16, z), new T.Vector3(x + d, H / 2 - 21, z + 1),
+        new T.Vector3(joinedX + d * .65, H / 2 - 26, z + .5),
+      ]);
+      pouch.add(new T.Mesh(new T.TubeGeometry(tailPath, 20, .95, 8, false), cordMat));
+    });
+    const knot = new T.Mesh(new T.IcosahedronGeometry(1.45, 1), cordMat);
+    knot.position.set(joinedX, H / 2 - 46, frontZ + 1.8); knot.scale.set(1.05, .9, .8); knot.castShadow = true; pouch.add(knot);
+    const joinedTail = new T.CatmullRomCurve3([
+      new T.Vector3(joinedX, H / 2 - 38.3, frontZ + 2.2), new T.Vector3(joinedX, H / 2 - 42, frontZ + 2),
+      new T.Vector3(joinedX, H / 2 - 44.6, frontZ + 1.8),
+    ]);
+    pouch.add(new T.Mesh(new T.TubeGeometry(joinedTail, 8, .95, 8, false), cordMat));
+    const tip = makeTpuTab();
+    tip.position.set(joinedX, H / 2 - 31.3, frontZ + .25); tip.rotation.z = -.08; tip.castShadow = true; pouch.add(tip);
+    Object.assign(three, { drawstringMats: { front, back, cuffFront, cuffBack, cordMat, tpuMat, threadMat }, front: null, back: null });
   }
 
   /* STACK35：添付底面輪郭をフットプリントにした自立スタッフサック */
@@ -655,6 +777,13 @@
       three.stackMats.tip.color.set(partColor('tpu'));
       three.stackMats.seam.color.set(partColor('thread'));
       three.stackMats.channel.color.set(partColor('thread'));
+      return;
+    }
+    if (three.drawstringMats) {
+      const m = three.drawstringMats, key = state.product.sides[0].key;
+      [m.front, m.back].forEach((mat, i) => { const old = mat.map; mat.map = new T.CanvasTexture(drawstringPanelCanvas(key, i)); mat.map.colorSpace = T.SRGBColorSpace; mat.map.anisotropy = 8; mat.needsUpdate = true; if (old) old.dispose(); });
+      [m.cuffFront, m.cuffBack].forEach((mat, i) => { const old = mat.map; mat.map = new T.CanvasTexture(drawstringCuffCanvas(key, i)); mat.map.colorSpace = T.SRGBColorSpace; mat.map.anisotropy = 8; mat.needsUpdate = true; if (old) old.dispose(); });
+      m.cordMat.color.set(partColor('cord')); m.tpuMat.color.set(partColor('tpu')); m.threadMat.color.set(partColor('thread'));
       return;
     }
     if (three.canMats) {

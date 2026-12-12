@@ -319,7 +319,7 @@
     <section class="card">
       <h2><span class="num">4</span>入稿する</h2>
       <label class="small">ご要望（任意）</label>
-      <textarea id="memo" rows="2" placeholder="印刷の向きや配置についてご希望があればご記入ください"></textarea>
+      <textarea id="memo" rows="2" placeholder="制作に関する補足事項があればご記入ください。記載内容は制作可能な範囲で反映します。確認が必要な場合も個別のご連絡は行わず、対応可能な内容で制作・発送いたします。"></textarea>
       <label class="small" style="display:block; margin-top:10px;">受付番号をメールでも受け取る（任意）</label>
       <input type="text" id="email" inputmode="email" autocomplete="email" placeholder="example@mail.com">
       <p class="small" style="margin:4px 0 0;">入力すると、受付番号と仕上がりイメージをお送りします。BASEのご注文時と同じアドレスをおすすめします。</p>
@@ -420,6 +420,23 @@ const PRODUCTS = [
     /* 縫い目（面の座標mm）：ファスナーを縫い付けた線。生地の端から7mm（2026-12-10 ユーザー確認） */
     stitches: [ [[7, 7], [209, 7]] ],
     parts: [...STD_PARTS, THREAD],
+  },
+  {
+    id: 'A4DRAWSTRING',
+    name: 'A4-FRAME 巾着',
+    price: 4900,
+    priceLabel: 'DCF 1.0oz・1.43oz ¥4,900',
+    noHybrid: true,
+    url: 'https://shop.flg-gear.jp/items/168980004',
+    shape: 'drawstring',
+    note: '仕上がり目安 約 縦19cm × 横13cm／チャンファーのない長方形です。生地は216×279mm。上部を折り返してパラコードを通し、側面を縫い合わせます。',
+    sides: [{ key: 'sheet', label: '全面', w: 216, h: 279 }],
+    finish: { x: 15, y: 7, w: 194, h: 265, r: 0 },
+    safe: 3,
+    sheet: { w: 216, h: 279, label: '全面シート', cut:{poly:[[0,0],[216,0],[216,279],[0,279]]}, place:[{key:'sheet',x:0,y:0,rot:0}], marks:{ys:[139.5],len:6,inset:0} },
+    folds: { h: [139.5], v: [] },
+    stitches: [ [[25, 7], [25, 272]] ],
+    parts: [STD_PARTS[2], THREAD, {key:'tpu',label:'TPUつまみ',colors:[]}],
   },
   {
     id: '168876366',
@@ -724,7 +741,7 @@ const $ = (id) => document.getElementById(id);
 const editor = $('editor'), ectx = editor.getContext('2d');
 const preview = $('preview'), pctx = preview.getContext('2d');
 const EDIT_PX_PER_MM = 4;   // 編集キャンバスの解像度
-const state = { product: null, side: 0, layers: {}, texts: {}, sel: null, colors: {}, gusset: null, stackHeight: null, bottomMaterial: 'dcf', draftId: null, receipt: null };
+const state = { product: null, side: 0, layers: {}, texts: {}, sel: null, colors: {}, gusset: null, stackHeight: null, bottomMaterial: 'dcf', draftId: null, receipt: null, tpuStockVerified: false };
 
 function layerFor(key) {
   if (!state.layers[key]) state.layers[key] = { img: null, name: '', scale: 1, cx: 0, cy: 0, rot: 0 };
@@ -813,6 +830,7 @@ function selectProduct(i) {
   state.stackHeight = state.product.staffSack ? state.product.staffSack.def : null;
   state.bottomMaterial = 'dcf';
   state.product.parts.forEach((pt) => { state.colors[pt.key] = 0; });
+  state.tpuStockVerified = !state.product.parts.some((pt) => pt.key === 'tpu');
   $('product').value = i;
   $('gussetBox').classList.toggle('hidden', !state.product.gusset);
   if (state.product.gusset) { const g = state.product.gusset; $('gusset').min = g.min; $('gusset').max = g.max; applyGusset(g.def); } else state.gusset = null;
@@ -828,6 +846,8 @@ function selectProduct(i) {
   $('materialInfo').innerHTML = materialHtml(state.product);
   $('placeHint').textContent = state.product.shape === 'stackSack'
     ? '側面と底面を別々に編集します。底面タブには添付形状のカットラインが表示されます。'
+    : state.product.shape === 'drawstring'
+    ? '216×279mmの全面シートにデザインします。中央の折り目と、上端から15mm折り返して10mm下を縫うパラコード通しを表示します。'
     : state.product.shape === 'can'
     ? '側面は横に長い1枚の生地を筒にします。左右の端はつながり、真ん中あたりが正面に来ます。底面は入れなくても注文できます（生地の色のままになります）。'
     : '表面・裏面とも、ファスナー側を上にして配置してください（制作用データでは裏面を自動で上下反転します）。';
@@ -854,7 +874,7 @@ function selectProduct(i) {
     box.appendChild(wrapEl);
   });
   renderAll();
-  if (state.product.staffSack) loadTpuColors(state.product);
+  if (state.product.parts.some((pt) => pt.key === 'tpu')) loadTpuColors(state.product);
   if (window.onProductChange) window.onProductChange();
 }
 
@@ -871,7 +891,9 @@ function loadTpuColors(product, attempt = 0) {
   const pt = product.parts.find((x) => x.key === 'tpu');
   const status = document.querySelector('[data-part-status="tpu"]');
   if (!pt || !status) return;
-  pt.colors = [];
+  // Keep the selector visible while inventory is loading. Submission remains
+  // blocked until the live stock response has been verified.
+  if (!state.tpuStockVerified) pt.colors = TPU_CATALOG.slice();
   status.textContent = attempt ? `BASE在庫を再確認しています…（${attempt + 1}/3）` : 'BASE在庫を確認しています…';
   syncPartSwatches();
   const retryOrFail = () => {
@@ -882,6 +904,14 @@ function loadTpuColors(product, attempt = 0) {
       setTimeout(() => {
         if (token === tpuLoadToken && state.product.id === product.id) loadTpuColors(product, attempt + 1);
       }, 900);
+      return;
+    }
+    if (location.protocol === 'file:') {
+      pt.colors = TPU_CATALOG.slice();
+      state.tpuStockVerified = false;
+      status.textContent = 'ローカルファイルでは在庫を確認できないため、確認用に全色を表示しています（入稿する場合はスタジオ公開ページを開いてください）。';
+      rebuildPartSwatches(pt);
+      renderAll();
       return;
     }
     status.replaceChildren(document.createTextNode('在庫情報を取得できません。通信状況を確認して再試行してください。 '));
@@ -901,6 +931,7 @@ function loadTpuColors(product, attempt = 0) {
     if (!Array.isArray(names)) { retryOrFail(); return; }
     const oldName = pt.colors[state.colors.tpu]?.name;
     pt.colors = TPU_CATALOG.filter((c) => names.includes(c.name));
+    state.tpuStockVerified = true;
     state.colors.tpu = Math.max(0, pt.colors.findIndex((c) => c.name === oldName));
     status.textContent = pt.colors.length ? '' : '現在選べるカラーはありません。';
     rebuildPartSwatches(pt);
@@ -1230,6 +1261,7 @@ function renderEditor() {
   drawSide(c, s.key);
   if (p.shape === 'can') drawCanGuides(c, s, p);
   else if (p.shape === 'stackSack') drawStackSackGuides(c,s,p);
+  else if (p.shape === 'drawstring') drawDrawstringGuides(c,s,p);
   else {
   // 仕上がり外を薄く
   const f = p.finish;
@@ -1277,6 +1309,20 @@ function drawStackSackGuides(c,s,p) {
     c.lineWidth=.6; c.setLineDash([2.4,1.6]); c.strokeStyle='#e0245e'; c.strokeRect(f.x,f.y,f.w,f.h);
     c.strokeStyle='#1e88e5'; c.strokeRect(f.x+p.safe,f.y+p.safe,f.w-2*p.safe,f.h-2*p.safe); c.setLineDash([]);
   }
+  c.restore();
+}
+function drawDrawstringGuides(c,s,p) {
+  const f=p.finish;
+  c.save();
+  c.fillStyle='rgba(255,255,255,.55)';c.fillRect(0,0,s.w,f.y);c.fillRect(0,f.y+f.h,s.w,s.h-f.y-f.h);c.fillRect(0,f.y,f.x,f.h);c.fillRect(f.x+f.w,f.y,s.w-f.x-f.w,f.h);
+  c.lineWidth=.6;c.setLineDash([2.4,1.6]);c.strokeStyle='#e0245e';c.strokeRect(f.x,f.y,f.w,f.h);c.strokeStyle='#1e88e5';c.strokeRect(f.x+p.safe,f.y+p.safe,f.w-2*p.safe,f.h-2*p.safe);
+  c.lineWidth=.4; c.setLineDash([1.6,1.2]); c.strokeStyle='rgba(20,90,70,.85)';
+  c.beginPath(); c.moveTo(f.x,f.y); c.lineTo(f.x,s.h-f.y); c.stroke();
+  c.beginPath(); c.moveTo(0,s.h/2); c.lineTo(s.w,s.h/2); c.stroke(); c.setLineDash([]);
+  c.strokeStyle='rgba(0,0,0,.62)'; c.lineWidth=.35; c.beginPath(); c.moveTo(CAN.fold+CAN.channel,7); c.lineTo(CAN.fold+CAN.channel,s.h-7); c.stroke();
+  c.fillStyle='rgba(255,255,255,.88)'; c.fillRect(s.w/2-31,s.h/2-2.5,62,5);
+  c.fillStyle='rgba(20,70,60,.95)'; c.font='600 3.2px sans-serif'; c.textAlign='center'; c.fillText('中央の折り目',s.w/2,s.h/2+.7); c.textAlign='start';
+  [['#fff',.7],['#111',.3]].forEach(([col,lw])=>{c.strokeStyle=col;c.lineWidth=lw;p.sheet.marks.ys.forEach(y=>{c.beginPath();c.moveTo(0,y);c.lineTo(p.sheet.marks.len,y);c.moveTo(s.w-p.sheet.marks.len,y);c.lineTo(s.w,y);c.stroke();});});
   c.restore();
 }
 /* 缶ケース：裁断線の外は白く、縫い代・折り返し（表に出ない所）は薄く。赤＝仕上がりで見える範囲、青＝文字を入れる目安 */
@@ -1557,6 +1603,7 @@ function syncPartSwatches() {
 }
 function renderPreview() {
   if (state.product.shape === 'stackSack') { renderStackSackPreview(); syncPartSwatches(); return; }
+  if (state.product.shape === 'drawstring') { renderDrawstringPreview(); syncPartSwatches(); return; }
   if (state.product.shape === 'box') { renderBoxPreview(); syncPartSwatches(); return; }
   if (state.product.shape === 'tray') { renderTrayPreview(); syncPartSwatches(); return; }
   if (state.product.shape === 'can') { renderCanPreview(); syncPartSwatches(); return; }
@@ -1652,6 +1699,39 @@ function renderPreview() {
     c.fillText(s.label, ox + f.w / 2, oy + f.h + 7);
   });
   syncPartSwatches();
+}
+function renderDrawstringPreview() {
+  const K=3,p=state.product,s=p.sides[0],pad=30,w=132,h=196,depth=7,top=15;
+  preview.width=(w+depth+pad*2)*K; preview.height=(h+pad*2+18)*K;
+  const c=pctx; c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,preview.width,preview.height); c.setTransform(K,0,0,K,0,0);
+  const x=pad,y=pad,cord=p.parts.find(q=>q.key==='cord').colors[state.colors.cord].hex,tpu=p.parts.find(q=>q.key==='tpu').colors[state.colors.tpu]?.hex||'#888',thread=p.parts.find(q=>q.key==='thread').colors[state.colors.thread].hex;
+  const px=2,full=mkCanvas(s.w*px,s.h*px),fc=full.getContext('2d');fc.fillStyle='#e9e6dc';fc.fillRect(0,0,full.width,full.height);fc.setTransform(px,0,0,px,0,0);drawSide(fc,s.key);
+  const panel=mkCanvas(139.5*px,216*px),pc=panel.getContext('2d');pc.translate(panel.width,0);pc.rotate(Math.PI/2);pc.drawImage(full,0,0,full.width,Math.round(139.5*px),0,0,full.width,Math.round(139.5*px));
+  const rx=x+w-2,by=y+h;
+  c.save();c.shadowColor='rgba(0,0,0,.2)';c.shadowBlur=8;c.shadowOffsetY=4;c.fillStyle='rgba(0,0,0,.1)';c.beginPath();c.ellipse(x+w/2+3,by,w*.51,4,0,0,Math.PI*2);c.fill();c.restore();
+  // 動画の実物に合わせ、胴は平らな長方形。底角だけごく小さく丸め、面取りはしない。
+  const body=()=>{c.beginPath();c.moveTo(x+2,y+12);c.lineTo(rx,y+12);c.lineTo(rx,by-5);c.quadraticCurveTo(rx,by,x+w-7,by);c.lineTo(x+7,by);c.quadraticCurveTo(x+2,by,x+2,by-5);c.closePath();};
+  c.save();c.shadowColor='rgba(0,0,0,.18)';c.shadowBlur=5;c.shadowOffsetY=3;c.fillStyle='#eeeae0';body();c.fill();c.restore();
+  c.save();body();c.clip();c.drawImage(panel,x+2,y+12,w-4,h-12);
+  const shade=c.createLinearGradient(x,y,x+w,y);shade.addColorStop(0,'rgba(35,30,24,.11)');shade.addColorStop(.12,'rgba(255,255,255,.04)');shade.addColorStop(.88,'rgba(255,255,255,.02)');shade.addColorStop(1,'rgba(35,30,24,.13)');c.fillStyle=shade;c.fillRect(x,y,w,h);
+  c.restore();
+  // 上端を15mm折り返したまっすぐな口布と、横方向の縫い目。
+  c.drawImage(panel,0,0,panel.width,30,x+2,y+12,w-4,top);
+  c.strokeStyle='rgba(255,255,255,.65)';c.lineWidth=.8;c.beginPath();c.moveTo(x+2,y+13);c.lineTo(x+w-2,y+13);c.stroke();
+  c.setLineDash([1.2,1.1]);c.strokeStyle=thread;c.lineWidth=.7;c.beginPath();c.moveTo(x+2,y+top+8);c.lineTo(x+w-2,y+top+8);c.stroke();c.setLineDash([]);
+  // 2本のコードはロックの下でTPUつまみに通して束ね、その先で1つに結ぶ。
+  const ex=x+4,ey=y+top+5;c.strokeStyle=cord;c.lineWidth=1.8;c.lineCap='round';
+  c.beginPath();c.moveTo(ex,ey-4);c.bezierCurveTo(x-8,ey-7,x-13,ey+1,x-8,ey+6);c.lineTo(x-4,ey+9);c.stroke();
+  c.fillStyle='#202020';c.beginPath();c.roundRect(x-9,ey+3,7,11,3);c.fill();
+  const ty=ey+14,cx=x-7;
+  [-1,1].forEach(d=>{const tx=x-6+d*2;c.strokeStyle=cord;c.lineWidth=1.5;c.beginPath();c.moveTo(tx,ty);c.quadraticCurveTo(tx+d,ty+4,cx+d*.45,ty+8);c.stroke();});
+  c.fillStyle=tpu;c.beginPath();c.roundRect(cx-2.3,ty+5,4.6,10,2);c.fill();
+  c.fillStyle='rgba(238,234,224,.95)';c.beginPath();c.ellipse(cx,ty+8,1.55,1.2,0,0,Math.PI*2);c.fill();
+  c.strokeStyle=cord;c.lineWidth=1.35;c.beginPath();c.moveTo(cx-.7,ty+7);c.lineTo(cx-.5,ty+9);c.moveTo(cx+.7,ty+7);c.lineTo(cx+.5,ty+9);c.stroke();
+  c.strokeStyle=cord;c.lineWidth=1.5;c.beginPath();c.moveTo(cx,ty+15);c.bezierCurveTo(cx+1,ty+18,cx-1,ty+19,cx,ty+21);c.stroke();
+  c.fillStyle=cord;c.beginPath();c.arc(cx,ty+22,2.1,0,Math.PI*2);c.fill();c.beginPath();c.moveTo(cx-2,ty+22);c.lineTo(cx+2,ty+22);c.moveTo(cx,ty+20);c.lineTo(cx,ty+24);c.stroke();
+  c.strokeStyle='rgba(45,40,34,.42)';c.lineWidth=.65;body();c.stroke();
+  c.fillStyle='#555';c.font='5px sans-serif';c.textAlign='center';c.fillText('完成イメージ（A4-FRAME 巾着）',x+w/2,y+h+10);c.textAlign='start';
 }
 
 /* ---------- ボックスポーチ：シートから各面の画像を作る ---------- */
@@ -2388,7 +2468,7 @@ function download(dataUrl, name) {
 
 $('submitBtn').onclick = async () => {
   const p = state.product, btn = $('submitBtn');
-  if (p.staffSack && !p.parts.find((x) => x.key === 'tpu')?.colors.length) { $('submitStatus').textContent = 'TPUつまみのカラー在庫を取得できていません。再読み込み後にもう一度お試しください。'; return; }
+  if (p.parts.some((x) => x.key === 'tpu') && !state.tpuStockVerified) { $('submitStatus').textContent = 'TPUつまみの在庫を確認できていません。公開スタジオで在庫確認を完了してから入稿してください。'; return; }
   const email = $('email').value.trim();
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $('submitStatus').textContent = 'メールアドレスの形式を確認してください'; return; }
   btn.disabled = true; $('submitStatus').textContent = '入稿データを作成しています…';
@@ -2461,6 +2541,6 @@ $('saveReceiptImg').onclick = () => {
 window.addEventListener('resize', () => renderPreview());
 init();
 </script>
-<script src="viewer.js?v=20261212stack35_tpu_color"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=20261212a21_drawstring_fold_upright"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>
