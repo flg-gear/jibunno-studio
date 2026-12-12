@@ -2122,7 +2122,7 @@ function renderStackSackPreview() {
   }
   // 底面の奥側輪郭に沿う細い生地縁を添え、底面柄にかぶせず立体感を示す。
   const projectedBottom=bottomOutline.map(bottomPoint),bottomLeft=Math.min(...projectedBottom.map(q=>q[0])),bottomRight=Math.max(...projectedBottom.map(q=>q[0])),bottomTop=Math.min(...projectedBottom.map(q=>q[1]));
-  const lipLeft=bottomLeft+12,lipRight=bottomRight-12,lipY=bottomTop+2,lipHeight=6;
+  const lipLeft=bottomLeft+12,lipRight=bottomRight-12,lipY=bottomTop+7,lipHeight=8;
   c.beginPath();c.moveTo(lipLeft,lipY);c.lineTo(lipRight,lipY);c.lineTo(lipRight-2,lipY-lipHeight);c.lineTo(lipLeft+2,lipY-lipHeight);c.closePath();
   c.fillStyle='#d9d4c7';c.fill();c.strokeStyle='rgba(39,37,32,.42)';c.lineWidth=.65;c.stroke();
   c.beginPath();bottomOutline.forEach((q,i)=>{const v=bottomPoint(q);if(!i)c.moveTo(...v);else c.lineTo(...v);});c.closePath();c.strokeStyle='rgba(39,37,32,.72)';c.lineWidth=1.2;c.stroke();
