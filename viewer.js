@@ -313,21 +313,28 @@
     else buildFlat(pouch, fabric);
   }
 
-  /* FIELD RECORDの表示用簡易モデル。実際の加工STLは非公開元データから受付側で生成する。 */
+  /* FIELD RECORDの形状プレビュー。元STLの長い細身の本体、端部の二股、磁石穴を
+     外形プロファイルとして表現し、元STLのメッシュ自体は公開しない。 */
   function buildFieldLeg(pouch) {
     const L=state.fieldLegLength||55,color=partColor('legColor'),mat=new T.MeshStandardMaterial({color,roughness:.56,metalness:.03});
-    const addBox=(w,h,d,x,y,z,material=mat)=>{
-      const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;pouch.add(mesh);return mesh;
-    };
-    addBox(13,L-12,4.6,0,0,0);
-    addBox(13,12,6.5,0,-L/2+6,0);
-    addBox(13,12,6.5,0,L/2-6,0);
-    // 磁石穴を端部に配置し、簡易プレビューでも実物の機能を示す
-    const holeMat=new T.MeshStandardMaterial({color:0x393a39,roughness:.82,side:T.DoubleSide});
-    const hole=new T.Mesh(new T.CylinderGeometry(2.7,2.7,.18,32),holeMat);
-    hole.rotation.x=Math.PI/2;hole.position.set(0,L/2-12,3.2);pouch.add(hole);
-    const edgeMat=new T.MeshStandardMaterial({color:0x9b9a96,roughness:.4});
-    const ring=new T.Mesh(new T.TorusGeometry(2.95,.18,6,32),edgeMat);ring.position.set(0,L/2-12,3.3);pouch.add(ring);
+    const shape=new T.Shape(),half=L/2;
+    // 55mm元形状を基準に、長さ変更分は胴の直線部へ配分する。
+    // 座標は元メッシュの幅約14mmと、細長い胴・二股端部の比率に合わせた簡略輪郭。
+    const profile=[[-3.8,-half],[-1.4,-half],[-.2,-half+1.2],[2.6,-half+3.5],[2.6,half-10],
+      [5.9,half-8.8],[7,half-6.7],[7,half-4.6],[5.3,half-3.7],[5.3,half-3.2],
+      [7,half-2.4],[6.8,half-.9],[2.4,half],[-3.6,half],[-6.4,half-3.2],[-7,half-6.5],[-7,-half+3.5]];
+    profile.forEach((p,i)=>{const x=p[0],y=p[1];if(!i)shape.moveTo(x,y);else shape.lineTo(x,y);});shape.closePath();
+    // 6mm磁石用のくぼみと、反対側の小穴を形状に開ける。
+    const magnet=new T.Path();magnet.absellipse(0,half-12.1,3.05,3.05,0,0,Math.PI*2,true,0);shape.holes.push(magnet);
+    const pin=new T.Path();pin.absellipse(-1.8,-half+7.8,1.05,1.05,0,0,Math.PI*2,true,0);shape.holes.push(pin);
+    const geom=new T.ExtrudeGeometry(shape,{depth:4.8,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.55,bevelThickness:.55,curveSegments:12});
+    geom.translate(0,0,-2.4);geom.computeVertexNormals();
+    const body=new T.Mesh(geom,mat);body.castShadow=true;body.receiveShadow=true;pouch.add(body);
+    // 磁石穴の底に深さのある影を付け、貫通穴ではないことを見せる。
+    const recessMat=new T.MeshStandardMaterial({color:0x333432,roughness:.86});
+    const recess=new T.Mesh(new T.CircleGeometry(2.7,32),recessMat);recess.position.set(0,half-12.1,-1.82);pouch.add(recess);
+    const bevelMat=new T.MeshStandardMaterial({color:0xa09d96,roughness:.46});
+    const ring=new T.Mesh(new T.TorusGeometry(3.08,.12,6,32),bevelMat);ring.position.set(0,half-12.1,2.35);pouch.add(ring);
     if(state.fieldLegText){
       const cv=document.createElement('canvas');cv.width=416;cv.height=64;const c=cv.getContext('2d');
       c.clearRect(0,0,cv.width,cv.height);c.font='700 36px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';c.textAlign='center';c.textBaseline='middle';
@@ -335,11 +342,11 @@
       c.save();c.translate(cv.width/2,cv.height/2);c.scale(s,s);c.fillStyle='rgba(255,255,255,.86)';c.fillText(state.fieldLegText,0,0);c.restore();
       const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;
       const textMat=new T.MeshStandardMaterial({map:tex,transparent:true,color:0xffffff,roughness:.36,depthWrite:false});
-      const label=new T.Mesh(new T.PlaneGeometry(Math.min(26,L-29),4),textMat);label.rotation.z=-Math.PI/2;label.position.set(0,0,2.37);pouch.add(label);
+      const label=new T.Mesh(new T.PlaneGeometry(Math.min(26,L-29),3.3),textMat);label.rotation.z=-Math.PI/2;label.position.set(-1.8,0,3.05);pouch.add(label);
     }
-    three.ground.position.y=-5.2;
+    three.ground.position.y=-half-2;
     three.fieldLegMat=mat;
-    three.fieldLegHome={...three.home,dist:Math.max(85,L*1.9)};
+    three.fieldLegHome={...three.home,dist:Math.max(105,L*2.5)};
     Object.assign(three,three.fieldLegHome);
   }
 
