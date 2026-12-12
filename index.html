@@ -2091,30 +2091,33 @@ function renderStackSackPreview() {
   const tpuColor=p.parts.find(z=>z.key==='tpu').colors[state.colors.tpu]?.hex||'#34312d';
   c.save();c.translate(hardware[0]+13,hardware[1]-7);c.fillStyle=tpuColor;c.strokeStyle='#292724';c.lineWidth=.8;c.beginPath();c.roundRect(-2,-3,5,7,2.4);c.fill();c.stroke();c.restore();
   c.fillStyle='#282723';c.font='12px sans-serif';c.textAlign='center';c.fillText(`完成イメージ（高さ${state.stackHeight}mm）`,cx,pad+Hc+12);
-  const miniY=pad+Hc+42,miniW=164,miniH=142,miniScale=.43;
-  const card=(mx,label)=>{c.save();c.fillStyle='rgba(255,255,255,.58)';c.beginPath();c.roundRect(mx-miniW/2,miniY,miniW,miniH,8);c.fill();c.fillStyle='#282723';c.font='10px sans-serif';c.textAlign='center';c.fillText(label,mx,miniY+miniH-7);c.restore();};
+  const miniY=pad+Hc+42,miniW=164,miniH=142,miniScale=.34;
+  const card=(mx)=>{c.save();c.fillStyle='rgba(255,255,255,.72)';c.beginPath();c.roundRect(mx-miniW/2,miniY,miniW,miniH,8);c.fill();c.strokeStyle='rgba(40,39,35,.16)';c.lineWidth=.8;c.stroke();c.restore();};
+  const cardCaption=(mx,label)=>{c.save();c.fillStyle='rgba(255,255,255,.96)';c.fillRect(mx-miniW/2+2,miniY+miniH-24,miniW-4,21);c.fillStyle='#282723';c.font='10px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(label,mx,miniY+miniH-13);c.restore();};
   const miniProject=(x,y,z,mx,my,yawView,pitchView)=>{const yy=Math.cos(yawView),ys=Math.sin(yawView),cpv=Math.cos(pitchView),spv=Math.sin(pitchView);return[mx+miniScale*(yy*x-ys*z),my+miniScale*(spv*(ys*x+yy*z)-cpv*y)];};
   // 反対側も同じ周長テクスチャを、3Dと反対のカメラ向きから投影する。
-  const reverseCx=cx-89,reverseCy=miniY+66,reverseYaw=yaw+Math.PI;
-  card(reverseCx,'反対側から');
+  const reverseCx=cx-89,reverseCy=miniY+58,reverseYaw=yaw+Math.PI;
+  card(reverseCx);
   const reverseFaces=faces.slice().sort((a,d)=>(Math.sin(reverseYaw)*a.a[0]+Math.cos(reverseYaw)*a.a[1])-(Math.sin(reverseYaw)*d.a[0]+Math.cos(reverseYaw)*d.a[1]));
   for(const f of reverseFaces){
     const p0=miniProject(f.a[0],topY,f.a[1],reverseCx,reverseCy,reverseYaw,pitch),p1=miniProject(f.d[0],topY,f.d[1],reverseCx,reverseCy,reverseYaw,pitch),p2=miniProject(f.d[0],bottomY,f.d[1],reverseCx,reverseCy,reverseYaw,pitch),p3=miniProject(f.a[0],bottomY,f.a[1],reverseCx,reverseCy,reverseYaw,pitch);
     const s0=[f.u0*sideCv.width,0],s1=[f.u1*sideCv.width,0],s2=[f.u1*sideCv.width,sideCv.height],s3=[f.u0*sideCv.width,sideCv.height];
     tri(sideCv,s0,s1,s2,p0,p1,p2);tri(sideCv,s0,s2,s3,p0,p2,p3);
   }
+  cardCaption(reverseCx,'反対側から');
   // 底面側からの小窓は、編集された底面デザインを輪郭に沿って表示する。
-  const bottomCx=cx+89,bottomCy=miniY+67;card(bottomCx,'底面側から');
+  const bottomCx=cx+89,bottomCy=miniY+60,bottomYaw=-.6,bottomPitch=-.65;card(bottomCx);
   const bottomCv=document.createElement('canvas');bottomCv.width=Math.ceil(b.w*2);bottomCv.height=Math.ceil(b.h*2);
   const bc=bottomCv.getContext('2d');bc.fillStyle='#e9e6dc';bc.fillRect(0,0,bottomCv.width,bottomCv.height);bc.setTransform(2,0,0,2,0,0);drawSide(bc,'bottom');
   const bottomOutline=b.cut.poly, bottomCenter=[b.w/2,b.h/2];
-  const bottomPoint=q=>miniProject(q[0]-b.w/2,-H/2,q[1]-b.h/2,bottomCx,bottomCy,-.48,-1.15);
+  const bottomPoint=q=>miniProject(q[0]-b.w/2,-H/2,q[1]-b.h/2,bottomCx,bottomCy,bottomYaw,bottomPitch);
   const centerPoint=bottomPoint(bottomCenter),sourceCenter=[bottomCv.width/2,bottomCv.height/2];
   for(let i=0;i<bottomOutline.length;i++){
     const a=bottomOutline[i],d=bottomOutline[(i+1)%bottomOutline.length];
     tri(bottomCv,sourceCenter,[a[0]*2,a[1]*2],[d[0]*2,d[1]*2],centerPoint,bottomPoint(a),bottomPoint(d));
   }
   c.beginPath();bottomOutline.forEach((q,i)=>{const v=bottomPoint(q);if(!i)c.moveTo(...v);else c.lineTo(...v);});c.closePath();c.strokeStyle='rgba(39,37,32,.65)';c.lineWidth=.8;c.stroke();
+  cardCaption(bottomCx,'底面側から');
   c.textAlign='start';
 }
 function colorSummary() {
