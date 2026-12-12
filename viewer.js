@@ -319,8 +319,10 @@
     const minY=11.5,maxY=39.75,delta=L-55,warp=y=>y<=minY?y:y>=maxY?y+delta:minY+(y-minY)*(1+delta/(maxY-minY));
     const toSceneY=y=>warp(y)-L/2,shape=new T.Shape();
     // 元STLの上面外周を採寸した輪郭。長さ調整は受付側のSTL変形と同じ区間に適用する。
-    const profile=[[6,51.66],[6,53.59],[5.59,54],[-3.59,54],[-6,51.59],[-6,3.41],[-3.59,1],[-.91,1],[1.5,3.41],[1.5,46],[5.59,46],[6,46.41],[6,48.34],[4.59,49.75],[-2,49.75],[-2,50.25],[4.59,50.25],[6,51.66]];
+    const profile=[[6,51.66],[6,53.59],[5.59,54],[-3.59,54],[-6,51.59],[-6,3.41],[-2.25,0],[1.5,3.41],[1.5,46],[5.59,46],[6,46.41],[6,48.34],[4.59,49.75],[-2,49.75],[-2,50.25],[4.59,50.25],[6,51.66]];
     profile.forEach(([x,y],i)=>{const yy=toSceneY(y);if(!i)shape.moveTo(x,yy);else shape.lineTo(x,yy);});shape.closePath();
+    // 地面側の三角形状の突起に、パラコードを通す貫通穴を設ける。
+    const cordHole=new T.Path();cordHole.absellipse(-2.25,toSceneY(2.85),1.1,1.1,0,Math.PI*2,false,0);shape.holes.push(cordHole);
     const geom=new T.ExtrudeGeometry(shape,{depth:4.8,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.55,bevelThickness:.55,curveSegments:12});
     geom.translate(0,0,-2.4);geom.computeVertexNormals();
     const body=new T.Mesh(geom,mat);body.castShadow=true;body.receiveShadow=true;pouch.add(body);
@@ -330,10 +332,10 @@
       const m=c.measureText(state.fieldLegText),s=Math.min(1,400/m.width,56/(m.actualBoundingBoxAscent+m.actualBoundingBoxDescent||36));
       c.save();c.translate(cv.width/2,cv.height/2);c.scale(s,s);c.fillStyle='rgba(24,22,19,.72)';c.fillText(state.fieldLegText,0,0);c.restore();
       const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;
-      const textMat=new T.MeshStandardMaterial({map:tex,transparent:true,color:0xffffff,roughness:.36,depthWrite:false});
-      const label=new T.Mesh(new T.PlaneGeometry(Math.min(26,L-28),5.6),textMat);label.rotation.z=Math.PI/2;label.position.set(-2.25,toSceneY(25.625),2.96);pouch.add(label);
+      const textMat=new T.MeshStandardMaterial({map:tex,transparent:true,color:0xffffff,roughness:.82,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+      const label=new T.Mesh(new T.PlaneGeometry(Math.min(26,L-28),5.6),textMat);label.rotation.z=Math.PI/2;label.position.set(-2.25,toSceneY(25.625),2.405);pouch.add(label);
     }
-    three.ground.position.y=-L/2-2;
+    three.ground.position.y=-L/2-.08;
     three.fieldLegMat=mat;
     three.fieldLegHome={...three.home,dist:Math.max(135,L*2.8),pitch:.48,yaw:.48};
     Object.assign(three,three.fieldLegHome);
