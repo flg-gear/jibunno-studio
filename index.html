@@ -216,7 +216,7 @@
         <label for="fieldLegLength">テーブル天板高 <b><span id="fieldLegLengthVal">50</span>mm</b></label>
         <input type="range" id="fieldLegLength" min="50" max="145" step="1">
         <div class="small" style="display:flex;justify-content:space-between;"><span>50mm</span><span>最大145mm・1mm刻み</span></div>
-        <p class="small" style="margin:6px 0 10px;">4本セットの重量目安：<b id="fieldLegWeightVal">約46g</b>（脚長に応じた体積換算）</p>
+        <p class="small" style="margin:6px 0 10px;">4本セットの重量目安：<b id="fieldLegWeightVal">約46g</b>（元商品46gを基準に脚長・磁石分を反映）</p>
         <label for="fieldLegMagnets">6mmネオジム磁石（4本分）</label>
         <select id="fieldLegMagnets">
           <option value="included">装着する（＋約2.5g）</option>
@@ -594,7 +594,7 @@ const PRODUCTS = [
   {
     id:'FIELDLEG_CUSTOM', oldIds:['153920736'],
     name:'FIELD RECORD カーボンフィールドプレート用カスタムレッグ',
-    price:2900, priceLabel:'BASE価格 ¥2,900', url:'https://shop.flg-gear.jp/items/153920736',
+    price:2900, priceLabel:'¥2,900', url:'https://shop.flg-gear.jp/items/153920736',
     shape:'fieldLeg', fieldLeg:{min:55,max:150,def:55},
     note:'FIELD RECORD カーボンフィールドプレート用レッグ。テーブル天板高を50〜145mm・1mm刻みで選択できます（レッグ全長は天板高＋5mm、最大150mm）。高さが増すほど安定感が下がります。6mmネオジム磁石用の内部穴と両端の取付形状を保ち、選んだ色とエンボス文字を反映した脚1本分のSTLを入稿できます。',
     sides:[{key:'emboss',label:'エンボス設定',w:55,h:6,optional:true}],
@@ -789,7 +789,7 @@ function init() {
   $('gusset').oninput = () => { applyGusset($('gusset').value); renderAll(); };
   $('stackHeight').oninput = () => { applyStackSackHeight($('stackHeight').value); renderAll(); };
   $('stackBottomMaterial').onchange = () => { state.bottomMaterial = $('stackBottomMaterial').value; $('stackPrice').textContent=`価格：¥${stackPrice().toLocaleString()}（底面DCFハイブリッドは＋¥1,500）`; renderAll(); };
-  $('fieldLegLength').oninput = () => { state.fieldLegLength=+$('fieldLegLength').value+5; $('fieldLegLengthVal').textContent=state.fieldLegLength-5; $('fieldLegText').maxLength=fieldLegMaxText(); updateFieldLegTextHint(); renderAll(); scheduleSave(); };
+  $('fieldLegLength').oninput = () => { state.fieldLegLength=+$('fieldLegLength').value+5; $('fieldLegLengthVal').textContent=state.fieldLegLength-5; $('fieldLegText').maxLength=fieldLegMaxText(); updateFieldLegTextHint(); updateFieldLegWeight(); renderAll(); scheduleSave(); };
   $('fieldLegText').oninput = () => { state.fieldLegText=$('fieldLegText').value; $('fieldLegText').maxLength=fieldLegMaxText(); updateFieldLegTextHint(); renderAll(); scheduleSave(); };
   $('fieldLegMagnets').onchange = () => { state.fieldLegMagnets=$('fieldLegMagnets').value; updateFieldLegWeight(); renderAll(); scheduleSave(); };
   if (!ENDPOINT) $('demoBadge').classList.remove('hidden');
@@ -2633,6 +2633,6 @@ $('saveReceiptImg').onclick = () => {
 window.addEventListener('resize', () => renderPreview());
 init();
 </script>
-<script src="viewer.js?v=202612130721_drawstring_fold_upright"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=202612130752_drawstring_fold_upright"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>
