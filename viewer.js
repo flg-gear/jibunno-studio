@@ -30,6 +30,11 @@
 
   /* 商品が変わったら：写真風の素材がない商品は写真風タブを隠す。3Dは形を作り直す */
   window.onProductChange = function () {
+    if (state.product.fieldLeg) {
+      const pb = document.querySelector('[data-view="photo"]'); if (pb) pb.classList.add('hidden');
+      if (mode !== '3d') setMode('3d'); else update3DTextures();
+      return;
+    }
     const hasPhoto = !!state.product.photo;
     const pb = document.querySelector('[data-view="photo"]'); if (pb) pb.classList.toggle('hidden', !hasPhoto);
     if (!hasPhoto && mode === 'photo') setMode('illust');
@@ -293,17 +298,49 @@
     three.home = three.shape === 'drawstring' ? { yaw: -0.58, pitch: 0.2, dist: 410 }
       : three.shape === 'stackSack' ? { yaw: -0.48, pitch: 0.18, dist: Math.max(500, sackH * 3) }
       : three.shape === 'can' ? { yaw: 0.35, pitch: 0.42, dist: canSize * 3.1 }
+      : three.shape === 'fieldLeg' ? { yaw: 0.62, pitch: 0.9, dist: 100 }
       : three.shape === 'box' ? { yaw: -0.6, pitch: 0.32, dist: 300 }
       : three.shape === 'tray' ? { yaw: -0.35, pitch: 0.62, dist: traySize * 1.36 } : { yaw: -0.5, pitch: 0.18, dist: 420 };
     Object.assign(three, three.home);
     three.boxMats = null; three.trayMat = null; three.canMats = null;
-    three.stackMats = null; three.drawstringMats = null;
+    three.stackMats = null; three.drawstringMats = null; three.fieldLegMat = null;
     if (three.shape === 'stackSack') buildStackSack(pouch, fabric);
     else if (three.shape === 'can') buildCan(pouch, fabric);
     else if (three.shape === 'box') buildBox(pouch, fabric);
     else if (three.shape === 'tray') buildTray(pouch, fabric);
     else if (three.shape === 'drawstring') buildDrawstring(pouch, fabric);
+    else if (three.shape === 'fieldLeg') buildFieldLeg(pouch);
     else buildFlat(pouch, fabric);
+  }
+
+  /* FIELD RECORDの表示用簡易モデル。実際の加工STLは非公開元データから受付側で生成する。 */
+  function buildFieldLeg(pouch) {
+    const L=state.fieldLegLength||55,color=partColor('legColor'),mat=new T.MeshStandardMaterial({color,roughness:.56,metalness:.03});
+    const addBox=(w,h,d,x,y,z,material=mat)=>{
+      const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;pouch.add(mesh);return mesh;
+    };
+    addBox(13,L-12,4.6,0,0,0);
+    addBox(13,12,6.5,0,-L/2+6,0);
+    addBox(13,12,6.5,0,L/2-6,0);
+    // 磁石穴を端部に配置し、簡易プレビューでも実物の機能を示す
+    const holeMat=new T.MeshStandardMaterial({color:0x393a39,roughness:.82,side:T.DoubleSide});
+    const hole=new T.Mesh(new T.CylinderGeometry(2.7,2.7,.18,32),holeMat);
+    hole.rotation.x=Math.PI/2;hole.position.set(0,L/2-12,3.2);pouch.add(hole);
+    const edgeMat=new T.MeshStandardMaterial({color:0x9b9a96,roughness:.4});
+    const ring=new T.Mesh(new T.TorusGeometry(2.95,.18,6,32),edgeMat);ring.position.set(0,L/2-12,3.3);pouch.add(ring);
+    if(state.fieldLegText){
+      const cv=document.createElement('canvas');cv.width=416;cv.height=64;const c=cv.getContext('2d');
+      c.clearRect(0,0,cv.width,cv.height);c.font='700 36px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';c.textAlign='center';c.textBaseline='middle';
+      const m=c.measureText(state.fieldLegText),s=Math.min(1,400/m.width,56/(m.actualBoundingBoxAscent+m.actualBoundingBoxDescent||36));
+      c.save();c.translate(cv.width/2,cv.height/2);c.scale(s,s);c.fillStyle='rgba(255,255,255,.86)';c.fillText(state.fieldLegText,0,0);c.restore();
+      const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;
+      const textMat=new T.MeshStandardMaterial({map:tex,transparent:true,color:0xffffff,roughness:.36,depthWrite:false});
+      const label=new T.Mesh(new T.PlaneGeometry(Math.min(26,L-29),4),textMat);label.rotation.z=-Math.PI/2;label.position.set(0,0,2.37);pouch.add(label);
+    }
+    three.ground.position.y=-5.2;
+    three.fieldLegMat=mat;
+    three.fieldLegHome={...three.home,dist:Math.max(85,L*1.9)};
+    Object.assign(three,three.fieldLegHome);
   }
 
   /* A4巾着：長方形の筒。279mm辺の片端を折り、反対端を縫い合わせる。 */
@@ -759,7 +796,7 @@
     three.renderer.setSize(w, h, false); three.camera.aspect = w / h; three.camera.updateProjectionMatrix();
   }
   /* 形が変わったら（商品の切り替え・マチの変更）3Dを作り直す */
-  function dimKey() { return state.product.id + ':' + JSON.stringify(state.product.box || state.product.tray || null) + (state.product.staffSack ? `:${state.stackHeight}:${state.bottomMaterial}` : ''); }
+  function dimKey() { return state.product.id + ':' + JSON.stringify(state.product.box || state.product.tray || null) + (state.product.staffSack ? `:${state.stackHeight}:${state.bottomMaterial}` : state.product.fieldLeg ? `:${state.fieldLegLength}:${state.fieldLegText}:${partColor('legColor')}` : ''); }
   function update3DTextures() {
     if (!three) return;
     if (three.shape !== state.product.shape || three.dimKey !== dimKey()) buildPouch();
@@ -779,6 +816,7 @@
       three.stackMats.channel.color.set(partColor('thread'));
       return;
     }
+    if (three.fieldLegMat) { three.fieldLegMat.color.set(partColor('legColor')); return; }
     if (three.drawstringMats) {
       const m = three.drawstringMats, key = state.product.sides[0].key;
       [m.front, m.back].forEach((mat, i) => { const old = mat.map; mat.map = new T.CanvasTexture(drawstringPanelCanvas(key, i)); mat.map.colorSpace = T.SRGBColorSpace; mat.map.anisotropy = 8; mat.needsUpdate = true; if (old) old.dispose(); });

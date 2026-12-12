@@ -212,11 +212,19 @@
         </select>
         <p class="small" id="stackPrice"></p>
       </div>
+      <div id="fieldLegBox" class="hidden" style="margin-top:10px;">
+        <label for="fieldLegLength">脚の全長 <b><span id="fieldLegLengthVal">55</span>mm</b></label>
+        <input type="range" id="fieldLegLength" min="40" max="70" step="1">
+        <div class="small" style="display:flex;justify-content:space-between;"><span>40mm</span><span>70mm・1mm刻み</span></div>
+        <label for="fieldLegText" style="display:block;margin-top:12px;">片面にエンボスする文字（任意・8文字まで）</label>
+        <input type="text" id="fieldLegText" maxlength="8" placeholder="例：FLG">
+        <p class="small" id="fieldLegTextHint">文字は磁石穴を避けた平面側に浮き出しで反映します。プレビューは形状確認用の簡易表示です。</p>
+      </div>
       <p class="small" id="productNote"></p>
       <div class="material" id="materialInfo"></div>
     </section>
 
-    <section class="card">
+    <section class="card" id="designCard">
       <h2><span class="num">2</span>画像と文字を配置する</h2>
       <div class="tabs" id="sideTabs"></div>
       <div class="row" style="margin-bottom:10px;">
@@ -576,6 +584,18 @@ const PRODUCTS = [
               { w: 279.06, h: 216.07, px: [3296, 2552], label: '底面（A4横）', name: '底面_279x216mm', place: ['bottom'] } ],
   }),
   stackSackProduct(),
+  {
+    id:'FIELDLEG_CUSTOM', oldIds:['153920736'],
+    name:'FIELD RECORD カーボンフィールドプレート用カスタムレッグ',
+    price:1690, priceLabel:'BASE価格 ¥1,690', url:'https://shop.flg-gear.jp/items/153920736',
+    shape:'fieldLeg', fieldLeg:{min:40,max:70,def:55},
+    note:'FIELD RECORD カーボンフィールドプレート用レッグ。脚の全長は40〜70mm・1mm刻みで選択できます。6mmネオジム磁石用の穴と両端の取付形状を保ったまま、中央の脚部分を調整します。選んだ色とエンボス文字を反映した脚1本分のSTLを入稿できます。',
+    sides:[{key:'emboss',label:'エンボス設定',w:55,h:6,optional:true}],
+    finish:{x:0,y:0,w:55,h:6,r:0},safe:0,
+    parts:[{key:'legColor',label:'レッグカラー',colors:[
+      {name:'蓄光グリーン',hex:'#d7ef92'},{name:'オレンジ',hex:'#f95125'},
+      {name:'レッド',hex:'#d8262e'},{name:'ブラック',hex:'#242326'}]}],
+  },
 ];
 
 /* 側面の外形は長方形。底面は添付PNGの白地を除いた境界を300dpiでトレースした輪郭。 */
@@ -742,7 +762,7 @@ const $ = (id) => document.getElementById(id);
 const editor = $('editor'), ectx = editor.getContext('2d');
 const preview = $('preview'), pctx = preview.getContext('2d');
 const EDIT_PX_PER_MM = 4;   // 編集キャンバスの解像度
-const state = { product: null, side: 0, layers: {}, texts: {}, sel: null, colors: {}, gusset: null, stackHeight: null, bottomMaterial: 'dcf', draftId: null, receipt: null, tpuStockVerified: false };
+const state = { product: null, side: 0, layers: {}, texts: {}, sel: null, colors: {}, gusset: null, stackHeight: null, bottomMaterial: 'dcf', fieldLegLength: null, fieldLegText: '', draftId: null, receipt: null, tpuStockVerified: false };
 
 function layerFor(key) {
   if (!state.layers[key]) state.layers[key] = { img: null, name: '', scale: 1, cx: 0, cy: 0, rot: 0 };
@@ -762,6 +782,8 @@ function init() {
   $('gusset').oninput = () => { applyGusset($('gusset').value); renderAll(); };
   $('stackHeight').oninput = () => { applyStackSackHeight($('stackHeight').value); renderAll(); };
   $('stackBottomMaterial').onchange = () => { state.bottomMaterial = $('stackBottomMaterial').value; $('stackPrice').textContent=`価格：¥${stackPrice().toLocaleString()}（底面DCFハイブリッドは＋¥1,500）`; renderAll(); };
+  $('fieldLegLength').oninput = () => { state.fieldLegLength=+$('fieldLegLength').value; $('fieldLegLengthVal').textContent=state.fieldLegLength; $('fieldLegText').maxLength=fieldLegMaxText(); updateFieldLegTextHint(); renderAll(); scheduleSave(); };
+  $('fieldLegText').oninput = () => { state.fieldLegText=$('fieldLegText').value; $('fieldLegText').maxLength=fieldLegMaxText(); updateFieldLegTextHint(); renderAll(); scheduleSave(); };
   if (!ENDPOINT) $('demoBadge').classList.remove('hidden');
   buildTextPanel();
   // 商品ページからのリンク（?item=商品ID）でその商品を選んだ状態にする
@@ -821,6 +843,26 @@ function applyStackSackHeight(H) {
   $('sideTabs').querySelectorAll('button').forEach((b,i)=>{const q=p.sides[i]; if(q)b.textContent=`${q.label}（${Math.round(q.w)}×${Math.round(q.h)}mm）`;});
 }
 function stackPrice() { return state.bottomMaterial==='hybrid' ? 13400 : 11900; }
+function fieldLegMaxText() { return Math.max(2,Math.min(8,Math.floor((state.fieldLegLength-29)/3))); }
+function updateFieldLegTextHint() {
+  const n=[...state.fieldLegText].length,max=fieldLegMaxText();
+  $('fieldLegTextHint').textContent=n>max
+    ? `この脚長では最大${max}文字です。現在の文字を短くしてください。`
+    : `この脚長では最大${max}文字まで。磁石穴を避けた平面側にエンボスし、受付時に非公開元STLから脚1本分のSTLを作成します。`;
+}
+function makeFieldLegMask(text,length) {
+  const value=String(text||'').trim(), maxText=fieldLegMaxText();
+  if(!value)return null;
+  if([...value].length>maxText)throw new Error(`この脚長では文字は最大${maxText}文字です`);
+  const pxPerMM=8,w=26,h=6,cv=document.createElement('canvas');cv.width=w*pxPerMM;cv.height=h*pxPerMM;
+  const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';
+  c.font='700 26px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+  const metrics=c.measureText(value),fit=Math.min(1,(cv.width-4)/metrics.width,(cv.height-3)/(metrics.actualBoundingBoxAscent+metrics.actualBoundingBoxDescent||20));
+  c.save();c.translate(cv.width/2,cv.height/2);c.scale(fit,fit);c.fillText(value,0,0);c.restore();
+  const alpha=c.getImageData(0,0,cv.width,cv.height).data,packed=new Uint8Array(Math.ceil(cv.width*cv.height/8));
+  for(let i=0;i<cv.width*cv.height;i++)if(alpha[i*4+3]>90)packed[i>>3]|=1<<(i&7);
+  return {width:cv.width,height:cv.height,widthMm:w,heightMm:h,regionMm:Math.min(26,length-28),depthMm:0.5,overlapMm:0.15,bits:btoa(String.fromCharCode(...packed))};
+}
 
 /* 商品IDから商品の番号を探す（BASEで登録し直す前の古いIDでも見つかる） */
 function productIndex(id) { return PRODUCTS.findIndex((p) => p.id === id || (p.oldIds || []).includes(id)); }
@@ -829,6 +871,8 @@ function selectProduct(i) {
   state.product = PRODUCTS[i];
   state.side = 0; state.layers = {}; state.texts = {}; state.sel = null; state.colors = {};
   state.stackHeight = state.product.staffSack ? state.product.staffSack.def : null;
+  state.fieldLegLength = state.product.fieldLeg ? state.product.fieldLeg.def : null;
+  state.fieldLegText = '';
   state.bottomMaterial = 'dcf';
   state.product.parts.forEach((pt) => { state.colors[pt.key] = 0; });
   state.tpuStockVerified = !state.product.parts.some((pt) => pt.key === 'tpu');
@@ -837,6 +881,9 @@ function selectProduct(i) {
   if (state.product.gusset) { const g = state.product.gusset; $('gusset').min = g.min; $('gusset').max = g.max; applyGusset(g.def); } else state.gusset = null;
   $('stackHeightBox').classList.toggle('hidden', !state.product.staffSack);
   $('stackBottomBox').classList.toggle('hidden', !state.product.staffSack);
+  $('fieldLegBox').classList.toggle('hidden', !state.product.fieldLeg);
+  $('designCard').classList.toggle('hidden', !!state.product.fieldLeg);
+  if(state.product.fieldLeg){$('fieldLegLength').min=state.product.fieldLeg.min;$('fieldLegLength').max=state.product.fieldLeg.max;$('fieldLegLength').value=state.fieldLegLength;$('fieldLegLengthVal').textContent=state.fieldLegLength;$('fieldLegText').value='';$('fieldLegText').maxLength=fieldLegMaxText();updateFieldLegTextHint();}
   if (state.product.staffSack) {
     $('stackHeight').min=state.product.staffSack.min; $('stackHeight').max=state.product.staffSack.max;
     $('stackBottomMaterial').value=state.bottomMaterial;
@@ -1603,6 +1650,7 @@ function syncPartSwatches() {
   });
 }
 function renderPreview() {
+  if (state.product.fieldLeg) { renderFieldLegPreview(); syncPartSwatches(); return; }
   if (state.product.shape === 'stackSack') { renderStackSackPreview(); syncPartSwatches(); return; }
   if (state.product.shape === 'drawstring') { renderDrawstringPreview(); syncPartSwatches(); return; }
   if (state.product.shape === 'box') { renderBoxPreview(); syncPartSwatches(); return; }
@@ -1700,6 +1748,21 @@ function renderPreview() {
     c.fillText(s.label, ox + f.w / 2, oy + f.h + 7);
   });
   syncPartSwatches();
+}
+function renderFieldLegPreview() {
+  const p=state.product,L=state.fieldLegLength,color=p.parts[0].colors[state.colors.legColor].hex,cv=preview,c=pctx;
+  cv.width=620;cv.height=390;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);
+  c.fillStyle='#f0efec';c.fillRect(0,0,cv.width,cv.height);
+  const left=100,top=220,scale=6.1,len=L*scale;
+  c.fillStyle='rgba(45,40,34,.16)';c.beginPath();c.ellipse(310,300,170,21,0,0,Math.PI*2);c.fill();
+  c.fillStyle=color;c.strokeStyle='rgba(27,27,27,.55)';c.lineWidth=2;
+  c.beginPath();c.moveTo(left,top);c.lineTo(left+len,top);c.lineTo(left+len-10,top+34);c.lineTo(left+4,top+34);c.closePath();c.fill();c.stroke();
+  c.fillStyle=color;c.beginPath();c.moveTo(left,top);c.lineTo(left+12,top-22);c.lineTo(left+len-5,top-22);c.lineTo(left+len,top);c.closePath();c.fill();c.stroke();
+  c.fillStyle='#3a3937';c.beginPath();c.ellipse(left+len-90,top+5,20,7,0,0,Math.PI*2);c.fill();
+  c.strokeStyle='rgba(255,255,255,.8)';c.lineWidth=1;c.beginPath();c.ellipse(left+len-90,top+5,16,4,0,0,Math.PI*2);c.stroke();
+  if(state.fieldLegText){c.save();c.translate(left+len/2,top+10);c.rotate(0);c.font='bold 16px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='rgba(255,255,255,.72)';c.fillText(state.fieldLegText,0,0,Math.max(20,len-150));c.restore();}
+  c.fillStyle='#494640';c.font='16px sans-serif';c.textAlign='center';c.fillText(`完成イメージ（全長 ${L}mm・磁石穴あり）`,310,340);
+  c.textAlign='start';
 }
 function renderDrawstringPreview() {
   const K=3,p=state.product,s=p.sides[0],pad=30,w=132,h=196,depth=7,top=15;
@@ -2233,6 +2296,7 @@ function renderStackSackPreview() {
   c.textAlign='start';
 }
 function colorSummary() {
+  if(state.product.fieldLeg)return `脚の全長：${state.fieldLegLength}mm／レッグカラー：${state.product.parts[0].colors[state.colors.legColor].name}／エンボス文字：${state.fieldLegText||'なし'}`;
   const g = state.gusset ? `マチ：${state.gusset}mm／` : '';
   const stack = state.product.staffSack ? `側面高さ：${state.stackHeight}mm／側面素材：DCF 1.43oz／底面素材：${state.bottomMaterial==='hybrid'?'DCFハイブリッド':'DCF 1.43oz'}／` : '';
   return g + stack + state.product.parts.map((pt) => `${pt.label}：${pt.colors[state.colors[pt.key]].name}`).join('／');
@@ -2271,6 +2335,7 @@ function startNewDraft() {
   $('saveStatus').textContent = '';
 }
 function hasContent() {
+  if(state.product.fieldLeg)return true;
   return state.product.sides.some((s) => (state.layers[s.key] && state.layers[s.key].img) || textsOf(s.key).length) || $('memo').value.trim();
 }
 let lastManualSave = 0;
@@ -2300,7 +2365,7 @@ async function saveDraft(extra = {}) {
   const rec = {
     ...prev,
     id: state.draftId, productId: state.product.id, updatedAt: Date.now(),
-    colors: { ...state.colors }, gusset: state.gusset, stackHeight:state.stackHeight, bottomMaterial:state.bottomMaterial, memo: $('memo').value, side: state.side, layers,
+    colors: { ...state.colors }, gusset: state.gusset, stackHeight:state.stackHeight, bottomMaterial:state.bottomMaterial, fieldLegLength:state.fieldLegLength, fieldLegText:state.fieldLegText, memo: $('memo').value, side: state.side, layers,
     texts: JSON.parse(JSON.stringify(state.texts)),
     thumb: thumbnail(), receipts: prev.receipts || [], ...extra,
   };
@@ -2372,6 +2437,12 @@ async function restoreDraft(id) {
       if (d.stackHeight) applyStackSackHeight(d.stackHeight);
       if (d.bottomMaterial) { state.bottomMaterial=d.bottomMaterial; $('stackBottomMaterial').value=d.bottomMaterial; }
       $('stackPrice').textContent=`価格：¥${stackPrice().toLocaleString()}（底面DCFハイブリッドは＋¥1,500）`;
+    }
+    if(state.product.fieldLeg){
+      state.fieldLegLength=d.fieldLegLength||state.product.fieldLeg.def;state.fieldLegText=d.fieldLegText||'';
+      $('fieldLegLength').value=state.fieldLegLength;$('fieldLegLengthVal').textContent=state.fieldLegLength;
+      $('fieldLegText').value=state.fieldLegText;$('fieldLegText').maxLength=fieldLegMaxText();
+      updateFieldLegTextHint();
     }
     for (const [key, v] of Object.entries(d.layers || {})) {
       const img = await loadImageFromBlob(v.blob);
@@ -2476,18 +2547,19 @@ $('submitBtn').onclick = async () => {
   await new Promise((r) => setTimeout(r, 30));
   await ensureFonts();
   const receipt = makeReceipt();
-  const files = p.sheets
+  const files = p.fieldLeg ? [] : p.sheets
     ? p.sheets.map((sh) => ({ side: sh.label, name: `${receipt}_${sh.name}.jpg`, data: exportSheet(sh) }))
     : p.sheet
     ? [{ side: p.sheet.label || '表裏シート', name: `${receipt}_${p.sheet.w}x${p.sheet.h}mm${state.gusset ? `_マチ${state.gusset}mm` : ''}.jpg`, data: exportSheet() }]
     : p.sides.map((s) => ({ side: s.label, name: `${receipt}_${s.key}.jpg`, data: exportSide(s) }));
   const previewData = preview.toDataURL('image/jpeg', 0.85);
   const payload = {
-    receipt, productId: p.id, productName: p.name + (state.gusset ? `（マチ${state.gusset}mm）` : p.staffSack ? `（側面高さ${state.stackHeight}mm・側面DCF 1.43oz・底面${state.bottomMaterial==='hybrid'?'DCFハイブリッド':'DCF 1.43oz'}）` : ''),
+    receipt, productId: p.id, productName: p.name + (p.fieldLeg ? `（脚全長${state.fieldLegLength}mm${state.fieldLegText ? '・エンボス '+state.fieldLegText : ''}）` : state.gusset ? `（マチ${state.gusset}mm）` : p.staffSack ? `（側面高さ${state.stackHeight}mm・側面DCF 1.43oz・底面${state.bottomMaterial==='hybrid'?'DCFハイブリッド':'DCF 1.43oz'}）` : ''),
     color: colorSummary(), colors: Object.fromEntries(p.parts.map((pt) => [pt.label, pt.colors[state.colors[pt.key]].name])),
     materials: p.staffSack ? { side:'DCF 1.43oz', bottom:state.bottomMaterial==='hybrid'?'DCFハイブリッド':'DCF 1.43oz', price:stackPrice() } : undefined,
     memo: $('memo').value.trim(), email: $('email').value.trim(),
-    texts: p.sides.flatMap((s) => textsOf(s.key).filter((t) => String(t.text).trim()).map((t) => `${s.label}：${String(t.text).replace(/\n/g, ' ')}（${fontOf(t).name}・${t.size}mm）`)),
+    texts: [...p.sides.flatMap((s) => textsOf(s.key).filter((t) => String(t.text).trim()).map((t) => `${s.label}：${String(t.text).replace(/\n/g, ' ')}（${fontOf(t).name}・${t.size}mm）`)), ...(p.fieldLeg && state.fieldLegText ? [`レッグ片面エンボス：${state.fieldLegText}`] : [])],
+    fieldLeg: p.fieldLeg ? { lengthMm:state.fieldLegLength, color:p.parts[0].colors[state.colors.legColor].name, text:state.fieldLegText, mask:makeFieldLegMask(state.fieldLegText,state.fieldLegLength) } : undefined,
     dpi: EXPORT_DPI,
     checks: [...$('checks').children].map((e) => e.textContent),
     files, preview: { name: `${receipt}_preview.jpg`, data: previewData },
@@ -2501,6 +2573,7 @@ $('submitBtn').onclick = async () => {
       $('demoNote').textContent = '';
       $('mailNote').textContent = email ? `受付番号を ${email} 宛にお送りしました。届かない場合は迷惑メールフォルダをご確認ください。` : '';
     } else {
+      if(p.fieldLeg) throw new Error('STLを非公開元データから作成するため、オンライン接続が必要です');
       $('mailNote').textContent = email ? '（お試しモードのため、メールは送信されません）' : '';
       files.forEach((f) => download(f.data, f.name));
       download(previewData, payload.preview.name);
@@ -2542,6 +2615,6 @@ $('saveReceiptImg').onclick = () => {
 window.addEventListener('resize', () => renderPreview());
 init();
 </script>
-<script src="viewer.js?v=20261212a21_drawstring_fold_upright"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=202612121710_drawstring_fold_upright"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>
