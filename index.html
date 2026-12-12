@@ -2091,7 +2091,7 @@ function renderStackSackPreview() {
   const tpuColor=p.parts.find(z=>z.key==='tpu').colors[state.colors.tpu]?.hex||'#34312d';
   c.save();c.translate(hardware[0]+13,hardware[1]-7);c.fillStyle=tpuColor;c.strokeStyle='#292724';c.lineWidth=.8;c.beginPath();c.roundRect(-2,-3,5,7,2.4);c.fill();c.stroke();c.restore();
   c.fillStyle='#282723';c.font='12px sans-serif';c.textAlign='center';c.fillText(`完成イメージ（高さ${state.stackHeight}mm）`,cx,pad+Hc+12);
-  const miniY=pad+Hc+42,miniW=164,miniH=142,miniScale=.34;
+  const miniY=pad+Hc+42,miniW=164,miniH=142,miniScale=.4;
   const card=(mx)=>{c.save();c.fillStyle='rgba(255,255,255,.72)';c.beginPath();c.roundRect(mx-miniW/2,miniY,miniW,miniH,8);c.fill();c.strokeStyle='rgba(40,39,35,.16)';c.lineWidth=.8;c.stroke();c.restore();};
   const cardCaption=(mx,label)=>{c.save();c.fillStyle='rgba(255,255,255,.96)';c.fillRect(mx-miniW/2+2,miniY+miniH-24,miniW-4,21);c.fillStyle='#282723';c.font='10px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(label,mx,miniY+miniH-13);c.restore();};
   const miniProject=(x,y,z,mx,my,yawView,pitchView)=>{const yy=Math.cos(yawView),ys=Math.sin(yawView),cpv=Math.cos(pitchView),spv=Math.sin(pitchView);return[mx+miniScale*(yy*x-ys*z),my+miniScale*(spv*(ys*x+yy*z)-cpv*y)];};
@@ -2106,25 +2106,25 @@ function renderStackSackPreview() {
   }
   cardCaption(reverseCx,'反対側から');
   // 底面側からの小窓は、編集された底面デザインを輪郭に沿って表示する。
-  const bottomCx=cx+89,bottomCy=miniY+60,bottomYaw=-.6,bottomPitch=-.65;card(bottomCx);
+  const bottomCx=cx+89,bottomCy=miniY+60,bottomYaw=-.6,bottomPitch=-.92;card(bottomCx);
   const bottomCv=document.createElement('canvas');bottomCv.width=Math.ceil(b.w*2);bottomCv.height=Math.ceil(b.h*2);
   const bc=bottomCv.getContext('2d');bc.fillStyle='#e9e6dc';bc.fillRect(0,0,bottomCv.width,bottomCv.height);bc.setTransform(2,0,0,-2,0,bottomCv.height);drawSide(bc,'bottom');
   const bottomOutline=b.cut.poly, bottomCenter=[b.w/2,b.h/2];
   const bottomPoint=q=>miniProject(q[0]-b.w/2,-H/2,q[1]-b.h/2,bottomCx,bottomCy,bottomYaw,bottomPitch);
   const centerPoint=bottomPoint(bottomCenter),sourceCenter=[bottomCv.width/2,bottomCv.height/2];
   // 底面側から斜めに見たとき、手前側の側面が立ち上がって見えるようにする。
-  const bottomFaceCandidates=faces.map(f=>{const edge=miniProject((f.a[0]+f.d[0])/2,bottomY,(f.a[1]+f.d[1])/2,bottomCx,bottomCy,bottomYaw,bottomPitch);return{f,edgeY:edge[1]};});const nearEdgeY=Math.max(...bottomFaceCandidates.map(x=>x.edgeY));const bottomFaces=bottomFaceCandidates.filter(x=>x.edgeY>=nearEdgeY-8).map(x=>x.f);
+  const bottomFaceCandidates=faces.map(f=>({f,depth:Math.sin(bottomYaw)*(f.a[0]+f.d[0])/2+Math.cos(bottomYaw)*(f.a[1]+f.d[1])/2}));const nearDepth=Math.max(...bottomFaceCandidates.map(x=>x.depth));const bottomFaces=bottomFaceCandidates.filter(x=>x.depth>=nearDepth-34).map(x=>x.f);
   for(let i=0;i<bottomOutline.length;i++){
     const a=bottomOutline[i],d=bottomOutline[(i+1)%bottomOutline.length];
     tri(bottomCv,sourceCenter,[a[0]*2,a[1]*2],[d[0]*2,d[1]*2],centerPoint,bottomPoint(a),bottomPoint(d));
   }
   for(const f of bottomFaces){
-    const band=Math.min(Hcut*.45,95),y1=bottomY+band;
+    const band=Math.min(Hcut*.6,135),y1=bottomY+band;
     const p0=miniProject(f.a[0],y1,f.a[1],bottomCx,bottomCy,bottomYaw,bottomPitch),p1=miniProject(f.d[0],y1,f.d[1],bottomCx,bottomCy,bottomYaw,bottomPitch),p2=miniProject(f.d[0],bottomY,f.d[1],bottomCx,bottomCy,bottomYaw,bottomPitch),p3=miniProject(f.a[0],bottomY,f.a[1],bottomCx,bottomCy,bottomYaw,bottomPitch);
     const y0=Math.max(0,sideCv.height-band*2),yB=sideCv.height,s0=[f.u0*sideCv.width,y0],s1=[f.u1*sideCv.width,y0],s2=[f.u1*sideCv.width,yB],s3=[f.u0*sideCv.width,yB];
     tri(sideCv,s0,s1,s2,p0,p1,p2);tri(sideCv,s0,s2,s3,p0,p2,p3);
   }
-  c.beginPath();bottomOutline.forEach((q,i)=>{const v=bottomPoint(q);if(!i)c.moveTo(...v);else c.lineTo(...v);});c.closePath();c.strokeStyle='rgba(39,37,32,.65)';c.lineWidth=.8;c.stroke();
+  c.beginPath();bottomOutline.forEach((q,i)=>{const v=bottomPoint(q);if(!i)c.moveTo(...v);else c.lineTo(...v);});c.closePath();c.strokeStyle='rgba(39,37,32,.72)';c.lineWidth=1.2;c.stroke();
 
   cardCaption(bottomCx,'底面側から');
   c.textAlign='start';
