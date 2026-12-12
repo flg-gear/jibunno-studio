@@ -2106,7 +2106,7 @@ function renderStackSackPreview() {
   }
   cardCaption(reverseCx,'反対側から');
   // 底面側からの小窓は、編集された底面デザインを輪郭に沿って表示する。
-  const bottomCx=cx+89,bottomCy=miniY+60,bottomYaw=-.6,bottomPitch=-.92;card(bottomCx);
+  const bottomCx=cx+89,bottomCy=miniY+60,bottomYaw=-.6,bottomPitch=.92;card(bottomCx);
   const bottomCv=document.createElement('canvas');bottomCv.width=Math.ceil(b.w*2);bottomCv.height=Math.ceil(b.h*2);
   const bc=bottomCv.getContext('2d');bc.fillStyle='#e9e6dc';bc.fillRect(0,0,bottomCv.width,bottomCv.height);bc.setTransform(2,0,0,-2,0,bottomCv.height);drawSide(bc,'bottom');
   const bottomOutline=b.cut.poly, bottomCenter=[b.w/2,b.h/2];
@@ -2115,7 +2115,7 @@ function renderStackSackPreview() {
   // 底面側から斜めに見たとき、手前側の側面が立ち上がって見えるようにする。
   // 底面からの斜視では奥側の側面だけを控えめに見せ、底面を主面として見せる。
   const bottomFaceDepths=faces.map(f=>Math.sin(bottomYaw)*(f.a[0]+f.d[0])/2+Math.cos(bottomYaw)*(f.a[1]+f.d[1])/2),farDepth=Math.max(...bottomFaceDepths);
-  const bottomFaces=faces.filter((f,i)=>bottomFaceDepths[i]>=farDepth-24);
+  const bottomFaces=faces.filter((f,i)=>bottomFaceDepths[i]>=farDepth-10);
   // 側面を奥に描き、底面パネルを最後に重ねる。底面が側面の手前で接する見え方にする。
   for(const f of bottomFaces){
     const band=Math.min(Hcut*.6,135),y1=bottomY+band;
