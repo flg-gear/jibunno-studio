@@ -341,15 +341,6 @@
     eyeBoss.rotation.x=-Math.PI/2; // +Y → −Z（カメラ側の面から外へ）
     eyeBoss.position.set(0,holeY,faceZ);
     eyeBoss.castShadow=true;eyeBoss.receiveShadow=true;pouch.add(eyeBoss);
-    if(state.fieldLegText){
-      const cv=document.createElement('canvas');cv.width=416;cv.height=64;const c=cv.getContext('2d');
-      c.clearRect(0,0,cv.width,cv.height);c.font='700 36px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';c.textAlign='center';c.textBaseline='middle';
-      const m=c.measureText(state.fieldLegText),s=Math.min(1,400/m.width,56/(m.actualBoundingBoxAscent+m.actualBoundingBoxDescent||36));
-      c.save();c.translate(cv.width/2,cv.height/2);c.scale(s,s);c.fillStyle='rgba(24,22,19,.72)';c.fillText(state.fieldLegText,0,0);c.restore();
-      const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;
-      const textMat=new T.MeshStandardMaterial({map:tex,transparent:true,color:0xffffff,roughness:.82,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
-      const label=new T.Mesh(new T.PlaneGeometry(Math.min(26,L-28),5.6),textMat);label.rotation.z=Math.PI/2;label.position.set(-2.25,toSceneY(25.625),2.405);pouch.add(label);
-    }
     three.ground.position.y=-L/2-.08;
     three.fieldLegMat=mat;
     three.fieldLegHome={...three.home,dist:Math.max(135,L*2.8),pitch:.48,yaw:.48};
@@ -880,7 +871,7 @@
     three.renderer.setSize(w, h, false); three.camera.aspect = w / h; three.camera.updateProjectionMatrix();
   }
   /* 形が変わったら（商品の切り替え・マチの変更）3Dを作り直す */
-  function dimKey() { return state.product.id + ':' + JSON.stringify(state.product.box || state.product.tray || state.cooker || null) + (state.product.staffSack ? `:${state.stackHeight}:${state.bottomMaterial}` : state.product.fieldLeg ? `:${state.fieldLegLength}:${state.fieldLegText}:${partColor('legColor')}` : ''); }
+  function dimKey() { return state.product.id + ':' + JSON.stringify(state.product.box || state.product.tray || state.cooker || null) + (state.product.staffSack ? `:${state.stackHeight}:${state.bottomMaterial}` : state.product.fieldLeg ? `:${state.fieldLegLength}:${partColor('legColor')}` : ''); }
   function update3DTextures() {
     if (!three) return;
     if (three.shape !== state.product.shape || three.dimKey !== dimKey()) buildPouch();
