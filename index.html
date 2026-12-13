@@ -733,7 +733,8 @@ const PRODUCTS = [
     shape:'fieldLeg', fieldLeg:{min:35,max:150,def:55},
     thumb:'assets/thumbs/fieldleg.jpg?v=202612131630',
     note:'エバニューTi Plank B5、TAKE A HIKE ULチタンプレート、FIELD RECORD カーボンフィールドプレート共通のカスタムレッグです。テーブル天板高を30〜145mm・1mm刻みで選択できます（レッグ全長は天板高＋5mm、最大150mm）。重量目安スライダーからも天板高を変えられます。高さが増すほど安定感が下がります。内蔵マグネット用の内部穴と両端の取付形状を保ち、選んだ色の脚1本分のSTLを入稿できます（文字入れは非対応）。',
-    sides:[],
+    // sidesは編集UI非表示だが空にするとcurSide()が落ちて3Dも初期化されないため、任意のダミー1面を残す
+    sides:[{key:'leg',label:'レッグ',w:55,h:6,optional:true}],
     finish:{x:0,y:0,w:55,h:6,r:0},safe:0,
     parts:[{key:'legColor',label:'レッグカラー',colors:[
       {name:'蓄光グリーン',hex:'#d7ef92'},{name:'オレンジ',hex:'#f95125'},
@@ -1045,6 +1046,7 @@ function setFocus(which) {
 function syncLogoControls() {
   const box = $('logoBox');
   if (box) box.classList.toggle('hidden', !!(state.product && state.product.fieldLeg));
+  if (state.product?.fieldLeg || !state.product?.sides?.length) return;
   const L = curLogo();
   const has = !!(L && L.img);
   if ($('logoOpacity')) {
@@ -1571,6 +1573,7 @@ function scaleRange(L) {
   return [min, max];
 }
 function syncZoomSlider() {
+  if (state.product?.fieldLeg || !state.product?.sides?.length) { $('zoom').value = 0; return; }
   const L = activeLayer();
   if (!L || !L.img) { $('zoom').value = 0; return; }
   const [mn, mx] = scaleRange(L);
@@ -1839,6 +1842,7 @@ function syncChips() {
   });
 }
 function syncTextPanel() {
+  if (state.product?.fieldLeg || !state.product?.sides?.length) return;
   if (state.sel && state.sel.key !== curSide().key) state.sel = null;
   const t = selText();
   $('textEdit').classList.toggle('hidden', !t);
@@ -1862,6 +1866,7 @@ document.fonts && document.fonts.addEventListener && document.fonts.addEventList
 
 /* ---------- 編集キャンバス ---------- */
 function renderEditor() {
+  if (state.product?.fieldLeg || !state.product?.sides?.length) return;
   const s = curSide(), p = state.product, L = curLayer();
   editor.width = s.w * EDIT_PX_PER_MM; editor.height = s.h * EDIT_PX_PER_MM;
   const c = ectx;
