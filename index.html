@@ -282,7 +282,7 @@
         <p class="small" style="color:#8a4d20;">天板が高いほど横からの力で不安定になり、転倒しやすくなります。設置場所や用途に合わせて高さをお選びください。</p>
         <label for="fieldLegText" style="display:block;margin-top:12px;">片面にエンボスする文字（任意・8文字まで）</label>
         <input type="text" id="fieldLegText" maxlength="8" placeholder="例：FLG">
-        <p class="small" id="fieldLegTextHint">3Dプリンターでは細かい文字が潰れやすいため、シンプルなアルファベットや数字をおすすめします。入稿STLではレッグ表面を彫り込む加工になります。</p>
+        <p class="small" id="fieldLegTextHint">3Dプリンターでは細かい文字が潰れやすいため、シンプルなアルファベットや数字をおすすめします。入稿STLではレッグ表面に約0.65mmの浮き彫りになります。</p>
       </div>
       <p class="small" id="productNote"></p>
       <div class="material" id="materialInfo"></div>
@@ -1285,7 +1285,7 @@ function updateFieldLegTextHint() {
   const n=[...state.fieldLegText].length,max=fieldLegMaxText();
   $('fieldLegTextHint').textContent=n>max
     ? `この脚長では最大${max}文字です。現在の文字を短くしてください。`
-    : `天板高${state.fieldLegLength-5}mm（レッグ全長${state.fieldLegLength}mm）。文字はレッグ表面を彫り込みます。3Dプリンターでは細かい文字が潰れやすいため、シンプルなアルファベットや数字をおすすめします。`;
+    : `天板高${state.fieldLegLength-5}mm（レッグ全長${state.fieldLegLength}mm）。文字はレッグ表面に浮き彫りします。3Dプリンターでは細かい文字が潰れやすいため、シンプルなアルファベットや数字をおすすめします。`;
 }
 function makeFieldLegMask(text,length) {
   const value=String(text||'').trim(), maxText=fieldLegMaxText();
