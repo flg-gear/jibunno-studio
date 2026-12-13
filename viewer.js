@@ -256,19 +256,27 @@
     three = { renderer, scene, camera, ground, sun, pouch: null, shape: null, yaw: -0.5, pitch: 0.18, dist: 420, auto: true, last: performance.now() };
     buildPouch();
 
-    // 操作：ドラッグで回転、ホイール・ピンチで拡大
+    // 操作：ドラッグで回転、ホイール・ピンチで拡大（レッグは寄りすぎ／引きすぎを避ける別レンジ）
+    const distRange = () => {
+      if (state.product?.fieldLeg) {
+        const L = state.fieldLegLength || 55;
+        return { min: Math.max(35, L * 0.45), max: Math.max(420, L * 4.2) };
+      }
+      return { min: 220, max: 800 };
+    };
+    const clampDist = (d) => { const { min, max } = distRange(); return Math.max(min, Math.min(max, d)); };
     const el = renderer.domElement, pts = new Map(); let pinch = null;
     el.addEventListener('pointerdown', (e) => { try { el.setPointerCapture(e.pointerId); } catch (_) {} pts.set(e.pointerId, [e.clientX, e.clientY]); three.auto = false; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), dist: three.dist }; } });
     el.addEventListener('pointermove', (e) => {
       if (!pts.has(e.pointerId)) return;
       const p = pts.get(e.pointerId); const now = [e.clientX, e.clientY]; pts.set(e.pointerId, now);
       if (pts.size === 1) { three.yaw -= (now[0] - p[0]) * 0.01; three.pitch = Math.max(-0.9, Math.min(1.2, three.pitch + (now[1] - p[1]) * 0.008)); }
-      else if (pinch) { const [a, b] = [...pts.values()]; three.dist = Math.max(220, Math.min(800, pinch.dist * pinch.d / Math.hypot(a[0] - b[0], a[1] - b[1]))); }
+      else if (pinch) { const [a, b] = [...pts.values()]; three.dist = clampDist(pinch.dist * pinch.d / Math.hypot(a[0] - b[0], a[1] - b[1])); }
     });
     const end = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
-    el.addEventListener('wheel', (e) => { e.preventDefault(); three.auto = false; three.dist = Math.max(220, Math.min(800, three.dist * Math.exp(e.deltaY * 0.001))); }, { passive: false });
-    $('threeReset').onclick = () => Object.assign(three, three.home, { auto: true });
+    el.addEventListener('wheel', (e) => { e.preventDefault(); three.auto = false; three.dist = clampDist(three.dist * Math.exp(e.deltaY * 0.001)); }, { passive: false });
+    $('threeReset').onclick = () => Object.assign(three, three.fieldLegHome || three.home, { auto: true });
     window.addEventListener('resize', resize3D);
   }
 
@@ -343,7 +351,8 @@
     eyeBoss.castShadow=true;eyeBoss.receiveShadow=true;pouch.add(eyeBoss);
     three.ground.position.y=-L/2-.08;
     three.fieldLegMat=mat;
-    three.fieldLegHome={...three.home,dist:Math.max(135,L*2.8),pitch:.48,yaw:.48};
+    three.fieldLegHome={...three.home,dist:Math.max(120,L*2.5),pitch:.48,yaw:.48};
+    three.home=three.fieldLegHome;
     Object.assign(three,three.fieldLegHome);
   }
 
