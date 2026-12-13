@@ -327,10 +327,11 @@
     const geom=new T.ExtrudeGeometry(shape,{depth:5,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.5,bevelThickness:.5,curveSegments:24});
     geom.translate(0,0,-2.5);geom.computeVertexNormals();
     const body=new T.Mesh(geom,mat);body.castShadow=true;body.receiveShadow=true;pouch.add(body);
-    // 穴の片側にある三角錐状の隆起を表示。底面はレッグ面に接し、頂点は外側へ向ける。
-    const eyeBoss=new T.Mesh(new T.ConeGeometry(2,1.5,3),mat);
-    eyeBoss.rotation.x=Math.PI/2;eyeBoss.rotation.z=Math.PI/6;
-    eyeBoss.position.set(1.35,toSceneY(8),3.25);eyeBoss.castShadow=true;eyeBoss.receiveShadow=true;pouch.add(eyeBoss);
+    // 元STLのパラコード穴片側にある三角錐状の突起。底面は外側面に接し、頂点は外側へ。
+    const eyeBoss=new T.Mesh(new T.ConeGeometry(2.85,2.35,3),mat);
+    eyeBoss.rotation.x=-Math.PI/2;eyeBoss.rotation.z=Math.PI/6;
+    // Extrude後の前面は z≈+2.5。円錐の底面を面に載せ、穴縁（x≈2.4）に寄せる。
+    eyeBoss.position.set(2.45,toSceneY(8),2.5+2.35/2);eyeBoss.castShadow=true;eyeBoss.receiveShadow=true;pouch.add(eyeBoss);
     if(state.fieldLegText){
       const cv=document.createElement('canvas');cv.width=416;cv.height=64;const c=cv.getContext('2d');
       c.clearRect(0,0,cv.width,cv.height);c.font='700 36px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';c.textAlign='center';c.textBaseline='middle';
@@ -354,6 +355,23 @@
     barrel.rotation.z = Math.PI / 2; barrel.position.x = 1.5; barrel.castShadow = true; lock.add(barrel);
     const button = new T.Mesh(new T.CylinderGeometry(3.9, 3.9, 1.6, 24), lockMat);
     button.rotation.z = Math.PI / 2; button.position.x = -4.3; button.castShadow = true; lock.add(button);
+    return lock;
+  }
+  /* STACK35実物（IMG_8076）：低背のコードロック本体＋10mm幅ウェビングの引き手（丸ボタンではない） */
+  function makeStackCordLock3D(lockMat, webbingMat) {
+    const lock = new T.Group();
+    // 本体は横長の低背タコ型。正面（+Z）から見て幅が出るように配置する
+    const barrel = new T.Mesh(new T.CylinderGeometry(2.4, 2.7, 9.0, 18), lockMat);
+    barrel.rotation.z = Math.PI / 2; barrel.castShadow = true; lock.add(barrel);
+    const noseL = new T.Mesh(new T.SphereGeometry(2.4, 12, 10), lockMat);
+    noseL.scale.set(0.75, 1, 1); noseL.position.x = -4.4; noseL.castShadow = true; lock.add(noseL);
+    const noseR = new T.Mesh(new T.SphereGeometry(2.55, 12, 10), lockMat);
+    noseR.scale.set(0.75, 1, 1); noseR.position.x = 4.4; noseR.castShadow = true; lock.add(noseR);
+    // ウェビング：正面から見て10mm幅のテープが上へ立つ（薄さは奥行き）
+    const tab = new T.Mesh(new T.BoxGeometry(10, 14, 1.5), webbingMat);
+    tab.position.set(0, 8.5, 0.2); tab.castShadow = true; lock.add(tab);
+    const fold = new T.Mesh(new T.BoxGeometry(10, 3.4, 2.0), webbingMat);
+    fold.position.set(0, 16.0, 0.2); fold.castShadow = true; lock.add(fold);
     return lock;
   }
   function makeTpuFrame3D(tpuMat, tl = 22, tw = 6.5) {
@@ -565,7 +583,7 @@
     const bottomMat=fabric(); bottomMat.side=T.DoubleSide;
     const bottomMesh=new T.Mesh(bottomGeo,bottomMat); bottomMesh.receiveShadow=true; pouch.add(bottomMesh);
 
-    // コードの出口は長辺側の中央だけ。短い露出部分、黒いITW-NEXUS風ロック、10mm幅テープを示す。
+    // コードの出口は長辺側の中央だけ。短い露出部分、実物IMG_8076のウェビング引き手付きロック、10mm幅テープを示す。
     const edgeZ=seamPoint[1], frontZ=edgeZ+3.2, exitY=H/2-4;
     const cordMat=new T.MeshStandardMaterial({color:0x211f1d,roughness:0.68});
     const cordPath=new T.CatmullRomCurve3([
@@ -580,9 +598,10 @@
     const tape=new T.Mesh(new T.BoxGeometry(10,15,1.2),tapeMat);
     tape.position.set(0,H/2-11,frontZ+2.2); tape.castShadow=true; pouch.add(tape);
     const lockMat=new T.MeshStandardMaterial({color:0x141414,roughness:0.45});
-    // クッカーケースMと同じコードロック（円筒＋ボタン）とTPU枠
-    const lockX=0, lockY=exitY, lockZ=frontZ+4;
-    const lock=makeCordLock3D(lockMat); lock.position.set(lockX,lockY,lockZ); lock.rotation.y=Math.PI/2; pouch.add(lock);
+    const webbingMat=new T.MeshStandardMaterial({color:0x2a2825,roughness:0.92});
+    // IMG_8076：低背ロック＋ウェビング引き手（クッカーMの円筒＋ボタンではない）。正面(+Z)向きのまま載せる
+    const lockX=0, lockY=exitY, lockZ=frontZ+4.2;
+    const lock=makeStackCordLock3D(lockMat, webbingMat); lock.position.set(lockX,lockY,lockZ); pouch.add(lock);
     const tipMat=new T.MeshStandardMaterial({color:partColor('tpu'),roughness:0.48});
     const tTop=H/2-18, tl=22, tw=6.5, tipX=0, tipZ=frontZ+6;
     [-1,1].forEach((d)=>{

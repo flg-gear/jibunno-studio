@@ -114,9 +114,10 @@
   .field-leg-weight-value strong { font-size:34px; line-height:1.15; letter-spacing:-.04em; color:#24575b; font-variant-numeric:tabular-nums; }
   .field-leg-weight-value strong small { font-size:17px; margin-left:2px; }
   .field-leg-weight-state { color:var(--muted); font-size:12px; }
-  .field-leg-weight-meter { position:relative; height:11px; margin:4px 1px 5px; border-radius:99px; background:linear-gradient(90deg,#d7e9d9 0%,#e2ead4 45%,#f5d6a6 100%); box-shadow:inset 0 1px 2px rgba(31,29,26,.12); }
-  .field-leg-weight-fill { display:block; height:100%; width:0; border-radius:inherit; background:linear-gradient(90deg,#438474,#2c696e); transition:width .18s ease; }
-  .field-leg-weight-marker { position:absolute; top:-4px; left:3.53%; height:19px; border-left:2px solid #1f1d1a; }
+  .field-leg-weight-meter { position:relative; height:22px; margin:4px 1px 5px; border-radius:99px; background:linear-gradient(90deg,#d7e9d9 0%,#e2ead4 45%,#f5d6a6 100%); box-shadow:inset 0 1px 2px rgba(31,29,26,.12); }
+  .field-leg-weight-fill { display:block; height:100%; width:0; border-radius:inherit; background:linear-gradient(90deg,#438474,#2c696e); pointer-events:none; }
+  .field-leg-weight-marker { position:absolute; top:1px; left:3.53%; height:20px; border-left:2px solid #1f1d1a; pointer-events:none; z-index:1; }
+  .field-leg-weight-slider { position:absolute; inset:0; width:100%; margin:0; padding:0; opacity:0; cursor:pointer; z-index:2; }
   .field-leg-weight-scale { color:#8a857c; font-size:10px; }
   .field-leg-weight-note { margin:4px 0 0; color:var(--muted); font-size:11px; }
   .cooker-box { margin-top:12px; padding:14px; border:1px solid #cbdcda; border-radius:13px; background:linear-gradient(135deg,#f1f7f6,#fff); }
@@ -260,14 +261,18 @@
       </div>
       <div id="fieldLegBox" class="hidden" style="margin-top:10px;">
         <label for="fieldLegLength">テーブル天板高 <b><span id="fieldLegLengthVal">50</span>mm</b></label>
-        <input type="range" id="fieldLegLength" min="50" max="145" step="1">
-        <div class="small" style="display:flex;justify-content:space-between;"><span>50mm</span><span>最大145mm・1mm刻み</span></div>
-        <div class="field-leg-weight" role="meter" aria-label="4本セットの重量目安" aria-valuemin="43" aria-valuemax="128" aria-valuenow="46">
-          <div class="field-leg-weight-head"><span>4本セットの重量目安</span><span class="field-leg-weight-ref">元商品 46g</span></div>
+        <input type="range" id="fieldLegLength" min="30" max="145" step="1">
+        <div class="small" style="display:flex;justify-content:space-between;"><span>30mm</span><span>最大145mm・1mm刻み</span></div>
+        <div class="field-leg-weight" role="group" aria-label="4本セットの重量目安">
+          <div class="field-leg-weight-head"><label for="fieldLegWeight">4本セットの重量目安</label><span class="field-leg-weight-ref">元商品 46g</span></div>
           <div class="field-leg-weight-value"><strong><span id="fieldLegWeightVal">46</span><small>g</small></strong><span class="field-leg-weight-state" id="fieldLegWeightState">磁石込み</span></div>
-          <div class="field-leg-weight-meter"><span class="field-leg-weight-fill" id="fieldLegWeightFill"></span><i class="field-leg-weight-marker" aria-hidden="true"></i></div>
+          <div class="field-leg-weight-meter">
+            <span class="field-leg-weight-fill" id="fieldLegWeightFill"></span>
+            <i class="field-leg-weight-marker" aria-hidden="true"></i>
+            <input type="range" id="fieldLegWeight" class="field-leg-weight-slider" min="29" max="128" step="0.1" value="46" aria-valuemin="29" aria-valuemax="128" aria-valuenow="46" aria-label="4本セットの重量目安（動かすと天板高が変わります）">
+          </div>
           <div class="field-leg-weight-scale"><span>軽い</span><span>元商品 46g</span><span>重い</span></div>
-          <p class="field-leg-weight-note">脚の長さ・磁石の有無に合わせて変わります（4本セット）</p>
+          <p class="field-leg-weight-note">重量を動かすと天板高が連動します。天板高を動かしても重量が更新されます（4本セット）</p>
         </div>
         <label for="fieldLegMagnets">6mmネオジム磁石（4本分）</label>
         <select id="fieldLegMagnets">
@@ -691,9 +696,9 @@ const PRODUCTS = [
     id:'FIELDLEG_CUSTOM', oldIds:['153920736','145641278','145641256','145641268','145641264'],
     name:'ジブンノ カスタムプレート用レッグ',
     price:2900, priceLabel:'¥2,900', url:'https://shop.flg-gear.jp/items/153920736',
-    shape:'fieldLeg', fieldLeg:{min:55,max:150,def:55},
+    shape:'fieldLeg', fieldLeg:{min:35,max:150,def:55},
     thumb:'assets/thumbs/fieldleg.jpg?v=202612131630',
-    note:'エバニューTi Plank B5、TAKE A HIKE ULチタンプレート、FIELD RECORD カーボンフィールドプレート共通のカスタムレッグです。テーブル天板高を50〜145mm・1mm刻みで選択できます（レッグ全長は天板高＋5mm、最大150mm）。高さが増すほど安定感が下がります。6mmネオジム磁石用の内部穴と両端の取付形状を保ち、選んだ色とエンボス文字を反映した脚1本分のSTLを入稿できます。',
+    note:'エバニューTi Plank B5、TAKE A HIKE ULチタンプレート、FIELD RECORD カーボンフィールドプレート共通のカスタムレッグです。テーブル天板高を30〜145mm・1mm刻みで選択できます（レッグ全長は天板高＋5mm、最大150mm）。重量目安スライダーからも天板高を変えられます。高さが増すほど安定感が下がります。6mmネオジム磁石用の内部穴と両端の取付形状を保ち、選んだ色とエンボス文字を反映した脚1本分のSTLを入稿できます。',
     sides:[{key:'emboss',label:'エンボス設定',w:55,h:6,optional:true}],
     finish:{x:0,y:0,w:55,h:6,r:0},safe:0,
     parts:[{key:'legColor',label:'レッグカラー',colors:[
@@ -1069,9 +1074,31 @@ function init() {
   $('gusset').oninput = () => { applyGusset($('gusset').value); renderAll(); };
   $('stackHeight').oninput = () => { applyStackSackHeight($('stackHeight').value); renderAll(); };
   $('stackBottomMaterial').onchange = () => { state.bottomMaterial = $('stackBottomMaterial').value; $('stackPrice').textContent=`価格：¥${stackPrice().toLocaleString()}（底面DCFハイブリッドは＋¥1,500）`; renderAll(); };
-  $('fieldLegLength').oninput = () => { state.fieldLegLength=+$('fieldLegLength').value+5; $('fieldLegLengthVal').textContent=state.fieldLegLength-5; $('fieldLegText').maxLength=fieldLegMaxText(); updateFieldLegTextHint(); updateFieldLegWeight(); renderAll(); scheduleSave(); };
+  $('fieldLegLength').oninput = () => {
+    if (fieldLegSyncing) return;
+    fieldLegSyncing = true;
+    state.fieldLegLength = +$('fieldLegLength').value + 5;
+    $('fieldLegLengthVal').textContent = state.fieldLegLength - 5;
+    $('fieldLegText').maxLength = fieldLegMaxText();
+    updateFieldLegTextHint();
+    updateFieldLegWeight(true);
+    fieldLegSyncing = false;
+    renderAll(); scheduleSave();
+  };
+  $('fieldLegWeight').oninput = () => {
+    if (fieldLegSyncing || !state.product?.fieldLeg) return;
+    fieldLegSyncing = true;
+    state.fieldLegLength = fieldLegLengthFromWeight(+$('fieldLegWeight').value);
+    $('fieldLegLength').value = state.fieldLegLength - 5;
+    $('fieldLegLengthVal').textContent = state.fieldLegLength - 5;
+    $('fieldLegText').maxLength = fieldLegMaxText();
+    updateFieldLegTextHint();
+    updateFieldLegWeight(true);
+    fieldLegSyncing = false;
+    renderAll(); scheduleSave();
+  };
   $('fieldLegText').oninput = () => { state.fieldLegText=$('fieldLegText').value; $('fieldLegText').maxLength=fieldLegMaxText(); updateFieldLegTextHint(); renderAll(); scheduleSave(); };
-  $('fieldLegMagnets').onchange = () => { state.fieldLegMagnets=$('fieldLegMagnets').value; updateFieldLegWeight(); renderAll(); scheduleSave(); };
+  $('fieldLegMagnets').onchange = () => { state.fieldLegMagnets=$('fieldLegMagnets').value; updateFieldLegWeight(true); renderAll(); scheduleSave(); };
   if (!ENDPOINT) $('demoBadge').classList.remove('hidden');
   buildCookerFields();
   buildTextPanel();
@@ -1220,18 +1247,39 @@ function drawCookerDiagram(v, d) {
   c.textAlign = 'start';
 }
 function stackPrice() { return state.bottomMaterial==='hybrid' ? 13400 : 11900; }
+let fieldLegSyncing = false;
 function fieldLegMaxText() { return Math.max(2,Math.min(8,Math.floor((state.fieldLegLength-29)/3))); }
-function fieldLegEstimatedWeight() {
+function fieldLegVolumeConsts() { return { baseVolume:2446.0067, areaPerMm:45.5 }; }
+function fieldLegMagnetOffset() { return state.fieldLegMagnets==='none' ? 2.5 : 0; }
+function fieldLegEstimatedWeight(lengthMm = state.fieldLegLength) {
   // BASEの[46g]＝磁石付き55mm脚4本を基準に、元STLの中央断面積45.5mm²で体積差を換算。
-  const baseVolume=2446.0067, areaPerMm=45.5, delta=state.fieldLegLength-55;
-  return Math.round((46*(baseVolume+areaPerMm*delta)/baseVolume - (state.fieldLegMagnets==='none'?2.5:0))*10)/10;
+  const { baseVolume, areaPerMm } = fieldLegVolumeConsts(), delta = lengthMm - 55;
+  return Math.round((46 * (baseVolume + areaPerMm * delta) / baseVolume - fieldLegMagnetOffset()) * 10) / 10;
 }
-function updateFieldLegWeight() {
-  const weight=fieldLegEstimatedWeight(),min=43,max=128,pct=Math.max(0,Math.min(100,(weight-min)/(max-min)*100));
-  $('fieldLegWeightVal').textContent=weight;
-  $('fieldLegWeightState').textContent=state.fieldLegMagnets==='included'?'磁石込み':'磁石なし';
-  $('fieldLegWeightFill').style.width=`${pct}%`;
-  $('fieldLegBox').querySelector('[role="meter"]').setAttribute('aria-valuenow',String(weight));
+function fieldLegLengthFromWeight(weightG) {
+  const { baseVolume, areaPerMm } = fieldLegVolumeConsts();
+  const delta = (baseVolume / areaPerMm) * (((Number(weightG) + fieldLegMagnetOffset()) / 46) - 1);
+  const fl = state.product.fieldLeg;
+  return Math.max(fl.min, Math.min(fl.max, Math.round(55 + delta)));
+}
+function fieldLegWeightBounds() {
+  const fl = state.product.fieldLeg;
+  return { min: fieldLegEstimatedWeight(fl.min), max: fieldLegEstimatedWeight(fl.max) };
+}
+function updateFieldLegWeight(syncSlider = false) {
+  const weight = fieldLegEstimatedWeight(), bounds = fieldLegWeightBounds();
+  const pct = Math.max(0, Math.min(100, (weight - bounds.min) / Math.max(0.1, bounds.max - bounds.min) * 100));
+  const refPct = Math.max(0, Math.min(100, (46 - bounds.min) / Math.max(0.1, bounds.max - bounds.min) * 100));
+  $('fieldLegWeightVal').textContent = weight;
+  $('fieldLegWeightState').textContent = state.fieldLegMagnets === 'included' ? '磁石込み' : '磁石なし';
+  $('fieldLegWeightFill').style.width = `${pct}%`;
+  $('fieldLegBox').querySelector('.field-leg-weight-marker').style.left = `${refPct}%`;
+  const slider = $('fieldLegWeight');
+  slider.min = bounds.min; slider.max = bounds.max; slider.step = '0.1';
+  slider.setAttribute('aria-valuemin', String(bounds.min));
+  slider.setAttribute('aria-valuemax', String(bounds.max));
+  slider.setAttribute('aria-valuenow', String(weight));
+  if (syncSlider || Math.abs((+slider.value || 0) - weight) > 0.05) slider.value = weight;
 }
 function updateFieldLegTextHint() {
   const n=[...state.fieldLegText].length,max=fieldLegMaxText();
@@ -1276,7 +1324,7 @@ function selectProduct(i) {
   state.cooker = null;
   if (state.product.cooker) applyCooker(state.product.cookerSize === 'L' ? COOKER_DEFAULT_L : COOKER_DEFAULT, false);
   $('designCard').classList.toggle('hidden', !!state.product.fieldLeg);
-  if(state.product.fieldLeg){$('fieldLegLength').min=state.product.fieldLeg.min-5;$('fieldLegLength').max=state.product.fieldLeg.max-5;$('fieldLegLength').value=state.fieldLegLength-5;$('fieldLegLengthVal').textContent=state.fieldLegLength-5;$('fieldLegText').value='';$('fieldLegText').maxLength=fieldLegMaxText();$('fieldLegMagnets').value=state.fieldLegMagnets;updateFieldLegTextHint();updateFieldLegWeight();}
+  if(state.product.fieldLeg){$('fieldLegLength').min=state.product.fieldLeg.min-5;$('fieldLegLength').max=state.product.fieldLeg.max-5;$('fieldLegLength').value=state.fieldLegLength-5;$('fieldLegLengthVal').textContent=state.fieldLegLength-5;$('fieldLegText').value='';$('fieldLegText').maxLength=fieldLegMaxText();$('fieldLegMagnets').value=state.fieldLegMagnets;updateFieldLegTextHint();updateFieldLegWeight(true);}
   if (state.product.staffSack) {
     $('stackHeight').min=state.product.staffSack.min; $('stackHeight').max=state.product.staffSack.max;
     $('stackBottomMaterial').value=state.bottomMaterial;
@@ -2287,6 +2335,13 @@ function drawCordLock2D(c, lx, ly) {
   c.fillStyle = '#202020'; c.beginPath(); c.roundRect(lx - 1.7, ly - 3.9, 1.9, 7.8, 0.8); c.fill();
   c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(lx + 0.6, ly - 2, 8.6, 0.8); c.fillRect(lx - 1.2, ly - 3.2, 0.5, 6.4);
 }
+/* STACK35実物（IMG_8076）：低背ロック本体＋10mm幅ウェビング引き手（丸ボタンではない） */
+function drawStackCordLock2D(c, lx, ly) {
+  c.fillStyle = '#141414'; c.beginPath(); c.roundRect(lx, ly - 2.6, 9.2, 5.2, 2.4); c.fill();
+  c.fillStyle = '#1a1917'; c.beginPath(); c.roundRect(lx + 3.2, ly - 11.5, 2.2, 10.5, 0.6); c.fill();
+  c.beginPath(); c.roundRect(lx + 2.9, ly - 13.2, 2.8, 2.4, 0.5); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.14)'; c.fillRect(lx + 0.8, ly - 1.4, 7.4, 0.55);
+}
 function drawTpuFrame2D(c, cx, t0, tw, tl, color) {
   c.fillStyle = color; c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 0.4;
   c.beginPath(); c.roundRect(cx - tw / 2, t0, tw, tl, 2.2); c.roundRect(cx - 1.6, t0 + 3, 3.2, tl - 6, 1.4); c.fill('evenodd'); c.stroke();
@@ -2796,11 +2851,11 @@ function renderStackSackPreview() {
   // 縫い目の縦ラインは、プラパーツ側の中央から下へ続く。
   const seamTop=project(seam[0],topY-11,seam[1]+3),seamBottom=project(seam[0],bottomY+7,seam[1]+3);
   c.save();c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=1.6;c.beginPath();c.moveTo(...seamTop);c.lineTo(...seamBottom);c.stroke();c.strokeStyle=threadHex;c.lineWidth=.8;c.setLineDash([2,2]);c.beginPath();c.moveTo(...seamTop);c.lineTo(...seamBottom);c.stroke();c.setLineDash([]);c.restore();
-  // クッカーケースMと同じ：テープ出口→コードロック（円筒＋ボタン）→TPU枠→結び目
+  // IMG_8076：テープ出口→低背ロック＋ウェビング引き手→TPU枠→結び目（クッカーMの丸ボタンではない）
   const hardware=project(seam[0],topY-8,seam[1]+7), cordHex=p.parts.find(z=>z.key==='cord').colors[state.colors.cord].hex;
   const tpuColor=p.parts.find(z=>z.key==='tpu').colors[state.colors.tpu]?.hex||'#34312d';
   c.save();c.translate(...hardware);c.fillStyle='#34312d';c.fillRect(-4,-5,8,13);
-  drawCordLock2D(c, -2, 10);
+  drawStackCordLock2D(c, -2, 10);
   const t0=20, tl=16, tw=5.4, kn=t0+tl+3;
   c.strokeStyle=cordHex;c.lineWidth=1.7;c.lineCap='round';
   [-1,1].forEach(d=>{c.beginPath();c.moveTo(d*1.2,14);c.lineTo(d*.85,t0+1);c.lineTo(d*.85,kn);c.stroke();});
@@ -2999,9 +3054,10 @@ async function restoreDraft(id) {
       $('stackPrice').textContent=`価格：¥${stackPrice().toLocaleString()}（底面DCFハイブリッドは＋¥1,500）`;
     }
     if(state.product.fieldLeg){
-      state.fieldLegLength=d.fieldLegLength||state.product.fieldLeg.def;state.fieldLegText=d.fieldLegText||'';state.fieldLegMagnets=d.fieldLegMagnets||'included';
+      {const fl=state.product.fieldLeg,L=d.fieldLegLength||fl.def;state.fieldLegLength=Math.max(fl.min,Math.min(fl.max,L));}
+      state.fieldLegText=d.fieldLegText||'';state.fieldLegMagnets=d.fieldLegMagnets||'included';
       $('fieldLegLength').value=state.fieldLegLength-5;$('fieldLegLengthVal').textContent=state.fieldLegLength-5;
-      $('fieldLegText').value=state.fieldLegText;$('fieldLegText').maxLength=fieldLegMaxText();$('fieldLegMagnets').value=state.fieldLegMagnets;updateFieldLegWeight();
+      $('fieldLegText').value=state.fieldLegText;$('fieldLegText').maxLength=fieldLegMaxText();$('fieldLegMagnets').value=state.fieldLegMagnets;updateFieldLegWeight(true);
       updateFieldLegTextHint();
     }
     for (const [key, v] of Object.entries(d.layers || {})) {
@@ -3182,6 +3238,6 @@ $('saveReceiptImg').onclick = () => {
 window.addEventListener('resize', () => renderPreview());
 init();
 </script>
-<script src="viewer.js?v=202612131615_zipper_tpu_attach"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=202612131745_fieldleg_weight_boss"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>
