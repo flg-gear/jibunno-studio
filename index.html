@@ -253,7 +253,7 @@
       </div>
       <div id="cookerBox" class="hidden cooker-box">
         <p class="cooker-theme">シンデレラフィットを探す時代から、<br>シンデレラフィットを作る時代へ。</p>
-        <p class="small" style="margin:0 0 6px;">お手持ちのクッカーを測って入力してください（ハンドルはたたんで含め、フタのつまみは除きます）。1mm刻みで、あなたのクッカー専用の寸法で作ります。入稿が216×279mm換算で側面2枚＋底面1枚に収まる寸法は<strong>M（¥5,900）</strong>、それより用紙が多い寸法は<strong>L（¥8,900）</strong>です。</p>
+        <p class="small" style="margin:0 0 6px;">お手持ちのクッカーを測って入力してください（ハンドルはたたんで含め、フタのつまみは除きます）。1mm刻みで、あなたのクッカー専用の寸法で作ります。仕上がりの底の直径が小さめのコンパクトな寸法は<strong>M（¥5,900）</strong>、一回り大きい寸法は<strong>L（¥8,900）</strong>です（目安：クッカー底面の直径がおおむね16cm前後までがM。各商品ページではそのサイズに合う数値だけ選べます）。</p>
         <div id="cookerFields"></div>
         <canvas id="cookerDiagram" width="960" height="608" aria-label="クッカーとケースの断面図"></canvas>
         <div class="cooker-dims" id="cookerDims"></div>
@@ -492,7 +492,7 @@ const COOKER_FIELDS = [
   { key: 'top', label: 'クッカーの上の余裕', min: 10, max: 80, def: 25, hint: '口を絞ったとき、クッカーの縁にかぶさる長さ。大きいほど口が閉じます' },
 ];
 const COOKER_DEFAULT = Object.fromEntries(COOKER_FIELDS.map((f) => [f.key, f.def]));
-/* Lサイズの初期値（側面が用紙3枚以上になる寸法。Mの標準 φ110 より一回り大きい） */
+/* Lサイズの初期値（Mの標準 φ110 より一回り大きい寸法） */
 const COOKER_DEFAULT_L = { d: 160, h: 120, gap: 5, flare: 10, top: 30 };
 
 const PRODUCTS = [
@@ -789,7 +789,7 @@ function canProduct(o) {
    作り方は缶ケースと同じ（側面を筒にして底の円と縫い代7mmで縫う。上15mmを折り返してパラコードを通す）。
    入口を広げると側面は円すい台になるので、側面の生地は円すい台を平らに広げた扇形の帯にする（2026-12-13 ユーザー指示「常に扇形」）。
    寸法（mm）：底の仕上がり直径＝クッカー直径＋隙間×2、入口の直径＝底＋広がり、高さ＝クッカーの高さ＋上の余裕
-   M／L（2026-12-13）：入稿が216×279mm換算で側面2枚＋底面1枚に収まる＝M（¥5,900）。それより多い用紙＝L（¥8,900） */
+   M／L：お客様向けは底の仕上がり直径・クッカー直径の目安で案内。内部判定は側面シート枚数と底の用紙帯（M＝側面≤2かつ底279×216／それ以外で製作可＝L） */
 function cookerProduct(size) {
   const prices = { M: 5900, L: 8900 };
   const ids = { M: '169148879', L: '169149502' };
@@ -879,13 +879,13 @@ function applyCookerGeometry(p, v) {
   const vis = shapeBox(shapeOf(side));
   p.finish = { x: vis.x, y: vis.y, w: vis.w, h: vis.h, r: 0 }; side.finish = p.finish;
   bottom.finish = { ...shapeBox(shapeOf(bottom)), r: 0 };
-  // 入力欄は cookerMax() で用紙に収まる範囲に絞るので、ここでのエラーは下書きの復元などで範囲外の値が来たときだけ
+  // 入力欄は cookerMax() で製作できる範囲に絞るので、ここでのエラーは下書きの復元などで範囲外の値が来たときだけ
   const mm = EXPORT_DPI / 25.4, errs = [];
-  if (!g.short) errs.push(`側面の生地の高さが${Math.ceil(g.h)}mmになり、用紙（最大273mm）に収まりません。クッカーの高さ・上の余裕・入口の広がりを小さくしてください`);
-  if (g.short && g.long - 6 > 1110) errs.push(`側面の生地の長さが${Math.ceil(g.wt)}mmになり、用紙（最大1110mm）に収まりません。直径か入口の広がりを小さくしてください`);
-  if (!g.bs) errs.push(`底面の直径が${Math.ceil(cd)}mmになり、用紙に収まりません`);
+  if (!g.short) errs.push(`側面の生地の高さが${Math.ceil(g.h)}mmになり、製作できる高さの上限を超えます。クッカーの高さ・上の余裕・入口の広がりを小さくしてください`);
+  if (g.short && g.long - 6 > 1110) errs.push(`側面の生地の長さが${Math.ceil(g.wt)}mmになり、製作できる周長の上限を超えます。直径か入口の広がりを小さくしてください`);
+  if (!g.bs) errs.push(`底面の直径が${Math.ceil(cd)}mmになり、製作できる底の直径の上限を超えます`);
   if (g.ok && p.cookerSize === 'M' && g.sizeClass === 'L') errs.push('この寸法はLサイズです。商品「クッカーケース L」をお選びください');
-  if (g.ok && p.cookerSize === 'L' && g.sizeClass === 'M') errs.push('この寸法はMサイズ（側面2枚＋底面1枚）です。商品「クッカーケース M」をお選びください');
+  if (g.ok && p.cookerSize === 'L' && g.sizeClass === 'M') errs.push('この寸法はMサイズです。商品「クッカーケース M」をお選びください');
   p.cookerError = errs.join('／');
   p.sheets = [];
   if (g.short) p.sheets.push({ w: g.long, h: g.short, label: '側面', name: `側面_${g.long}x${g.short}mm`, px: [Math.ceil(g.long * mm), Math.ceil(g.short * mm)],
@@ -893,8 +893,8 @@ function applyCookerGeometry(p, v) {
   if (g.bs) p.sheets.push({ w: g.bs[0], h: g.bs[1], label: '底面', name: `底面_${g.bs[0]}x${g.bs[1]}mm`, px: [Math.ceil(g.bs[0] * mm), Math.ceil(g.bs[1] * mm)],
     place: [{ key: 'bottom', x: (g.bs[0] - cd) / 2, y: (g.bs[1] - cd) / 2, rot: 0 }] });
   const cm = (x) => (x / 10).toFixed(1);
-  const paper = g.ok ? `入稿：側面 ${g.sideSheets}枚＋底面1枚（${g.sizeClass}サイズ）` : '';
-  p.note = `仕上がり 約 底の直径${cm(Db)}cm・入口の直径${cm(Dt)}cm × 高さ${cm(Hf)}cm（クッカー 直径${v.d}mm×高さ${v.h}mm に合わせた寸法）／${paper}／側面の生地を筒にして底の円と縫い合わせます。側面の左右の端はつながります／上15mmは内側へ折り返してパラコードを通します`;
+  const sizeNote = g.ok ? `${g.sizeClass}サイズ` : '';
+  p.note = `仕上がり 約 底の直径${cm(Db)}cm・入口の直径${cm(Dt)}cm × 高さ${cm(Hf)}cm（クッカー 直径${v.d}mm×高さ${v.h}mm に合わせた寸法）／${sizeNote}／側面の生地を筒にして底の円と縫い合わせます。側面の左右の端はつながります／上15mmは内側へ折り返してパラコードを通します`;
   p.cookerDims = { Db, Dt, Hf, cut: cd, sizeClass: g.sizeClass, sideSheets: g.sideSheets, short: g.short, long: g.long, bs: g.bs };
 }
 /* 面の形（cut＝裁断線）を内側へ d mm 縮めた形。d を省くと「仕上がりで見える範囲」 */
@@ -1176,11 +1176,11 @@ function applyCooker(partial = {}, rescale = true) {
     $('ckr_' + f.key).textContent = `${f.min}〜${maxes[f.key]}`;
   });
   const d = p.cookerDims, s = p.sides[0];
-  const paperHint = d.sizeClass
-    ? `入稿用紙（216×279mm換算）：側面 <b>${d.sideSheets}枚</b>（${d.long}×${d.short}mm）＋底面 <b>1枚</b>（${d.bs[0]}×${d.bs[1]}mm）＝<b>${d.sizeClass}</b>サイズ`
-    : '入稿用紙に収まる寸法にしてください';
+  const sizeHint = d.sizeClass
+    ? `サイズ帯：<b>${d.sizeClass}</b>（${d.sizeClass === 'M' ? 'コンパクトな寸法向け・¥5,900' : '一回り大きい寸法向け・¥8,900'}）`
+    : 'このサイズ帯に合う寸法にしてください';
   $('cookerDims').innerHTML = `仕上がり（縫い目の位置での目安）：底の直径 <b>${d.Db}mm</b>／入口の直径 <b>${d.Dt}mm</b>／高さ <b>${d.Hf}mm</b>`
-    + `<br><span class="small">生地：側面 ${Math.round(s.w)}×${Math.round(s.h)}mm（扇形）・底面 直径${Math.round(d.cut)}mm。${paperHint}。Mは側面2枚＋底面1枚まで（¥5,900）、Lはそれ以上（¥8,900）</span>`
+    + `<br><span class="small">裁断の目安：側面 ${Math.round(s.w)}×${Math.round(s.h)}mm（扇形）・底面 直径${Math.round(d.cut)}mm。${sizeHint}</span>`
     + (p.cookerError ? `<br><span class="bad">${p.cookerError}</span>` : '');
   drawCookerDiagram(v, d);
   $('productNote').textContent = p.note;
