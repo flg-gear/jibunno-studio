@@ -1292,13 +1292,27 @@ function makeFieldLegMask(text,length) {
   if(!value)return null;
   if([...value].length>maxText)throw new Error(`この脚長では文字は最大${maxText}文字です`);
   const pxPerMM=8,w=26,h=6,cv=document.createElement('canvas');cv.width=w*pxPerMM;cv.height=h*pxPerMM;
-  const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';
-  c.font='700 30px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
-  const metrics=c.measureText(value),fit=Math.min(1,(cv.width-4)/metrics.width,(cv.height-3)/(metrics.actualBoundingBoxAscent+metrics.actualBoundingBoxDescent||20));
-  c.save();c.translate(cv.width/2,cv.height/2);c.scale(fit,fit);c.fillText(value,0,0);c.restore();
-  const alpha=c.getImageData(0,0,cv.width,cv.height).data,packed=new Uint8Array(Math.ceil(cv.width*cv.height/8));
-  for(let i=0;i<cv.width*cv.height;i++)if(alpha[i*4+3]>90)packed[i>>3]|=1<<(i&7);
-  return {width:cv.width,height:cv.height,widthMm:w,heightMm:h,regionMm:Math.min(26,length-28),depthMm:0.5,overlapMm:0.15,bits:btoa(String.fromCharCode(...packed))};
+  const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);c.textAlign='center';c.textBaseline='middle';
+  c.font='900 30px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+  const metrics=c.measureText(value),fit=Math.min(1,(cv.width-8)/metrics.width,(cv.height-6)/(metrics.actualBoundingBoxAscent+metrics.actualBoundingBoxDescent||20));
+  c.save();c.translate(cv.width/2,cv.height/2);c.scale(fit,fit);
+  // ストロークを太くし、0.4mmノズルでも潰れにくくする
+  c.lineWidth=3.2;c.lineJoin='round';c.miterLimit=2;c.strokeStyle='#fff';c.fillStyle='#fff';
+  c.strokeText(value,0,0);c.fillText(value,0,0);c.restore();
+  const img=c.getImageData(0,0,cv.width,cv.height),alpha=img.data;
+  const on=new Uint8Array(cv.width*cv.height);
+  for(let i=0;i<on.length;i++)on[i]=alpha[i*4+3]>90?1:0;
+  // 1px膨張
+  const dil=new Uint8Array(on);
+  for(let y=0;y<cv.height;y++)for(let x=0;x<cv.width;x++){
+    if(!on[y*cv.width+x])continue;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      const xx=x+dx,yy=y+dy; if(xx>=0&&yy>=0&&xx<cv.width&&yy<cv.height)dil[yy*cv.width+xx]=1;
+    }
+  }
+  const packed=new Uint8Array(Math.ceil(cv.width*cv.height/8));
+  for(let i=0;i<dil.length;i++)if(dil[i])packed[i>>3]|=1<<(i&7);
+  return {width:cv.width,height:cv.height,widthMm:w,heightMm:h,regionMm:Math.min(26,length-28),depthMm:0.8,overlapMm:0.15,bits:btoa(String.fromCharCode(...packed))};
 }
 
 /* 商品IDから商品の番号を探す（BASEで登録し直す前の古いIDでも見つかる） */
