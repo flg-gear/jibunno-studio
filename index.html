@@ -260,6 +260,7 @@
         <button id="newDraftBtn">＋ 新しいデザインを作る</button>
       </div>
       <p class="small" style="margin:8px 0 0;">編集内容はこのスマホ・パソコンのブラウザに自動で保存されます。もう一度このページを開いたときは、上の一覧の「続きから編集」から続きを作れます。別の端末やブラウザには引き継がれません。また、ブラウザの履歴やデータを消去すると保存したデザインも消えます。</p>
+      <p class="small" style="margin:6px 0 0;">サービス改善のため、選んだ商品・パーツ色・画像や文字の有無など<strong>編集の概要だけ</strong>を匿名で記録することがあります（写真・ロゴ画像・メールアドレス・ご要望の本文は送りません）。</p>
     </section>
 
     <section class="card">
@@ -3043,9 +3044,61 @@ async function saveDraft(extra = {}) {
     const t = new Date(rec.updatedAt);
     $('saveStatus').textContent = `${extra.savedByUser || Date.now() - lastManualSave < 5000 ? '保存しました' : '自動保存しました'}（${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}）。上の「保存したデザイン」の「続きから編集」からいつでも再開できます`;
     refreshDraftList();
+    scheduleDraftInsight(extra.savedByUser ? 'manual_save' : 'save');
   } catch (err) {
     $('saveStatus').textContent = '自動保存できませんでした（プライベートブラウズ中や空き容量不足の可能性があります）';
   }
+}
+
+/* ---------- 入稿前の匿名傾向ログ（画像・メール・メモ本文なし） ---------- */
+let insightTimer = null, lastInsightSig = '';
+function draftInsightPayload(event) {
+  const p = state.product;
+  let imageSides = 0, logoSides = 0, textCount = 0;
+  (p.sides || []).forEach((s) => {
+    if (state.layers[s.key] && state.layers[s.key].img) imageSides++;
+    if (state.logos[s.key] && state.logos[s.key].img) logoSides++;
+    textCount += textsOf(s.key).filter((t) => String(t.text).trim()).length;
+  });
+  const bits = [];
+  if (imageSides) bits.push(`画像${imageSides}面`); else bits.push('画像なし');
+  if (logoSides) bits.push(`ロゴ${logoSides}面`);
+  if (textCount) bits.push(`文字${textCount}`);
+  if (p.fieldLeg) bits.push(`天板高${state.fieldLegLength - 5}mm`);
+  if (p.gusset) bits.push(`マチ${state.gusset}mm`);
+  if (p.staffSack) bits.push(`側面高${state.stackHeight}mm`);
+  return {
+    kind: 'draft_insight',
+    event,
+    draftId: state.draftId,
+    productId: p.id,
+    productName: p.name,
+    color: colorSummary(),
+    summary: bits.join('／'),
+    gusset: state.gusset,
+    stackHeight: state.stackHeight,
+    bottomMaterial: p.staffSack ? state.bottomMaterial : '',
+    fieldLegLength: p.fieldLeg ? state.fieldLegLength : '',
+    fieldLegMagnets: p.fieldLeg ? state.fieldLegMagnets : '',
+    cooker: p.cooker && state.cooker ? { d: state.cooker.d, h: state.cooker.h, gap: state.cooker.gap, flare: state.cooker.flare, top: state.cooker.top } : null,
+    textCount, imageSides, logoSides,
+    hasMemo: !!$('memo').value.trim(),
+  };
+}
+function scheduleDraftInsight(event) {
+  if (!ENDPOINT || !state.draftId || !hasContent()) return;
+  clearTimeout(insightTimer);
+  insightTimer = setTimeout(() => { pingDraftInsight(event); }, event === 'submit' ? 0 : 2800);
+}
+async function pingDraftInsight(event) {
+  if (!ENDPOINT || !state.draftId || !hasContent()) return;
+  try {
+    const body = draftInsightPayload(event);
+    const sig = JSON.stringify(body);
+    if (event !== 'submit' && sig === lastInsightSig) return;
+    lastInsightSig = sig;
+    await fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), keepalive: true });
+  } catch (_) {}
 }
 function thumbnail() {
   const t = document.createElement('canvas'); const w = 240;
@@ -3258,6 +3311,7 @@ $('submitBtn').onclick = async () => {
     $('receipt').textContent = receipt;
     state.receipt = receipt;
     clearTimeout(saveTimer);
+    pingDraftInsight('submit');
     const prev = (await dbGet(state.draftId).catch(() => null)) || {};
     await saveDraft({ receipts: [...(prev.receipts || []), { receipt, sentAt: Date.now(), productId: p.id }] }).catch(() => {});
     $('buyLink').href = p.url;
