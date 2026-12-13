@@ -2811,8 +2811,8 @@ function renderBoxPreview() {
       const tpuColor = tpu?.colors[state.colors.tpu]?.hex || '#34312d';
       [-1, 1].forEach((d) => {
         const u = 0.3 + d * 4.2 / L, sx = ox + L * u + dx * (1 - zy), sy = oy + dy * (1 - zy);
-        const tipX = sx + d * 5, tipY = oy + 12, tl = 11, tw = 4.2;
-        c.beginPath(); c.moveTo(sx, sy); c.bezierCurveTo(sx + d * 3, sy + 8, tipX, oy + 6, tipX, tipY); c.stroke();
+        const tipX = sx + d * 3.5, tipY = oy + 7, tl = 8, tw = 4.2;
+        c.beginPath(); c.moveTo(sx, sy); c.bezierCurveTo(sx + d * 2, sy + 4.5, tipX, oy + 3.5, tipX, tipY); c.stroke();
         drawTpuFrame2D(c, tipX, tipY, tw, tl, tpuColor);
       });
       c.restore();
@@ -3278,6 +3278,6 @@ $('saveReceiptImg').onclick = () => {
 window.addEventListener('resize', () => renderPreview());
 init();
 </script>
-<script src="viewer.js?v=202612132105_fieldleg_zoom"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=202612132110_box_cord_short"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>
