@@ -748,11 +748,14 @@ function canProduct(o) {
    M／L（2026-12-13）：入稿が216×279mm換算で側面2枚＋底面1枚に収まる＝M（¥5,900）。それより多い用紙＝L（¥8,900） */
 function cookerProduct(size) {
   const prices = { M: 5900, L: 8900 };
+  const ids = { M: '169148879', L: '169149502' };
+  const oldIds = { M: ['COOKER_M', 'COOKER'], L: ['COOKER_L'] };
+  const id = ids[size];
   const p = {
-    id: size === 'L' ? 'COOKER_L' : 'COOKER_M',
-    oldIds: size === 'M' ? ['COOKER'] : [],
+    id,
+    oldIds: oldIds[size],
     name: `クッカーケース ${size}（サイズオーダー）`,
-    price: prices[size], url: '',
+    price: prices[size], url: 'https://shop.flg-gear.jp/items/' + id,
     noHybrid: true, priceLabel: `DCF 1.0oz・1.43oz ¥${prices[size].toLocaleString()}`,
     shape: 'can', cooker: true, cookerSize: size,
     sides: [{ key: 'side', label: '側面' }, { key: 'bottom', label: '底面', optional: true }],
@@ -2949,6 +2952,6 @@ $('saveReceiptImg').onclick = () => {
 window.addEventListener('resize', () => renderPreview());
 init();
 </script>
-<script src="viewer.js?v=202612131244_drawstring_fold_upright"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=202612131310_cooker_base_ids"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>
