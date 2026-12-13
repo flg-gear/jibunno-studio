@@ -120,6 +120,14 @@
   .field-leg-weight-scale { color:#8a857c; font-size:10px; }
   .field-leg-weight-note { margin:4px 0 0; color:var(--muted); font-size:11px; }
   .cooker-box { margin-top:12px; padding:14px; border:1px solid #cbdcda; border-radius:13px; background:linear-gradient(135deg,#f1f7f6,#fff); }
+  #product { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+  .product-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(148px,1fr)); gap:10px; margin-top:4px; }
+  .product-card { display:flex; flex-direction:column; gap:8px; padding:10px; border:1.5px solid var(--line); border-radius:14px; background:#fff; text-align:left; cursor:pointer; color:inherit; font:inherit; transition:border-color .15s, box-shadow .15s, transform .15s; }
+  .product-card:hover { border-color:#9eb8b5; box-shadow:0 6px 18px rgba(31,29,26,.08); transform:translateY(-1px); }
+  .product-card.active { border-color:var(--accent); box-shadow:0 0 0 2px rgba(44,105,110,.18); }
+  .product-card img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:10px; background:#ece8e0; display:block; }
+  .product-card .product-card-name { font-size:13px; font-weight:700; line-height:1.35; color:var(--ink); }
+  .product-card .product-card-price { font-size:11px; color:var(--muted); line-height:1.35; }
   .cooker-theme { margin:0 0 8px; font-weight:800; font-size:16px; line-height:1.5; color:#24575b; letter-spacing:.02em; }
   .ck-row { display:grid; grid-template-columns:1fr auto; gap:2px 10px; align-items:center; margin-top:10px; }
   .ck-row label { font-size:13px; color:var(--ink); font-weight:700; }
@@ -218,7 +226,8 @@
 
     <section class="card">
       <h2><span class="num">1</span>商品を選ぶ</h2>
-      <select id="product"></select>
+      <select id="product" aria-hidden="true" tabindex="-1"></select>
+      <div class="product-grid" id="productGrid" role="listbox" aria-label="商品一覧"></div>
       <div id="gussetBox" class="hidden" style="margin-top:10px;">
         <label>マチ（奥行き）<b><span id="gussetVal"></span>cm</b>　<span class="small" id="gussetDims"></span></label>
         <input type="range" id="gusset" min="50" max="90" step="1">
@@ -482,6 +491,7 @@ const PRODUCTS = [
     finish: { x: 7, y: 10, w: 202, h: 130, r: 2 },
     /* 実際の入稿データ：A4縦1枚（216×280mm）。上半分に表面、下半分に裏面を180°回転して配置し、下端（中央）で折る */
     photo: { base: 'assets/flat_a4/' },   /* 写真風イメージの素材（IMG_1204から印刷を消して作成） */
+    thumb: 'assets/thumbs/flat.jpg',
     sheet: { w: 216, h: 280, cut:{poly:[[0,0],[216,0],[216,280],[0,280]]}, place: [ { key: 'front', x: 0, y: 0, rot: 0 }, { key: 'back', x: 0, y: 140, rot: 180 } ] },
     safe: 6,
     zipper: 'top',
@@ -498,6 +508,7 @@ const PRODUCTS = [
     noHybrid: true,
     url: 'https://shop.flg-gear.jp/items/168980004',
     shape: 'drawstring',
+    thumb: 'assets/thumbs/drawstring.jpg',
     note: '仕上がり目安 約 縦19cm × 横13cm／チャンファーのない長方形です。生地は216×279mm。上部を折り返してパラコードを通し、側面を縫い合わせます。',
     sides: [{ key: 'sheet', label: '全面', w: 216, h: 279 }],
     finish: { x: 15, y: 7, w: 194, h: 265, r: 0 },
@@ -515,6 +526,7 @@ const PRODUCTS = [
     priceLabel: 'DCF 1.0oz・1.43oz ¥4,900／DCFハイブリッド ¥5,900',
     url: 'https://shop.flg-gear.jp/items/168876366',
     photo: { base: 'assets/box_a4/' },   /* 写真風の素材（IMG_8628から印刷を消して作成：tools/make_box_photo_assets.py） */
+    thumb: 'assets/thumbs/box.jpg',
     shape: 'box',
     note: '仕上がり 約 長さ15cm × 幅7.5cm × マチ7cm／A4サイズ1枚の生地を箱型に縫い上げます（全面プリント）／点線が折り目です',
     sides: [ { key: 'sheet', label: '全面', w: 216, h: 279 } ],
@@ -545,6 +557,7 @@ const PRODUCTS = [
     priceLabel: 'DCF 1.0oz・1.43oz ¥5,900／DCFハイブリッド ¥6,900',
     url: 'https://shop.flg-gear.jp/items/168896224',
     shape: 'box',
+    thumb: 'assets/thumbs/box_gusset.jpg',
     /* マチ（上面・底面の幅）を5〜9cmで1mm刻みに選べる。生地は216×279mmのまま、
        高さ＝144mm−マチ、長さ＝202mm−高さ。型紙は boxGeometry() で作る */
     gusset: { min: 50, max: 90, def: 70 },
@@ -568,6 +581,7 @@ const PRODUCTS = [
     priceLabel: 'DCF 1.0oz・1.43oz ¥4,900／DCFハイブリッド ¥5,900',
     url: 'https://shop.flg-gear.jp/items/168876400',
     shape: 'tray',
+    thumb: 'assets/thumbs/tray_a4.jpg',
     note: '平置き 約26.5×20.5cm／立ち上げ時 約19×13cm・高さ約4cm（四隅をプラホックで留めてトレーに）／点線が折り目です',
     sides: [ { key: 'sheet', label: '全面', w: 279, h: 216 } ],
     /* 生地＝デザイン＝279×216mm（横長）。縁は5mm折り返して縫う（ほつれ止め）。プリントが見える面＝トレーの内側 */
@@ -595,6 +609,7 @@ const PRODUCTS = [
     priceLabel: 'DCF 1.0oz・1.43oz ¥5,900／DCFハイブリッド ¥6,900',
     url: 'https://shop.flg-gear.jp/items/168876444',
     shape: 'tray',
+    thumb: 'assets/thumbs/tray_a3.jpg',
     note: '入稿シートは縦長279×432mm／四隅をプラホックで留めるトレー／点線が折り目です',
     sides: [ { key: 'sheet', label: '全面', w: 279, h: 432 } ],
     /* 生地279×432mm。縁5mm折返しはA4版の仕様を踏襲 */
@@ -618,12 +633,14 @@ const PRODUCTS = [
      寸法・位置はユーザーのカットライン画像（300dpi）から測った値。入稿データはサンプル画像と同じ用紙サイズ・同じ位置 */
   canProduct({
     id: '168905103', oldIds: ['CAN110'],   /* 2026-12-11 BASE登録前の仮ID */ name: 'OD110缶ケース', price: 4400, note: '仕上がり 約 直径9cm × 高さ7.7cm（OD110缶用）',
+    thumb: 'assets/thumbs/can110.jpg',
     side: { x: 6.86, y: 13.46, wt: 315.04, wb: 294.98, h: 99.02 },
     bottom: { x: 318.05, y: 11.03, d: 104.1 },
     sheets: [ { w: 432.05, h: 279.06, px: [5103, 3296], label: '側面・底面（A3横）', name: '432x279mm', place: ['side', 'bottom'] } ],
   }),
   canProduct({
     id: '168905136', oldIds: ['CAN250'],   /* 2026-12-11 BASE登録前の仮ID */ name: 'OD250缶ケース', price: 4900, note: '仕上がり 約 直径10.9cm × 高さ10.9cm（OD250缶用）',
+    thumb: 'assets/thumbs/can250.jpg',
     side: { x: 4.91, y: 4.95, wt: 375.24, wb: 356.11, h: 129.97 },
     bottom: { x: 7.2, y: 8.21, d: 123.19 },
     sheets: [ { w: 432.05, h: 279.06, px: [5103, 3296], label: '側面（A3横）', name: '側面_432x279mm', place: ['side'] },
@@ -631,6 +648,7 @@ const PRODUCTS = [
   }),
   canProduct({
     id: '168905184', oldIds: ['CUP400'],   /* 2026-12-11 BASE登録前の仮ID */ name: 'Ti400ケース', price: 5300, note: '仕上がり 約 直径12cm × 高さ12.6cm（エバニュー Ti 400FD Cup用）',
+    thumb: 'assets/thumbs/ti400.jpg',
     side: { x: 9.95, y: 10.03, wt: 401.19, wb: 390.23, h: 148.04 },
     bottom: { x: 135.83, y: 9.14, d: 134.15 },
     sheets: [ { w: 558.04, h: 216.07, px: [6591, 2552], label: '側面（558×216mm）', name: '側面_558x216mm', place: ['side'] },
@@ -638,6 +656,7 @@ const PRODUCTS = [
   }),
   canProduct({
     id: '168905201', oldIds: ['CUP570'],   /* 2026-12-11 BASE登録前の仮ID */ name: 'Ti570ケース', price: 5400, note: '仕上がり 約 直径13.6cm × 高さ13.1cm（エバニュー Ti 570FD Cup用）',
+    thumb: 'assets/thumbs/ti570.jpg',
     side: { x: 9.91, y: 10.03, wt: 452.2, wb: 441.2, h: 154.1 },
     bottom: { x: 119.8, y: 9.06, d: 150.11 },
     sheets: [ { w: 558.04, h: 216.07, px: [6591, 2552], label: '側面（558×216mm）', name: '側面_558x216mm', place: ['side'] },
@@ -651,6 +670,7 @@ const PRODUCTS = [
     name:'ジブンノ カスタムプレート用レッグ',
     price:2900, priceLabel:'¥2,900', url:'https://shop.flg-gear.jp/items/153920736',
     shape:'fieldLeg', fieldLeg:{min:55,max:150,def:55},
+    thumb:'assets/thumbs/fieldleg.jpg',
     note:'エバニューTi Plank B5、TAKE A HIKE ULチタンプレート、FIELD RECORD カーボンフィールドプレート共通のカスタムレッグです。テーブル天板高を50〜145mm・1mm刻みで選択できます（レッグ全長は天板高＋5mm、最大150mm）。高さが増すほど安定感が下がります。6mmネオジム磁石用の内部穴と両端の取付形状を保ち、選んだ色とエンボス文字を反映した脚1本分のSTLを入稿できます。',
     sides:[{key:'emboss',label:'エンボス設定',w:55,h:6,optional:true}],
     finish:{x:0,y:0,w:55,h:6,r:0},safe:0,
@@ -688,9 +708,10 @@ function stackSackProduct() {
     inset:[CAN.fold,CAN.seam,CAN.seam,CAN.seam] };
   const bottom = { key:'bottom', label:'底面', w:274.066, h:164.084,
     cut:{poly:stackSackBottomOutline(274.066,164.084), path:stackSackBottomCutPath(274.066,164.084)}, inset:CAN.seam };
-  const p = { id:'STACK35', oldIds:[], name:'クイックリリース自立スタッフサック（STACK35シリーズ）',
-    price:11900, priceLabel:'側面DCF 1.43oz・底面DCF 1.43oz ¥11,900／底面DCFハイブリッド ¥13,400', url:'',
+  const p = { id:'STACK35', oldIds:['168965301'], name:'クイックリリース自立スタッフサック（STACK35シリーズ）',
+    price:11900, priceLabel:'側面DCF 1.43oz・底面DCF 1.43oz ¥11,900／底面DCFハイブリッド ¥13,400', url:'https://shop.flg-gear.jp/items/168965301',
     shape:'stackSack', staffSack:{min:100,max:251,def:finishedH},
+    thumb:'assets/thumbs/stack35.jpg',
     note:'仕上がり 約26×15×高さ19cm／側面高さは100mm以上、1mm刻みで設定できます。底面の形は添付参考形状に沿います。',
     sides:[side,bottom], finish:{x:7,y:CAN.fold,w:side.w-14,h:finishedH,r:0}, safe:3,
     sheets:[], parts:[THREAD,STD_PARTS[2],{key:'tpu',label:'TPUつまみ',colors:[]}] };
@@ -725,11 +746,12 @@ function canProduct(o) {
     noHybrid: true,
     priceLabel: o.price ? `DCF 1.0oz・1.43oz ¥${o.price.toLocaleString()}` : '価格未定',
     shape: 'can',
+    thumb: o.thumb || '',
     note: o.note + '／側面の生地を筒にして底の円と縫い合わせます。側面の左右の端はつながります／上15mmは内側へ折り返してパラコードを通します',
     sides: [side, bottom],
     sheets: o.sheets.map((sh) => ({ ...sh, place: sh.place.map((k) => ({ key: k, x: pos[k][0], y: pos[k][1] })) })),
     safe: 3,
-    parts: [STD_PARTS[2], THREAD],
+    parts: [STD_PARTS[2], THREAD, { key: 'tpu', label: 'TPUつまみ', colors: [] }],
   };
   // 縫い目：折り返した上端から10mm（パラコードの通し口）。表から見える
   const g = canSeams(side), sy = CAN.fold + CAN.channel;
@@ -758,6 +780,7 @@ function cookerProduct(size) {
     price: prices[size], url: 'https://shop.flg-gear.jp/items/' + id,
     noHybrid: true, priceLabel: `DCF 1.0oz・1.43oz ¥${prices[size].toLocaleString()}`,
     shape: 'can', cooker: true, cookerSize: size,
+    thumb: size === 'L' ? 'assets/thumbs/cooker_l.jpg' : 'assets/thumbs/cooker_m.jpg',
     sides: [{ key: 'side', label: '側面' }, { key: 'bottom', label: '底面', optional: true }],
     sheets: [], safe: 3, note: '',
     parts: [STD_PARTS[2], THREAD, { key: 'tpu', label: 'TPUつまみ', colors: [] }],
@@ -947,12 +970,48 @@ const curSide = () => state.product.sides[state.side];
 const curLayer = () => layerFor(curSide().key);
 
 /* ---------- 初期化 ---------- */
+function buildProductGrid(active) {
+  const grid = $('productGrid'); if (!grid) return;
+  grid.innerHTML = '';
+  PRODUCTS.forEach((p, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'product-card' + (i === active ? ' active' : '');
+    btn.setAttribute('role', 'option');
+    btn.setAttribute('aria-selected', i === active ? 'true' : 'false');
+    btn.dataset.index = String(i);
+    const img = document.createElement('img');
+    img.src = p.thumb || 'assets/thumbs/flat.jpg';
+    img.alt = '';
+    img.loading = 'lazy';
+    const name = document.createElement('div');
+    name.className = 'product-card-name';
+    name.textContent = p.name;
+    const price = document.createElement('div');
+    price.className = 'product-card-price';
+    price.textContent = p.priceLabel || ('¥' + p.price.toLocaleString());
+    btn.append(img, name, price);
+    btn.onclick = () => { selectProduct(i); scheduleSave(); };
+    grid.appendChild(btn);
+  });
+}
+function syncProductPicker(i) {
+  if ($('product')) $('product').value = i;
+  const grid = $('productGrid');
+  if (!grid) return;
+  grid.querySelectorAll('.product-card').forEach((el) => {
+    const on = +el.dataset.index === i;
+    el.classList.toggle('active', on);
+    el.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+}
 function init() {
   PRODUCTS.forEach((p, i) => {
     const o = document.createElement('option');
     o.value = i; o.textContent = `${p.name}（${p.priceLabel || '¥' + p.price.toLocaleString()}）`;
     $('product').appendChild(o);
   });
+  buildProductGrid(0);
   $('product').onchange = () => { selectProduct(+$('product').value); scheduleSave(); };
   $('gusset').oninput = () => { applyGusset($('gusset').value); renderAll(); };
   $('stackHeight').oninput = () => { applyStackSackHeight($('stackHeight').value); renderAll(); };
@@ -1154,7 +1213,7 @@ function selectProduct(i) {
   state.bottomMaterial = 'dcf';
   state.product.parts.forEach((pt) => { state.colors[pt.key] = 0; });
   state.tpuStockVerified = !state.product.parts.some((pt) => pt.key === 'tpu');
-  $('product').value = i;
+  syncProductPicker(i);
   $('gussetBox').classList.toggle('hidden', !state.product.gusset);
   if (state.product.gusset) { const g = state.product.gusset; $('gusset').min = g.min; $('gusset').max = g.max; applyGusset(g.def); } else state.gusset = null;
   $('stackHeightBox').classList.toggle('hidden', !state.product.staffSack);
