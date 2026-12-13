@@ -647,11 +647,11 @@ const PRODUCTS = [
   cookerProduct('L'),
   stackSackProduct(),
   {
-    id:'FIELDLEG_CUSTOM', oldIds:['153920736'],
-    name:'FIELD RECORD カーボンフィールドプレート用カスタムレッグ',
+    id:'FIELDLEG_CUSTOM', oldIds:['153920736','145641278','145641256','145641268','145641264'],
+    name:'ジブンノ カスタムプレート用レッグ',
     price:2900, priceLabel:'¥2,900', url:'https://shop.flg-gear.jp/items/153920736',
     shape:'fieldLeg', fieldLeg:{min:55,max:150,def:55},
-    note:'FIELD RECORD カーボンフィールドプレート用レッグ。テーブル天板高を50〜145mm・1mm刻みで選択できます（レッグ全長は天板高＋5mm、最大150mm）。高さが増すほど安定感が下がります。6mmネオジム磁石用の内部穴と両端の取付形状を保ち、選んだ色とエンボス文字を反映した脚1本分のSTLを入稿できます。',
+    note:'エバニューTi Plank B5、TAKE A HIKE ULチタンプレート、FIELD RECORD カーボンフィールドプレート共通のカスタムレッグです。テーブル天板高を50〜145mm・1mm刻みで選択できます（レッグ全長は天板高＋5mm、最大150mm）。高さが増すほど安定感が下がります。6mmネオジム磁石用の内部穴と両端の取付形状を保ち、選んだ色とエンボス文字を反映した脚1本分のSTLを入稿できます。',
     sides:[{key:'emboss',label:'エンボス設定',w:55,h:6,optional:true}],
     finish:{x:0,y:0,w:55,h:6,r:0},safe:0,
     parts:[{key:'legColor',label:'レッグカラー',colors:[
@@ -920,6 +920,7 @@ const finishOf = (s) => s.finish || state.product.finish;
 
 /* 素材の説明（注文前に違いが分かるように。2026-12-11 ユーザー指示） */
 function materialHtml(p) {
+  if (p.fieldLeg) return '';
   if (p.staffSack) return '<b>素材</b><ul><li>側面：DCF 1.43ozのみ（張りを持たせるため）</li><li>底面：DCF 1.43oz（基本価格）／DCFハイブリッド（＋¥1,500）</li></ul>';
   const dcf = '<li><b>DCF 1.0oz／DCF 1.43oz</b>（同じ価格）：2つの違いは厚みと生地の硬さです（1.43ozのほうが厚く、ハリがあります）。どちらも半透明で、透けやすい素材です。</li>';
   const hybrid = p.noHybrid
@@ -2948,6 +2949,6 @@ $('saveReceiptImg').onclick = () => {
 window.addEventListener('resize', () => renderPreview());
 init();
 </script>
-<script src="viewer.js?v=202612131148_drawstring_fold_upright"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=202612131244_drawstring_fold_upright"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>

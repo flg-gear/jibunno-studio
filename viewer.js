@@ -319,17 +319,18 @@
     const minY=11.5,maxY=39.75,delta=L-55,warp=y=>y<=minY?y:y>=maxY?y+delta:minY+(y-minY)*(1+delta/(maxY-minY));
     const toSceneY=y=>warp(y)-L/2,shape=new T.Shape();
     // 元STLの上面外周を採寸した輪郭。長さ調整は受付側のSTL変形と同じ区間に適用する。
-    const profile=[[6,51.66],[6,53.59],[5.59,54],[-3.59,54],[-6,51.59],[-6,3.41],[-2.25,0],[1.5,3.41],[1.5,46],[5.59,46],[6,46.41],[6,48.34],[4.59,49.75],[-2,49.75],[-2,50.25],[4.59,50.25],[6,51.66]];
+    // 元STL（z=5面）の外周を採寸。地面側の先端から上端フックまで輪郭を合わせる。
+    const profile=[[3.75,3.41],[3.75,46],[7.84,46],[8.25,46.41],[8.25,48.34],[6.84,49.75],[.25,49.75],[.25,50.25],[6.84,50.25],[8.25,51.66],[8.25,53.59],[7.84,54],[-1.34,54],[-3.75,51.59],[-3.75,3.41],[-1.34,1],[1.34,1]];
     profile.forEach(([x,y],i)=>{const yy=toSceneY(y);if(!i)shape.moveTo(x,yy);else shape.lineTo(x,yy);});shape.closePath();
-    // 地面側の三角形状の突起に、パラコードを通す貫通穴を設ける。
-    const cordHole=new T.Path();cordHole.absellipse(-2.25,toSceneY(2.85),1.65,1.65,0,Math.PI*2,false,0);shape.holes.push(cordHole);
-    const geom=new T.ExtrudeGeometry(shape,{depth:4.8,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.55,bevelThickness:.55,curveSegments:12});
-    geom.translate(0,0,-2.4);geom.computeVertexNormals();
+    // 元STLのパラコード穴は中心(x=0,y=8)、直径7mm。旧プレビューより大きく、実際の位置へ移動。
+    const cordHole=new T.Path();cordHole.absellipse(0,toSceneY(8),3.5,3.5,0,Math.PI*2,false,0);shape.holes.push(cordHole);
+    const geom=new T.ExtrudeGeometry(shape,{depth:5,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.5,bevelThickness:.5,curveSegments:24});
+    geom.translate(0,0,-2.5);geom.computeVertexNormals();
     const body=new T.Mesh(geom,mat);body.castShadow=true;body.receiveShadow=true;pouch.add(body);
-    // コード穴の内側にある片側の三角錐状の盛り上がり（実物写真に合わせる）。
-    const eyeBoss=new T.Mesh(new T.ConeGeometry(1.65,1.15,3),mat);
+    // 穴の片側にある三角錐状の隆起を表示。底面はレッグ面に接し、頂点は外側へ向ける。
+    const eyeBoss=new T.Mesh(new T.ConeGeometry(2,1.5,3),mat);
     eyeBoss.rotation.x=Math.PI/2;eyeBoss.rotation.z=Math.PI/6;
-    eyeBoss.position.set(-2.25,toSceneY(5.3),2.72);eyeBoss.castShadow=true;eyeBoss.receiveShadow=true;pouch.add(eyeBoss);
+    eyeBoss.position.set(1.35,toSceneY(8),3.25);eyeBoss.castShadow=true;eyeBoss.receiveShadow=true;pouch.add(eyeBoss);
     if(state.fieldLegText){
       const cv=document.createElement('canvas');cv.width=416;cv.height=64;const c=cv.getContext('2d');
       c.clearRect(0,0,cv.width,cv.height);c.font='700 36px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';c.textAlign='center';c.textBaseline='middle';
