@@ -513,7 +513,7 @@ const PRODUCTS = [
     finish: { x: 7, y: 10, w: 202, h: 130, r: 2 },
     /* 実際の入稿データ：A4縦1枚（216×280mm）。上半分に表面、下半分に裏面を180°回転して配置し、下端（中央）で折る */
     photo: { base: 'assets/flat_a4/' },   /* 写真風イメージの素材（IMG_1204から印刷を消して作成） */
-    thumb: 'assets/thumbs/flat.jpg',
+    thumb: 'assets/thumbs/flat.jpg?v=202612131630',
     sheet: { w: 216, h: 280, cut:{poly:[[0,0],[216,0],[216,280],[0,280]]}, place: [ { key: 'front', x: 0, y: 0, rot: 0 }, { key: 'back', x: 0, y: 140, rot: 180 } ] },
     safe: 6,
     zipper: 'top',
@@ -530,7 +530,7 @@ const PRODUCTS = [
     noHybrid: true,
     url: 'https://shop.flg-gear.jp/items/168980004',
     shape: 'drawstring',
-    thumb: 'assets/thumbs/drawstring.jpg',
+    thumb: 'assets/thumbs/drawstring.jpg?v=202612131630',
     note: '仕上がり目安 約 縦19cm × 横13cm／チャンファーのない長方形です。生地は216×279mm。上部を折り返してパラコードを通し、側面を縫い合わせます。',
     sides: [{ key: 'sheet', label: '全面', w: 216, h: 279 }],
     finish: { x: 15, y: 7, w: 194, h: 265, r: 0 },
@@ -548,7 +548,7 @@ const PRODUCTS = [
     priceLabel: 'DCF 1.0oz・1.43oz ¥4,900／DCFハイブリッド ¥5,900',
     url: 'https://shop.flg-gear.jp/items/168876366',
     photo: { base: 'assets/box_a4/' },   /* 写真風の素材（IMG_8628から印刷を消して作成：tools/make_box_photo_assets.py） */
-    thumb: 'assets/thumbs/box.jpg',
+    thumb: 'assets/thumbs/box.jpg?v=202612131630',
     shape: 'box',
     note: '仕上がり 約 長さ15cm × 幅7.5cm × マチ7cm／A4サイズ1枚の生地を箱型に縫い上げます（全面プリント）／点線が折り目です',
     sides: [ { key: 'sheet', label: '全面', w: 216, h: 279 } ],
@@ -579,7 +579,7 @@ const PRODUCTS = [
     priceLabel: 'DCF 1.0oz・1.43oz ¥5,900／DCFハイブリッド ¥6,900',
     url: 'https://shop.flg-gear.jp/items/168896224',
     shape: 'box',
-    thumb: 'assets/thumbs/box_gusset.jpg',
+    thumb: 'assets/thumbs/box_gusset.jpg?v=202612131630',
     /* マチ（上面・底面の幅）を5〜9cmで1mm刻みに選べる。生地は216×279mmのまま、
        高さ＝144mm−マチ、長さ＝202mm−高さ。型紙は boxGeometry() で作る */
     gusset: { min: 50, max: 90, def: 70 },
@@ -603,7 +603,7 @@ const PRODUCTS = [
     priceLabel: 'DCF 1.0oz・1.43oz ¥4,900／DCFハイブリッド ¥5,900',
     url: 'https://shop.flg-gear.jp/items/168876400',
     shape: 'tray',
-    thumb: 'assets/thumbs/tray_a4.jpg',
+    thumb: 'assets/thumbs/tray_a4.jpg?v=202612131630',
     note: '平置き 約26.5×20.5cm／立ち上げ時 約19×13cm・高さ約4cm（四隅をプラホックで留めてトレーに）／点線が折り目です',
     sides: [ { key: 'sheet', label: '全面', w: 279, h: 216 } ],
     /* 生地＝デザイン＝279×216mm（横長）。縁は5mm折り返して縫う（ほつれ止め）。プリントが見える面＝トレーの内側 */
@@ -631,7 +631,7 @@ const PRODUCTS = [
     priceLabel: 'DCF 1.0oz・1.43oz ¥5,900／DCFハイブリッド ¥6,900',
     url: 'https://shop.flg-gear.jp/items/168876444',
     shape: 'tray',
-    thumb: 'assets/thumbs/tray_a3.jpg',
+    thumb: 'assets/thumbs/tray_a3.jpg?v=202612131630',
     note: '入稿シートは縦長279×432mm／四隅をプラホックで留めるトレー／点線が折り目です',
     sides: [ { key: 'sheet', label: '全面', w: 279, h: 432 } ],
     /* 生地279×432mm。縁5mm折返しはA4版の仕様を踏襲 */
@@ -655,14 +655,14 @@ const PRODUCTS = [
      寸法・位置はユーザーのカットライン画像（300dpi）から測った値。入稿データはサンプル画像と同じ用紙サイズ・同じ位置 */
   canProduct({
     id: '168905103', oldIds: ['CAN110'],   /* 2026-12-11 BASE登録前の仮ID */ name: 'OD110缶ケース', price: 4400, note: '仕上がり 約 直径9cm × 高さ7.7cm（OD110缶用）',
-    thumb: 'assets/thumbs/can110.jpg',
+    thumb: 'assets/thumbs/can110.jpg?v=202612131630',
     side: { x: 6.86, y: 13.46, wt: 315.04, wb: 294.98, h: 99.02 },
     bottom: { x: 318.05, y: 11.03, d: 104.1 },
     sheets: [ { w: 432.05, h: 279.06, px: [5103, 3296], label: '側面・底面（A3横）', name: '432x279mm', place: ['side', 'bottom'] } ],
   }),
   canProduct({
     id: '168905136', oldIds: ['CAN250'],   /* 2026-12-11 BASE登録前の仮ID */ name: 'OD250缶ケース', price: 4900, note: '仕上がり 約 直径10.9cm × 高さ10.9cm（OD250缶用）',
-    thumb: 'assets/thumbs/can250.jpg',
+    thumb: 'assets/thumbs/can250.jpg?v=202612131630',
     side: { x: 4.91, y: 4.95, wt: 375.24, wb: 356.11, h: 129.97 },
     bottom: { x: 7.2, y: 8.21, d: 123.19 },
     sheets: [ { w: 432.05, h: 279.06, px: [5103, 3296], label: '側面（A3横）', name: '側面_432x279mm', place: ['side'] },
@@ -670,7 +670,7 @@ const PRODUCTS = [
   }),
   canProduct({
     id: '168905184', oldIds: ['CUP400'],   /* 2026-12-11 BASE登録前の仮ID */ name: 'Ti400ケース', price: 5300, note: '仕上がり 約 直径12cm × 高さ12.6cm（エバニュー Ti 400FD Cup用）',
-    thumb: 'assets/thumbs/ti400.jpg',
+    thumb: 'assets/thumbs/ti400.jpg?v=202612131630',
     side: { x: 9.95, y: 10.03, wt: 401.19, wb: 390.23, h: 148.04 },
     bottom: { x: 135.83, y: 9.14, d: 134.15 },
     sheets: [ { w: 558.04, h: 216.07, px: [6591, 2552], label: '側面（558×216mm）', name: '側面_558x216mm', place: ['side'] },
@@ -678,7 +678,7 @@ const PRODUCTS = [
   }),
   canProduct({
     id: '168905201', oldIds: ['CUP570'],   /* 2026-12-11 BASE登録前の仮ID */ name: 'Ti570ケース', price: 5400, note: '仕上がり 約 直径13.6cm × 高さ13.1cm（エバニュー Ti 570FD Cup用）',
-    thumb: 'assets/thumbs/ti570.jpg',
+    thumb: 'assets/thumbs/ti570.jpg?v=202612131630',
     side: { x: 9.91, y: 10.03, wt: 452.2, wb: 441.2, h: 154.1 },
     bottom: { x: 119.8, y: 9.06, d: 150.11 },
     sheets: [ { w: 558.04, h: 216.07, px: [6591, 2552], label: '側面（558×216mm）', name: '側面_558x216mm', place: ['side'] },
@@ -692,7 +692,7 @@ const PRODUCTS = [
     name:'ジブンノ カスタムプレート用レッグ',
     price:2900, priceLabel:'¥2,900', url:'https://shop.flg-gear.jp/items/153920736',
     shape:'fieldLeg', fieldLeg:{min:55,max:150,def:55},
-    thumb:'assets/thumbs/fieldleg.jpg',
+    thumb:'assets/thumbs/fieldleg.jpg?v=202612131630',
     note:'エバニューTi Plank B5、TAKE A HIKE ULチタンプレート、FIELD RECORD カーボンフィールドプレート共通のカスタムレッグです。テーブル天板高を50〜145mm・1mm刻みで選択できます（レッグ全長は天板高＋5mm、最大150mm）。高さが増すほど安定感が下がります。6mmネオジム磁石用の内部穴と両端の取付形状を保ち、選んだ色とエンボス文字を反映した脚1本分のSTLを入稿できます。',
     sides:[{key:'emboss',label:'エンボス設定',w:55,h:6,optional:true}],
     finish:{x:0,y:0,w:55,h:6,r:0},safe:0,
@@ -733,7 +733,7 @@ function stackSackProduct() {
   const p = { id:'STACK35', oldIds:['168965301'], name:'クイックリリース自立スタッフサック（STACK35シリーズ）',
     price:11900, priceLabel:'側面DCF 1.43oz・底面DCF 1.43oz ¥11,900／底面DCFハイブリッド ¥13,400', url:'https://shop.flg-gear.jp/items/168965301',
     shape:'stackSack', staffSack:{min:100,max:251,def:finishedH},
-    thumb:'assets/thumbs/stack35.jpg',
+    thumb:'assets/thumbs/stack35.jpg?v=202612131630',
     note:'仕上がり 約26×15×高さ19cm／側面高さは100mm以上、1mm刻みで設定できます。底面の形は添付参考形状に沿います。',
     sides:[side,bottom], finish:{x:7,y:CAN.fold,w:side.w-14,h:finishedH,r:0}, safe:3,
     sheets:[], parts:[THREAD,STD_PARTS[2],{key:'tpu',label:'TPUつまみ',colors:[]}] };
@@ -802,7 +802,7 @@ function cookerProduct(size) {
     price: prices[size], url: 'https://shop.flg-gear.jp/items/' + id,
     noHybrid: true, priceLabel: `DCF 1.0oz・1.43oz ¥${prices[size].toLocaleString()}`,
     shape: 'can', cooker: true, cookerSize: size,
-    thumb: size === 'L' ? 'assets/thumbs/cooker_l.jpg' : 'assets/thumbs/cooker_m.jpg',
+    thumb: size === 'L' ? 'assets/thumbs/cooker_l.jpg?v=202612131630' : 'assets/thumbs/cooker_m.jpg?v=202612131630',
     sides: [{ key: 'side', label: '側面' }, { key: 'bottom', label: '底面', optional: true }],
     sheets: [], safe: 3, note: '',
     parts: [STD_PARTS[2], THREAD, { key: 'tpu', label: 'TPUつまみ', colors: [] }],
@@ -1034,7 +1034,7 @@ function buildProductGrid(active) {
     btn.setAttribute('aria-selected', i === active ? 'true' : 'false');
     btn.dataset.index = String(i);
     const img = document.createElement('img');
-    img.src = p.thumb || 'assets/thumbs/flat.jpg';
+    img.src = p.thumb || 'assets/thumbs/flat.jpg?v=202612131630';
     img.alt = '';
     img.loading = 'lazy';
     const name = document.createElement('div');
