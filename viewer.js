@@ -318,34 +318,29 @@
     const L=state.fieldLegLength||55,color=partColor('legColor'),mat=new T.MeshStandardMaterial({color,roughness:.56,metalness:.03});
     const minY=11.5,maxY=39.75,delta=L-55,warp=y=>y<=minY?y:y>=maxY?y+delta:minY+(y-minY)*(1+delta/(maxY-minY));
     const toSceneY=y=>warp(y)-L/2,shape=new T.Shape();
-    // 元STLの上面外周を採寸した輪郭。長さ調整は受付側のSTL変形と同じ区間に適用する。
-    // 元STL（z=5面）の外周を採寸。地面側の先端から上端フックまで輪郭を合わせる。
+    // 元STL（z=5面）外周。長さ調整は受付側のSTL変形と同じ区間に適用する。
+    // 先端は短いフラット＋面取り（尖らせない）。穴は先端寄りの小径貫通穴。
     const profile=[[3.75,3.41],[3.75,46],[7.84,46],[8.25,46.41],[8.25,48.34],[6.84,49.75],[.25,49.75],[.25,50.25],[6.84,50.25],[8.25,51.66],[8.25,53.59],[7.84,54],[-1.34,54],[-3.75,51.59],[-3.75,3.41],[-1.34,1],[1.34,1]];
     profile.forEach(([x,y],i)=>{const yy=toSceneY(y);if(!i)shape.moveTo(x,yy);else shape.lineTo(x,yy);});shape.closePath();
-    // 元STLのパラコード穴は中心(x=0,y=8)、直径7mm。旧プレビューより大きく、実際の位置へ移動。
-    const cordHole=new T.Path();cordHole.absellipse(0,toSceneY(8),3.5,3.5,0,Math.PI*2,false,0);shape.holes.push(cordHole);
-    const geom=new T.ExtrudeGeometry(shape,{depth:5,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.5,bevelThickness:.5,curveSegments:24});
+    // パラコード穴：先端幅〜7.5mmに対し実物は約1/3〜1/4。Ø7は誤判定だったため Ø3.5（r=1.75）へ戻す。
+    const rHole=1.75, holeYLocal=5.6;
+    const cordHole=new T.Path();cordHole.absellipse(0,toSceneY(holeYLocal),rHole,rHole,0,Math.PI*2,false,0);shape.holes.push(cordHole);
+    const geom=new T.ExtrudeGeometry(shape,{depth:5,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.45,bevelThickness:.45,curveSegments:24});
     geom.translate(0,0,-2.5);geom.computeVertexNormals();
     const body=new T.Mesh(geom,mat);body.castShadow=true;body.receiveShadow=true;pouch.add(body);
-    // スタッキング用の円錐突起（凹凸の凸・穴の片側だけ）。
-    // 実物写真どおり、穴まわりが円錐状に盛り上がり、先端は穴径近くまですぼまる。
-    const holeY=toSceneY(8), faceZ=-2.55, bossH=3.4, rHole=3.5, rBase=4.85, rTip=3.65;
+    // スタッキング用の円錐ボス（穴の片側だけ）。実物は穴まわりの低い円錐台リング。
+    const holeY=toSceneY(holeYLocal), faceZ=-2.55, bossH=1.85, rBase=2.55, rTip=1.95;
     const bossProfile=[
-      new T.Vector2(rHole+0.06,0),
+      new T.Vector2(rHole+0.05,0),
       new T.Vector2(rBase,0),
-      new T.Vector2(rBase-0.15,bossH*0.35),
+      new T.Vector2(rBase-0.08,bossH*0.4),
       new T.Vector2(rTip,bossH),
-      new T.Vector2(rHole+0.06,bossH),
+      new T.Vector2(rHole+0.05,bossH),
     ];
-    const eyeBoss=new T.Mesh(new T.LatheGeometry(bossProfile,64),mat);
+    const eyeBoss=new T.Mesh(new T.LatheGeometry(bossProfile,48),mat);
     eyeBoss.rotation.x=-Math.PI/2; // +Y → −Z（カメラ側の面から外へ）
     eyeBoss.position.set(0,holeY,faceZ);
     eyeBoss.castShadow=true;eyeBoss.receiveShadow=true;pouch.add(eyeBoss);
-    // 三角錐ガイド（穴の胴側）
-    const tooth=new T.Mesh(new T.ConeGeometry(2.05,3.0,3),mat);
-    tooth.rotation.x=-Math.PI/2; tooth.rotation.z=Math.PI/6;
-    tooth.position.set(0,holeY+(rHole+1.35),faceZ-3.0/2);
-    tooth.castShadow=true;tooth.receiveShadow=true;pouch.add(tooth);
     if(state.fieldLegText){
       const cv=document.createElement('canvas');cv.width=416;cv.height=64;const c=cv.getContext('2d');
       c.clearRect(0,0,cv.width,cv.height);c.font='700 36px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';c.textAlign='center';c.textBaseline='middle';

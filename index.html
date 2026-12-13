@@ -2318,14 +2318,15 @@ function renderFieldLegPreview() {
   cv.width=620;cv.height=390;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);
   c.fillStyle='#f0efec';c.fillRect(0,0,cv.width,cv.height);
   const scale=5.6,left=112,top=148,delta=L-55,warp=y=>y<=11.5?y:y>=39.75?y+delta:11.5+(y-11.5)*(1+delta/(39.75-11.5));
-  // 元STL上面の外周を簡易表示。内部の磁石穴はイラストに表示しない。
-  const outline=[[6,51.66],[6,53.59],[5.59,54],[-3.59,54],[-6,51.59],[-6,3.41],[-3.59,1],[-.91,1],[1.5,3.41],[1.5,46],[5.59,46],[6,46.41],[6,48.34],[4.59,49.75],[-2,49.75],[-2,50.25],[4.59,50.25],[6,51.66]];
-  const map=(x,y)=>[left+warp(y)*scale,top+(x+7)*scale];
+  // 3Dと同じ元STL外周。パラコード穴は先端寄りの小径。内部磁石穴は非表示。
+  const outline=[[3.75,3.41],[3.75,46],[7.84,46],[8.25,46.41],[8.25,48.34],[6.84,49.75],[.25,49.75],[.25,50.25],[6.84,50.25],[8.25,51.66],[8.25,53.59],[7.84,54],[-1.34,54],[-3.75,51.59],[-3.75,3.41],[-1.34,1],[1.34,1]];
+  const map=(x,y)=>[left+warp(y)*scale,top+(x+4)*scale];
   c.fillStyle='rgba(45,40,34,.18)';c.beginPath();c.ellipse(left+L*scale/2,top+42,L*scale*.44,11,0,0,Math.PI*2);c.fill();
   c.beginPath();outline.forEach(([x,y],i)=>{const [px,py]=map(x,y);if(!i)c.moveTo(px,py);else c.lineTo(px,py);});c.closePath();
   c.fillStyle=color;c.strokeStyle='rgba(27,27,27,.58)';c.lineWidth=2;c.fill();c.stroke();
+  const [hx,hy]=map(0,5.6);c.beginPath();c.arc(hx,hy,1.75*scale,0,Math.PI*2);c.fillStyle='#f0efec';c.fill();c.strokeStyle='rgba(27,27,27,.45)';c.lineWidth=1.2;c.stroke();
   const centerY=(warp(11.5)+warp(39.75))/2;
-  if(state.fieldLegText){c.save();c.translate(left+centerY*scale,top+4.75*scale);c.font='bold 15px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='rgba(255,255,255,.82)';c.fillText(state.fieldLegText,0,0,Math.max(20,Math.min(26,L-28)*scale));c.restore();}
+  if(state.fieldLegText){c.save();c.translate(left+centerY*scale,top+4*scale);c.font='bold 15px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='rgba(255,255,255,.82)';c.fillText(state.fieldLegText,0,0,Math.max(20,Math.min(26,L-28)*scale));c.restore();}
   c.fillStyle='#494640';c.font='15px sans-serif';c.textAlign='center';c.fillText(`天板高 ${L-5}mm　（レッグ全長 ${L}mm）`,310,340);
   c.textAlign='start';
 }
@@ -3238,6 +3239,6 @@ $('saveReceiptImg').onclick = () => {
 window.addEventListener('resize', () => renderPreview());
 init();
 </script>
-<script src="viewer.js?v=202612131825_fieldleg_cone_v4"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=202612131810_fieldleg_hole_stl"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>
