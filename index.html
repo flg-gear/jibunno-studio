@@ -2074,6 +2074,16 @@ function renderFieldLegPreview() {
   c.fillStyle='#494640';c.font='15px sans-serif';c.textAlign='center';c.fillText(`天板高 ${L-5}mm　（レッグ全長 ${L}mm）`,310,340);
   c.textAlign='start';
 }
+/* クッカーケースM基準の共通パーツ（イラスト）：円筒＋ボタンのコードロック、窓付き細長いTPU枠 */
+function drawCordLock2D(c, lx, ly) {
+  c.fillStyle = '#141414'; c.beginPath(); c.roundRect(lx, ly - 3, 10, 6, 1.6); c.fill();
+  c.fillStyle = '#202020'; c.beginPath(); c.roundRect(lx - 1.7, ly - 3.9, 1.9, 7.8, 0.8); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(lx + 0.6, ly - 2, 8.6, 0.8); c.fillRect(lx - 1.2, ly - 3.2, 0.5, 6.4);
+}
+function drawTpuFrame2D(c, cx, t0, tw, tl, color) {
+  c.fillStyle = color; c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 0.4;
+  c.beginPath(); c.roundRect(cx - tw / 2, t0, tw, tl, 2.2); c.roundRect(cx - 1.6, t0 + 3, 3.2, tl - 6, 1.4); c.fill('evenodd'); c.stroke();
+}
 function renderDrawstringPreview() {
   const K=3,p=state.product,s=p.sides[0],pad=30,w=132,h=196,depth=7,top=15;
   preview.width=(w+depth+pad*2)*K; preview.height=(h+pad*2+18)*K;
@@ -2093,17 +2103,16 @@ function renderDrawstringPreview() {
   c.drawImage(panel,0,0,panel.width,30,x+2,y+12,w-4,top);
   c.strokeStyle='rgba(255,255,255,.65)';c.lineWidth=.8;c.beginPath();c.moveTo(x+2,y+13);c.lineTo(x+w-2,y+13);c.stroke();
   c.setLineDash([1.2,1.1]);c.strokeStyle=thread;c.lineWidth=.7;c.beginPath();c.moveTo(x+2,y+top+8);c.lineTo(x+w-2,y+top+8);c.stroke();c.setLineDash([]);
-  // 2本のコードはロックの下でTPUつまみに通して束ね、その先で1つに結ぶ。
+  // クッカーケースMと同じ：出口→コードロック（円筒＋ボタン）→TPU枠→結び目
   const ex=x+4,ey=y+top+5;c.strokeStyle=cord;c.lineWidth=1.8;c.lineCap='round';
-  c.beginPath();c.moveTo(ex,ey-4);c.bezierCurveTo(x-8,ey-7,x-13,ey+1,x-8,ey+6);c.lineTo(x-4,ey+9);c.stroke();
-  c.fillStyle='#202020';c.beginPath();c.roundRect(x-9,ey+3,7,11,3);c.fill();
-  const ty=ey+14,cx=x-7;
-  [-1,1].forEach(d=>{const tx=x-6+d*2;c.strokeStyle=cord;c.lineWidth=1.5;c.beginPath();c.moveTo(tx,ty);c.quadraticCurveTo(tx+d,ty+4,cx+d*.45,ty+8);c.stroke();});
-  c.fillStyle=tpu;c.beginPath();c.roundRect(cx-2.3,ty+5,4.6,10,2);c.fill();
-  c.fillStyle='rgba(238,234,224,.95)';c.beginPath();c.ellipse(cx,ty+8,1.55,1.2,0,0,Math.PI*2);c.fill();
-  c.strokeStyle=cord;c.lineWidth=1.35;c.beginPath();c.moveTo(cx-.7,ty+7);c.lineTo(cx-.5,ty+9);c.moveTo(cx+.7,ty+7);c.lineTo(cx+.5,ty+9);c.stroke();
-  c.strokeStyle=cord;c.lineWidth=1.5;c.beginPath();c.moveTo(cx,ty+15);c.bezierCurveTo(cx+1,ty+18,cx-1,ty+19,cx,ty+21);c.stroke();
-  c.fillStyle=cord;c.beginPath();c.arc(cx,ty+22,2.1,0,Math.PI*2);c.fill();c.beginPath();c.moveTo(cx-2,ty+22);c.lineTo(cx+2,ty+22);c.moveTo(cx,ty+20);c.lineTo(cx,ty+24);c.stroke();
+  c.beginPath();c.moveTo(ex,ey-4);c.bezierCurveTo(x-8,ey-7,x-13,ey+1,x-8,ey+6);c.lineTo(x-5,ey+9);c.stroke();
+  const lx=x-11, ly=ey+8, cx=lx+5;
+  drawCordLock2D(c, lx, ly);
+  const t0=ly+8, tl=16, tw=5.2, kn=t0+tl+2.5;
+  [-1,1].forEach(d=>{c.strokeStyle=cord;c.lineWidth=1.45;c.beginPath();c.moveTo(cx+d*1.2,ly+2);c.lineTo(cx+d*.8,t0+1);c.lineTo(cx+d*.8,kn);c.stroke();});
+  drawTpuFrame2D(c, cx, t0, tw, tl, tpu);
+  c.fillStyle=cord;c.beginPath();c.ellipse(cx,kn+.6,2.0,1.7,0,0,Math.PI*2);c.fill();
+  c.strokeStyle=cord;c.lineWidth=1.2;[-1,1].forEach(d=>{c.beginPath();c.moveTo(cx+d*.55,kn+1.8);c.lineTo(cx+d*1.5,kn+4.2);c.stroke();});
   c.strokeStyle='rgba(45,40,34,.42)';c.lineWidth=.65;body();c.stroke();
   c.fillStyle='#555';c.font='5px sans-serif';c.textAlign='center';c.fillText('完成イメージ（A4-FRAME 巾着）',x+w/2,y+h+10);c.textAlign='start';
 }
@@ -2412,18 +2421,14 @@ function renderCanPreview() {
       if (tpu) {   // コードロック → TPUつまみ（細長い枠。中の窓から2本のコードが見える）→ 結び目（ユーザーの動画 IMG_8072）
         const t0 = yA + 29, tl = 18, tw = 5.4, kn = t0 + tl + 3;
         [-1, 1].forEach((d) => { c.beginPath(); c.moveTo(x0 + d * 1.4, yA + 26); c.lineTo(x0 + d * 0.8, t0 + 1); c.lineTo(x0 + d * 0.8, kn); c.stroke(); });
-        c.fillStyle = tpu.colors[state.colors.tpu]?.hex || '#34312d'; c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 0.4;
-        c.beginPath(); c.roundRect(x0 - tw / 2, t0, tw, tl, 2.2); c.roundRect(x0 - 1.6, t0 + 3, 3.2, tl - 6, 1.4); c.fill('evenodd'); c.stroke();
+        drawTpuFrame2D(c, x0, t0, tw, tl, tpu.colors[state.colors.tpu]?.hex || '#34312d');
         c.fillStyle = cord; c.beginPath(); c.ellipse(x0, kn + 0.8, 2.1, 1.8, 0, 0, Math.PI * 2); c.fill();
         c.strokeStyle = cord; c.lineWidth = 1.1; [-1, 1].forEach((d) => { c.beginPath(); c.moveTo(x0 + d * 0.6, kn + 2); c.lineTo(x0 + d * 1.6, kn + 4.6); c.stroke(); });
       } else {
         c.beginPath(); c.moveTo(x0 - 1.4, yA + 26); c.bezierCurveTo(x0 - 3, yA + 34, x0 + 3, yA + 34, x0 + 1.4, yA + 26); c.stroke();
       }
       // コードロック：円筒の片端に丸いボタン（つば）。コードは円筒をつば寄りで横に貫通（ユーザーの動画 IMG_8073）
-      const ly = yA + 22, lx = x0 - 3.5;
-      c.fillStyle = '#141414'; c.beginPath(); c.roundRect(lx, ly - 3, 10, 6, 1.6); c.fill();
-      c.fillStyle = '#202020'; c.beginPath(); c.roundRect(lx - 1.7, ly - 3.9, 1.9, 7.8, 0.8); c.fill();
-      c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(lx + 0.6, ly - 2, 8.6, 0.8); c.fillRect(lx - 1.2, ly - 3.2, 0.5, 6.4);
+      drawCordLock2D(c, x0 - 3.5, yA + 22);
       c.restore();
     }
     c.save(); c.setTransform(K, 0, 0, K, 0, 0);
@@ -2581,11 +2586,18 @@ function renderStackSackPreview() {
   // 縫い目の縦ラインは、プラパーツ側の中央から下へ続く。
   const seamTop=project(seam[0],topY-11,seam[1]+3),seamBottom=project(seam[0],bottomY+7,seam[1]+3);
   c.save();c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=1.6;c.beginPath();c.moveTo(...seamTop);c.lineTo(...seamBottom);c.stroke();c.strokeStyle=threadHex;c.lineWidth=.8;c.setLineDash([2,2]);c.beginPath();c.moveTo(...seamTop);c.lineTo(...seamBottom);c.stroke();c.setLineDash([]);c.restore();
-  // コードロックとテープを縫い合わせ位置に置き、コードをロックから外へ連続させる。
-  const hardware=project(seam[0],topY-8,seam[1]+7);c.save();c.translate(...hardware);c.fillStyle='#34312d';c.fillRect(-4,-5,8,13);c.fillStyle='#171717';c.beginPath();c.roundRect(1,8,8,14,4);c.fill();
-  c.strokeStyle=p.parts.find(z=>z.key==='cord').colors[state.colors.cord].hex;c.lineWidth=2;c.lineCap='round';c.beginPath();c.moveTo(4,11);c.bezierCurveTo(11,6,15,0,13,-7);c.stroke();c.restore();
+  // クッカーケースMと同じ：テープ出口→コードロック（円筒＋ボタン）→TPU枠→結び目
+  const hardware=project(seam[0],topY-8,seam[1]+7), cordHex=p.parts.find(z=>z.key==='cord').colors[state.colors.cord].hex;
   const tpuColor=p.parts.find(z=>z.key==='tpu').colors[state.colors.tpu]?.hex||'#34312d';
-  c.save();c.translate(hardware[0]+13,hardware[1]-7);c.fillStyle=tpuColor;c.strokeStyle='#292724';c.lineWidth=.8;c.beginPath();c.roundRect(-2,-3,5,7,2.4);c.fill();c.stroke();c.restore();
+  c.save();c.translate(...hardware);c.fillStyle='#34312d';c.fillRect(-4,-5,8,13);
+  drawCordLock2D(c, -2, 10);
+  const t0=20, tl=16, tw=5.4, kn=t0+tl+3;
+  c.strokeStyle=cordHex;c.lineWidth=1.7;c.lineCap='round';
+  [-1,1].forEach(d=>{c.beginPath();c.moveTo(d*1.2,14);c.lineTo(d*.85,t0+1);c.lineTo(d*.85,kn);c.stroke();});
+  drawTpuFrame2D(c, 0, t0, tw, tl, tpuColor);
+  c.fillStyle=cordHex;c.beginPath();c.ellipse(0,kn+.7,2.1,1.8,0,0,Math.PI*2);c.fill();
+  c.strokeStyle=cordHex;c.lineWidth=1.2;[-1,1].forEach(d=>{c.beginPath();c.moveTo(d*.6,kn+2);c.lineTo(d*1.6,kn+4.6);c.stroke();});
+  c.restore();
   c.fillStyle='#282723';c.font='12px sans-serif';c.textAlign='center';c.fillText(`完成イメージ（高さ${state.stackHeight}mm）`,cx,pad+Hc+12);
   const miniY=pad+Hc+42,miniW=164,miniH=142,miniScale=.4;
   const card=(mx)=>{c.save();c.fillStyle='rgba(255,255,255,.72)';c.beginPath();c.roundRect(mx-miniW/2,miniY,miniW,miniH,8);c.fill();c.strokeStyle='rgba(40,39,35,.16)';c.lineWidth=.8;c.stroke();c.restore();};
@@ -2952,6 +2964,6 @@ $('saveReceiptImg').onclick = () => {
 window.addEventListener('resize', () => renderPreview());
 init();
 </script>
-<script src="viewer.js?v=202612131310_cooker_base_ids"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=202612131440_cord_lock_tpu_unify"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>

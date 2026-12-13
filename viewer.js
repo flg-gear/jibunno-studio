@@ -347,6 +347,26 @@
   }
 
   /* A4巾着：長方形の筒。279mm辺の片端を折り、反対端を縫い合わせる。 */
+  /* クッカーケースM基準の共通パーツ（IMG_8072／8073）：円筒＋ボタンのコードロック、窓付き細長いTPU枠 */
+  function makeCordLock3D(lockMat) {
+    const lock = new T.Group();
+    const barrel = new T.Mesh(new T.CylinderGeometry(3, 3, 10, 24), lockMat);
+    barrel.rotation.z = Math.PI / 2; barrel.position.x = 1.5; barrel.castShadow = true; lock.add(barrel);
+    const button = new T.Mesh(new T.CylinderGeometry(3.9, 3.9, 1.6, 24), lockMat);
+    button.rotation.z = Math.PI / 2; button.position.x = -4.3; button.castShadow = true; lock.add(button);
+    return lock;
+  }
+  function makeTpuFrame3D(tpuMat, tl = 22, tw = 6.5) {
+    const rr = (s, x, y, w, h, r) => {
+      s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
+      s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
+      s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+    };
+    const sh = new T.Shape(); rr(sh, -tw / 2, -tl, tw, tl, 2.6);
+    const hole = new T.Path(); rr(hole, -1.9, -tl + 3.5, 3.8, tl - 7, 1.6); sh.holes.push(hole);
+    return new T.Mesh(new T.ExtrudeGeometry(sh, { depth: 2.4, bevelEnabled: true, bevelThickness: 0.4, bevelSize: 0.4, bevelSegments: 2 }), tpuMat);
+  }
   function drawstringPanelCanvas(key, half, px = 5) {
     const s = state.product.sides[0], src = document.createElement('canvas');
     src.width = Math.round(s.w * px); src.height = Math.round(s.h * px);
@@ -423,44 +443,34 @@
     stitchLine(H / 2 - 10, .07); stitchLine(H / 2 - 10, -.07);
     const cordMat = new T.MeshStandardMaterial({ color: partColor('cord'), roughness: .7 });
     const tpuMat = new T.MeshStandardMaterial({ color: partColor('tpu'), roughness: .48 });
-    // 細長い平板のTPUタブ。2本のコードが結び目でまとまり、その先に共通タブが付く。
-    const makeTpuTab = () => {
-      const shape = new T.Shape(), w = 2.5, h = 7, r = 1.6;
-      shape.moveTo(-w + r, -h); shape.lineTo(w - r, -h); shape.quadraticCurveTo(w, -h, w, -h + r);
-      shape.lineTo(w, h - r); shape.quadraticCurveTo(w, h, w - r, h); shape.lineTo(-w + r, h);
-      shape.quadraticCurveTo(-w, h, -w, h - r); shape.lineTo(-w, -h + r); shape.quadraticCurveTo(-w, -h, -w + r, -h);
-      const hole = new T.Path(); hole.absellipse(0, h - 2.3, 1.05, 1.2, 0, Math.PI * 2, true); shape.holes.push(hole);
-      const geo = new T.ExtrudeGeometry(shape, { depth: 1.1, bevelEnabled: true, bevelSegments: 2, steps: 1, bevelSize: .22, bevelThickness: .22 });
-      return new T.Mesh(geo, tpuMat);
-    };
-    const lockMat = new T.MeshStandardMaterial({ color: 0x171717, roughness: .42 });
-    const exitX = -W / 2 + 2, frontZ = D / 2 + 2;
+    const lockMat = new T.MeshStandardMaterial({ color: 0x141414, roughness: .45 });
+    // クッカーケースMと同じ：出口→コードロック（円筒＋ボタン）→TPU枠→結び目
+    const exitX = -W / 2 + 2, frontZ = D / 2 + 2, lx = -W / 2 - 10, ly = H / 2 - 14, lz = frontZ + 3.5;
     const loopPath = new T.CatmullRomCurve3([
       new T.Vector3(exitX, H / 2 - 10, frontZ), new T.Vector3(-W / 2 - 5, H / 2 - 8, frontZ + 2),
-      new T.Vector3(-W / 2 - 12, H / 2 - 12, frontZ + 3), new T.Vector3(-W / 2 - 8, H / 2 - 17, frontZ + 3),
-      new T.Vector3(-W / 2 - 3, H / 2 - 12, frontZ + 2),
+      new T.Vector3(-W / 2 - 12, H / 2 - 12, frontZ + 3), new T.Vector3(lx + 2, ly + 2, lz),
     ]);
     pouch.add(new T.Mesh(new T.TubeGeometry(loopPath, 32, 1.05, 8, false), cordMat));
-    const lock = new T.Mesh(new T.CapsuleGeometry(4.4, 7, 6, 14), lockMat);
-    lock.scale.set(.9, 1, .75); lock.position.set(-W / 2 - 10, H / 2 - 14, frontZ + 3.5); lock.rotation.z = -.48; lock.castShadow = true; pouch.add(lock);
-    const joinedX = -W / 2 - 9;
+    const lock = makeCordLock3D(lockMat);
+    lock.position.set(lx, ly, lz); lock.rotation.z = -.48; pouch.add(lock);
+    const tTop = H / 2 - 24, tl = 22, tw = 6.5, joinedX = lx + 1;
     [-1, 1].forEach((d) => {
-      const x = -W / 2 - 9 + d * 2, z = frontZ + 3.5;
-      const tailPath = new T.CatmullRomCurve3([
-        new T.Vector3(x, H / 2 - 16, z), new T.Vector3(x + d, H / 2 - 21, z + 1),
-        new T.Vector3(joinedX + d * .65, H / 2 - 26, z + .5),
+      const path = new T.CatmullRomCurve3([
+        new T.Vector3(lx + d * 1.4, ly + 3, lz), new T.Vector3(joinedX + d * 1.1, ly - 4, lz + .2),
+        new T.Vector3(joinedX + d * .9, tTop, lz), new T.Vector3(joinedX + d * .9, tTop - tl, lz),
+        new T.Vector3(joinedX + d * .5, tTop - tl - 3, lz),
       ]);
-      pouch.add(new T.Mesh(new T.TubeGeometry(tailPath, 20, .95, 8, false), cordMat));
+      pouch.add(new T.Mesh(new T.TubeGeometry(path, 48, .95, 8, false), cordMat));
     });
-    const knot = new T.Mesh(new T.IcosahedronGeometry(1.45, 1), cordMat);
-    knot.position.set(joinedX, H / 2 - 46, frontZ + 1.8); knot.scale.set(1.05, .9, .8); knot.castShadow = true; pouch.add(knot);
-    const joinedTail = new T.CatmullRomCurve3([
-      new T.Vector3(joinedX, H / 2 - 38.3, frontZ + 2.2), new T.Vector3(joinedX, H / 2 - 42, frontZ + 2),
-      new T.Vector3(joinedX, H / 2 - 44.6, frontZ + 1.8),
-    ]);
-    pouch.add(new T.Mesh(new T.TubeGeometry(joinedTail, 8, .95, 8, false), cordMat));
-    const tip = makeTpuTab();
-    tip.position.set(joinedX, H / 2 - 31.3, frontZ + .25); tip.rotation.z = -.08; tip.castShadow = true; pouch.add(tip);
+    const tip = makeTpuFrame3D(tpuMat, tl, tw);
+    tip.position.set(joinedX, tTop, lz - 1.2); tip.castShadow = true; pouch.add(tip);
+    const knot = new T.Mesh(new T.SphereGeometry(2.3, 16, 12), cordMat);
+    knot.scale.set(1.1, .9, .9); knot.position.set(joinedX, tTop - tl - 3.5, lz); knot.castShadow = true; pouch.add(knot);
+    [-1, 1].forEach((d) => {
+      pouch.add(new T.Mesh(new T.TubeGeometry(new T.LineCurve3(
+        new T.Vector3(joinedX + d * .6, tTop - tl - 4.5, lz), new T.Vector3(joinedX + d * 2, tTop - tl - 8, lz - .5)
+      ), 4, .9, 8, false), cordMat));
+    });
     Object.assign(three, { drawstringMats: { front, back, cuffFront, cuffBack, cordMat, tpuMat, threadMat }, front: null, back: null });
   }
 
@@ -569,24 +579,27 @@
     const tapeMat=new T.MeshStandardMaterial({color:0x34312d,roughness:0.88});
     const tape=new T.Mesh(new T.BoxGeometry(10,15,1.2),tapeMat);
     tape.position.set(0,H/2-11,frontZ+2.2); tape.castShadow=true; pouch.add(tape);
-    const lockMat=new T.MeshStandardMaterial({color:0x171717,roughness:0.4});
-    const lock=new T.Mesh(new T.CapsuleGeometry(3.2,7,6,14),lockMat);
-    lock.scale.set(0.82,1,0.78); lock.position.set(0,exitY,frontZ+4); lock.castShadow=true; pouch.add(lock);
-    // ロックの外側へ出るコードを別に描き、パーツに隠れて見えなくならないようにする。
-    const cordTailPath=new T.CatmullRomCurve3([
-      new T.Vector3(0,H/2-4,frontZ+6.5),
-      new T.Vector3(2,H/2-7,frontZ+10),
-      new T.Vector3(6,H/2-12,frontZ+13),
-      new T.Vector3(9,H/2-17,frontZ+12),
-      new T.Vector3(11,H/2-34,frontZ+11),
-      new T.Vector3(10,H/2-52,frontZ+13),
-      new T.Vector3(8,H/2-67,frontZ+15),
-    ]);
-    const cordTail=new T.Mesh(new T.TubeGeometry(cordTailPath,32,1.05,8,false),cordMat);
-    cordTail.renderOrder=3; cordTail.castShadow=true; pouch.add(cordTail);
-    const tipMat=new T.MeshStandardMaterial({color:partColor('tpu'),roughness:0.52});
-    const tip=new T.Mesh(new T.CapsuleGeometry(2.1,5,5,10),tipMat);
-    tip.position.set(8,H/2-67,frontZ+15);tip.rotation.z=-0.38;tip.castShadow=true;pouch.add(tip);
+    const lockMat=new T.MeshStandardMaterial({color:0x141414,roughness:0.45});
+    // クッカーケースMと同じコードロック（円筒＋ボタン）とTPU枠
+    const lockX=0, lockY=exitY, lockZ=frontZ+4;
+    const lock=makeCordLock3D(lockMat); lock.position.set(lockX,lockY,lockZ); lock.rotation.y=Math.PI/2; pouch.add(lock);
+    const tipMat=new T.MeshStandardMaterial({color:partColor('tpu'),roughness:0.48});
+    const tTop=H/2-18, tl=22, tw=6.5, tipX=0, tipZ=frontZ+6;
+    [-1,1].forEach((d)=>{
+      const path=new T.CatmullRomCurve3([
+        new T.Vector3(d*1.2,H/2-4,frontZ+6.5), new T.Vector3(d*1.0,lockY-4,lockZ+1.5),
+        new T.Vector3(tipX+d*.9,tTop,tipZ), new T.Vector3(tipX+d*.9,tTop-tl,tipZ),
+        new T.Vector3(tipX+d*.5,tTop-tl-3,tipZ),
+      ]);
+      const cd=new T.Mesh(new T.TubeGeometry(path,48,1.0,8,false),cordMat); cd.renderOrder=3; cd.castShadow=true; pouch.add(cd);
+    });
+    const tip=makeTpuFrame3D(tipMat,tl,tw); tip.position.set(tipX,tTop,tipZ-1.2); tip.castShadow=true; pouch.add(tip);
+    const knot=new T.Mesh(new T.SphereGeometry(2.3,16,12),cordMat); knot.scale.set(1.1,.9,.9); knot.position.set(tipX,tTop-tl-3.5,tipZ); knot.castShadow=true; pouch.add(knot);
+    [-1,1].forEach((d)=>{
+      pouch.add(new T.Mesh(new T.TubeGeometry(new T.LineCurve3(
+        new T.Vector3(tipX+d*.6,tTop-tl-4.5,tipZ), new T.Vector3(tipX+d*2,tTop-tl-8,tipZ-.5)
+      ),4,.9,8,false),cordMat));
+    });
     three.ground.position.y=-H/2-0.6;
     cordMat.color.set(partColor('cord'));
     Object.assign(three,{stackMats:{side:sideMat,bottom:bottomMat,cord:cordMat,tip:tipMat,seam:seamMat,channel:channelMat},canMats:null,boxMats:null,trayMat:null});
@@ -731,9 +744,7 @@
     const zb = -(rc + 0.3);
     const lockMat = new T.MeshStandardMaterial({ color: 0x141414, roughness: 0.45 });
     // コードロック：円筒の片端に丸いボタン（つば）。コードは円筒をつば寄りで横に貫通（ユーザーの動画 IMG_8073）
-    const lock = new T.Group(); lock.position.set(0, yc - 17, zb - 3.3); pouch.add(lock);
-    const barrel = new T.Mesh(new T.CylinderGeometry(3, 3, 10, 24), lockMat); barrel.rotation.z = Math.PI / 2; barrel.position.x = 1.5; barrel.castShadow = true; lock.add(barrel);
-    const button = new T.Mesh(new T.CylinderGeometry(3.9, 3.9, 1.6, 24), lockMat); button.rotation.z = Math.PI / 2; button.position.x = -4.3; button.castShadow = true; lock.add(button);
+    const lock = makeCordLock3D(lockMat); lock.position.set(0, yc - 17, zb - 3.3); pouch.add(lock);
     let tpuMat = null;
     if (state.product.parts.some((x) => x.key === 'tpu')) {
       // コードロック → TPUつまみ（細長い枠。中の窓から2本のコードが見える）→ 結び目（ユーザーの動画 IMG_8072）
@@ -746,10 +757,7 @@
         ]);
         const cd = new T.Mesh(new T.TubeGeometry(path, 64, 0.9, 8, false), cordMat); cd.castShadow = true; pouch.add(cd);
       });
-      const rr = (s, x, y, w, h, r) => { s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); };
-      const sh = new T.Shape(); rr(sh, -tw / 2, -tl, tw, tl, 2.6);
-      const hole = new T.Path(); rr(hole, -1.9, -tl + 3.5, 3.8, tl - 7, 1.6); sh.holes.push(hole);
-      const tab = new T.Mesh(new T.ExtrudeGeometry(sh, { depth: 2.4, bevelEnabled: true, bevelThickness: 0.4, bevelSize: 0.4, bevelSegments: 2 }), tpuMat);
+      const tab = makeTpuFrame3D(tpuMat, tl, tw);
       tab.position.set(0, tTop, z - 1.2); tab.castShadow = true; pouch.add(tab);
       const knot = new T.Mesh(new T.SphereGeometry(2.3, 16, 12), cordMat); knot.scale.set(1.1, 0.9, 0.9); knot.position.set(0, tTop - tl - 3.5, z); knot.castShadow = true; pouch.add(knot);
       [-1, 1].forEach((d) => {
