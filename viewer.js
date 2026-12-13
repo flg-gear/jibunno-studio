@@ -632,18 +632,19 @@
     // スライダー・引き手・端のタブ
     const b = state.product.box, zc = -D / 2 + (b.topF[1] - b.topF[0]) + b.zip / 2, yTop = H / 2 + PUFF;
     const sliderMat = new T.MeshStandardMaterial({ color: 0xc3c6c9, metalness: 1, roughness: 0.28 });
-    const cordMat = new T.MeshStandardMaterial({ color: 0x1f1f1f, roughness: 0.7 });
-    const endMat = new T.MeshStandardMaterial({ color: 0x111111, roughness: 0.5 });
+    const cordMat = new T.MeshStandardMaterial({ color: partColor('cord'), roughness: 0.7 });
+    const tpuMat = new T.MeshStandardMaterial({ color: partColor('tpu'), roughness: 0.48 });
     const sx = -L / 2 + L * 0.3;
     [-1, 1].forEach((d) => {
       const x0 = sx + d * 4.2;
       const sl = new T.Mesh(new T.BoxGeometry(7, 3.2, 7), sliderMat); sl.position.set(x0, yTop + 1.2, zc); sl.castShadow = true; pouch.add(sl);
+      const tipX = x0 + d * 4.6, tipY = yTop - 12, tipZ = D / 2 + PUFF + 2.2;
       const curve = new T.CatmullRomCurve3([
         new T.Vector3(x0 - 1, yTop + 1.5, zc), new T.Vector3(x0 + d * 2, yTop + 2.5, zc + 12), new T.Vector3(x0 + d * 3.5, yTop, D / 2 + 2),
-        new T.Vector3(x0 + d * 4.5, yTop - 10, D / 2 + PUFF + 2), new T.Vector3(x0 + d * 3, yTop - 2, D / 2 + 1), new T.Vector3(x0 + d * 1.5, yTop + 2.5, zc + 10), new T.Vector3(x0 + 1, yTop + 1.5, zc),
+        new T.Vector3(tipX, tipY + 6, tipZ), new T.Vector3(x0 + d * 3, yTop - 2, D / 2 + 1), new T.Vector3(x0 + d * 1.5, yTop + 2.5, zc + 10), new T.Vector3(x0 + 1, yTop + 1.5, zc),
       ]);
       const cord = new T.Mesh(new T.TubeGeometry(curve, 64, 0.9, 8, false), cordMat); cord.castShadow = true; pouch.add(cord);
-      const end = new T.Mesh(new T.CylinderGeometry(1.4, 1.1, 7, 16), endMat); end.position.set(x0 + d * 4.6, yTop - 14, D / 2 + PUFF + 2.2); pouch.add(end);
+      const tip = makeTpuFrame3D(tpuMat, 14, 5.2); tip.position.set(tipX, tipY, tipZ); tip.rotation.z = d * 0.15; tip.castShadow = true; pouch.add(tip);
     });
     // ファスナー：端の面の中ほど → 丸い角 → 上面 → 丸い角 → 反対の端の中ほど、を1本の帯で
     const tapeMat = new T.MeshStandardMaterial({ color: 0x1c1a1b, roughness: 0.6, side: T.DoubleSide });
@@ -679,7 +680,7 @@
       const t = new T.Mesh(new T.BoxGeometry(11, 2.2, 10), tabMat);
       t.position.set(s * (L / 2 + PUFF + 4.5), -1.5, zc); t.rotation.z = s * -0.45; t.castShadow = true; pouch.add(t);
     });
-    Object.assign(three, { boxMats: mats, boxKeys: keys, sliderMat, cordMat, tapeMat, front: null, back: null });
+    Object.assign(three, { boxMats: mats, boxKeys: keys, sliderMat, cordMat, tpuMat, tapeMat, front: null, back: null });
   }
 
   /* マルチトレー：シートの各部分（底・側面・四隅の耳）をそれぞれ立ち上げた位置に置く。テクスチャはシート全体1枚 */
@@ -811,21 +812,21 @@
     const tabMat = new T.MeshStandardMaterial({ color: 0x141414, roughness: 0.8 });
     [-1, 1].forEach((s) => { const t = new T.Mesh(new T.BoxGeometry(10, 5, 1.6), tabMat); t.position.set(s * (W / 2 + 3), Hh / 2 - 1, 0); t.castShadow = true; pouch.add(t); });
     const sliderMat = new T.MeshStandardMaterial({ color: 0xc3c6c9, metalness: 1, roughness: 0.28 });
-    const cordMat = new T.MeshStandardMaterial({ color: 0x1f1f1f, roughness: 0.7 });
-    const endMat = new T.MeshStandardMaterial({ color: 0x111111, roughness: 0.5 });
+    const cordMat = new T.MeshStandardMaterial({ color: partColor('cord'), roughness: 0.7 });
+    const tpuMat = new T.MeshStandardMaterial({ color: partColor('tpu'), roughness: 0.48 });
     const sx = -W / 2 + W * 0.27;
     [-1, 1].forEach((d) => {
       const sl = new T.Mesh(new T.BoxGeometry(7, 5, 8), sliderMat); sl.position.set(sx + d * 4, Hh / 2 + 4.5, 0); sl.castShadow = true; pouch.add(sl);
-      const x0 = sx + d * 4, top = Hh / 2 + 3, z0 = 4.5;
+      const x0 = sx + d * 4, top = Hh / 2 + 3, z0 = 4.5, tipX = x0 + d * 6, tipY = top - 20, tipZ = z0 + 6;
       const curve = new T.CatmullRomCurve3([
-        new T.Vector3(x0 - 1, top, z0), new T.Vector3(x0 + d * 2, top - 8, z0 + 5), new T.Vector3(x0 + d * 5, top - 18, z0 + 6),
-        new T.Vector3(x0 + d * 6.5, top - 22, z0 + 6), new T.Vector3(x0 + d * 4, top - 14, z0 + 4), new T.Vector3(x0 + 1, top, z0),
+        new T.Vector3(x0 - 1, top, z0), new T.Vector3(x0 + d * 2, top - 8, z0 + 5), new T.Vector3(tipX, tipY + 5, tipZ),
+        new T.Vector3(x0 + d * 4, top - 14, z0 + 4), new T.Vector3(x0 + 1, top, z0),
       ]);
       const cord = new T.Mesh(new T.TubeGeometry(curve, 48, 0.9, 8, false), cordMat); cord.castShadow = true; pouch.add(cord);
-      const end = new T.Mesh(new T.CylinderGeometry(1.4, 1.1, 7, 16), endMat); end.position.set(x0 + d * 6, top - 24, z0 + 6); end.rotation.z = d * 0.25; pouch.add(end);
+      const tip = makeTpuFrame3D(tpuMat, 14, 5.2); tip.position.set(tipX, tipY, tipZ); tip.rotation.z = d * 0.2; tip.castShadow = true; pouch.add(tip);
     });
 
-    Object.assign(three, { front, back, tapeMat, sliderMat, cordMat, boxMats: null });
+    Object.assign(three, { front, back, tapeMat, sliderMat, cordMat, tpuMat, boxMats: null });
   }
   function resize3D() {
     if (!three) return;
@@ -882,6 +883,7 @@
       const c = state.product.parts.find((x) => x.key === 'slider').colors[state.colors.slider || 0];
       three.sliderMat.metalness = c && c.paint ? 0.15 : 1; three.sliderMat.roughness = c && c.paint ? 0.45 : 0.28;
       three.cordMat.color.set(partColor('cord'));
+      if (three.tpuMat) three.tpuMat.color.set(partColor('tpu'));
       three.tapeMat.color.set(partColor('tape'));
       return;
     }
@@ -894,6 +896,7 @@
       const c = pt && pt.colors[state.colors.slider || 0];
       three.sliderMat.metalness = c && c.paint ? 0.15 : 1; three.sliderMat.roughness = c && c.paint ? 0.45 : 0.28; }
     three.cordMat.color.set(partColor('cord'));
+    if (three.tpuMat) three.tpuMat.color.set(partColor('tpu'));
   }
   function loop() {
     raf = requestAnimationFrame(loop);
