@@ -697,16 +697,16 @@
 
   /* 缶ケース：側面の見える範囲を円すい台に巻き、底に円を貼る。口の縁にパラコード、縫い合わせ側にコードロック */
   function buildCan(pouch, fabric) {
-    const { s, g, y0, y1, H, rTop, rBot } = canDims(), f = s.finish;
+    const { s, map, H, rTop, rBot, cordV } = canDims(), f = s.finish;
     three.ground.position.y = -H / 2 - 0.6;
     const nx = 96, ny = 12, pos = [], uv = [], idx = [];
     for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
-      const u = i / nx, yy = y0 + H * j / ny, r = rTop + (rBot - rTop) * j / ny;
+      const u = i / nx, v = j / ny, r = rTop + (rBot - rTop) * v;
       const th = (u - 0.5) * Math.PI * 2;   // u＝0.5（側面の真ん中）が正面、両端の縫い合わせが奥
-      const wob = 1 + 0.012 * Math.sin(th * 7 + j) * Math.sin(Math.PI * j / ny);   // 生地のゆるいシワ
-      pos.push(Math.sin(th) * r * wob, H / 2 - H * j / ny, Math.cos(th) * r * wob);
-      const sx = g.xl(yy) + (g.xr(yy) - g.xl(yy)) * u;
-      uv.push((sx - f.x) / f.w, 1 - (yy - f.y) / f.h);
+      const wob = 1 + 0.012 * Math.sin(th * 7 + j) * Math.sin(Math.PI * v);   // 生地のゆるいシワ
+      pos.push(Math.sin(th) * r * wob, H / 2 - H * v, Math.cos(th) * r * wob);
+      const [sx, sy] = map(u, v);
+      uv.push((sx - f.x) / f.w, 1 - (sy - f.y) / f.h);
     }
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
       const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1;
@@ -726,16 +726,43 @@
     const bottom = new T.Mesh(bGeo, bottomMat); bottom.position.y = -H / 2; bottom.receiveShadow = true; pouch.add(bottom);
     // パラコード：口の通し口（生地の中）を通るので外からは見えない。背中の縫い目の出口から出た輪とコードロックだけを描く
     const cordMat = new T.MeshStandardMaterial({ color: 0x1f1f1f, roughness: 0.7 });
-    const yc = H / 2 - (s.stitchYs[0] - y0) / 2, rc = rTop + (rBot - rTop) * ((s.stitchYs[0] - y0) / 2) / H;
+    const yc = H / 2 - H * cordV / 2, rc = rTop + (rBot - rTop) * cordV / 2;
     const zb = -(rc + 0.3);
-    const loop = new T.CatmullRomCurve3([
-      new T.Vector3(-1.4, yc, zb), new T.Vector3(-2.6, yc - 8, zb - 2.5), new T.Vector3(-1.2, yc - 15, zb - 3.2),
-      new T.Vector3(0, yc - 27, zb - 3.5), new T.Vector3(1.2, yc - 15, zb - 3.2), new T.Vector3(2.6, yc - 8, zb - 2.5), new T.Vector3(1.4, yc, zb),
-    ]);
-    const cordOut = new T.Mesh(new T.TubeGeometry(loop, 64, 0.9, 8, false), cordMat); cordOut.castShadow = true; pouch.add(cordOut);
     const lockMat = new T.MeshStandardMaterial({ color: 0x141414, roughness: 0.45 });
-    const lock = new T.Mesh(new T.CapsuleGeometry(3.2, 4, 6, 16), lockMat); lock.scale.set(1, 1, 0.55); lock.position.set(0, yc - 17, zb - 3.3); lock.castShadow = true; pouch.add(lock);
-    Object.assign(three, { canMats: { side: sideMat, bottom: bottomMat }, cordMat, front: null, back: null });
+    // コードロック：円筒の片端に丸いボタン（つば）。コードは円筒をつば寄りで横に貫通（ユーザーの動画 IMG_8073）
+    const lock = new T.Group(); lock.position.set(0, yc - 17, zb - 3.3); pouch.add(lock);
+    const barrel = new T.Mesh(new T.CylinderGeometry(3, 3, 10, 24), lockMat); barrel.rotation.z = Math.PI / 2; barrel.position.x = 1.5; barrel.castShadow = true; lock.add(barrel);
+    const button = new T.Mesh(new T.CylinderGeometry(3.9, 3.9, 1.6, 24), lockMat); button.rotation.z = Math.PI / 2; button.position.x = -4.3; button.castShadow = true; lock.add(button);
+    let tpuMat = null;
+    if (state.product.parts.some((x) => x.key === 'tpu')) {
+      // コードロック → TPUつまみ（細長い枠。中の窓から2本のコードが見える）→ 結び目（ユーザーの動画 IMG_8072）
+      tpuMat = new T.MeshStandardMaterial({ color: partColor('tpu'), roughness: 0.48 });
+      const tTop = yc - 25, tl = 22, tw = 6.5, z = zb - 3.5;
+      [-1, 1].forEach((d) => {
+        const path = new T.CatmullRomCurve3([
+          new T.Vector3(d * 1.4, yc, zb), new T.Vector3(d * 2.2, yc - 8, zb - 2.5), new T.Vector3(d * 0.9, yc - 17, zb - 3.3),
+          new T.Vector3(d * 0.9, tTop, z), new T.Vector3(d * 0.9, tTop - tl, z), new T.Vector3(d * 0.5, tTop - tl - 3, z),
+        ]);
+        const cd = new T.Mesh(new T.TubeGeometry(path, 64, 0.9, 8, false), cordMat); cd.castShadow = true; pouch.add(cd);
+      });
+      const rr = (s, x, y, w, h, r) => { s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); };
+      const sh = new T.Shape(); rr(sh, -tw / 2, -tl, tw, tl, 2.6);
+      const hole = new T.Path(); rr(hole, -1.9, -tl + 3.5, 3.8, tl - 7, 1.6); sh.holes.push(hole);
+      const tab = new T.Mesh(new T.ExtrudeGeometry(sh, { depth: 2.4, bevelEnabled: true, bevelThickness: 0.4, bevelSize: 0.4, bevelSegments: 2 }), tpuMat);
+      tab.position.set(0, tTop, z - 1.2); tab.castShadow = true; pouch.add(tab);
+      const knot = new T.Mesh(new T.SphereGeometry(2.3, 16, 12), cordMat); knot.scale.set(1.1, 0.9, 0.9); knot.position.set(0, tTop - tl - 3.5, z); knot.castShadow = true; pouch.add(knot);
+      [-1, 1].forEach((d) => {
+        const tail = new T.Mesh(new T.TubeGeometry(new T.LineCurve3(new T.Vector3(d * 0.6, tTop - tl - 4.5, z), new T.Vector3(d * 2, tTop - tl - 8, z - 0.5)), 4, 0.9, 8, false), cordMat);
+        pouch.add(tail);
+      });
+    } else {
+      const loop = new T.CatmullRomCurve3([
+        new T.Vector3(-1.4, yc, zb), new T.Vector3(-2.6, yc - 8, zb - 2.5), new T.Vector3(-1.2, yc - 15, zb - 3.2),
+        new T.Vector3(0, yc - 27, zb - 3.5), new T.Vector3(1.2, yc - 15, zb - 3.2), new T.Vector3(2.6, yc - 8, zb - 2.5), new T.Vector3(1.4, yc, zb),
+      ]);
+      const cordOut = new T.Mesh(new T.TubeGeometry(loop, 64, 0.9, 8, false), cordMat); cordOut.castShadow = true; pouch.add(cordOut);
+    }
+    Object.assign(three, { canMats: { side: sideMat, bottom: bottomMat }, cordMat, tpuMat, front: null, back: null });
   }
 
   function buildFlat(pouch, fabric) {
@@ -798,7 +825,7 @@
     three.renderer.setSize(w, h, false); three.camera.aspect = w / h; three.camera.updateProjectionMatrix();
   }
   /* 形が変わったら（商品の切り替え・マチの変更）3Dを作り直す */
-  function dimKey() { return state.product.id + ':' + JSON.stringify(state.product.box || state.product.tray || null) + (state.product.staffSack ? `:${state.stackHeight}:${state.bottomMaterial}` : state.product.fieldLeg ? `:${state.fieldLegLength}:${state.fieldLegText}:${partColor('legColor')}` : ''); }
+  function dimKey() { return state.product.id + ':' + JSON.stringify(state.product.box || state.product.tray || state.cooker || null) + (state.product.staffSack ? `:${state.stackHeight}:${state.bottomMaterial}` : state.product.fieldLeg ? `:${state.fieldLegLength}:${state.fieldLegText}:${partColor('legColor')}` : ''); }
   function update3DTextures() {
     if (!three) return;
     if (three.shape !== state.product.shape || three.dimKey !== dimKey()) buildPouch();
@@ -831,6 +858,7 @@
       three.canMats.side.map.image = finishCanvas(p.sides[0].key, 5, f); three.canMats.side.map.needsUpdate = true;
       three.canMats.bottom.map.image = finishCanvas(b.key, 5, bf); three.canMats.bottom.map.needsUpdate = true;
       three.cordMat.color.set(partColor('cord'));
+      if (three.tpuMat) three.tpuMat.color.set(partColor('tpu'));
       return;
     }
     if (three.trayMat) {

@@ -119,6 +119,18 @@
   .field-leg-weight-marker { position:absolute; top:-4px; left:3.53%; height:19px; border-left:2px solid #1f1d1a; }
   .field-leg-weight-scale { color:#8a857c; font-size:10px; }
   .field-leg-weight-note { margin:4px 0 0; color:var(--muted); font-size:11px; }
+  .cooker-box { margin-top:12px; padding:14px; border:1px solid #cbdcda; border-radius:13px; background:linear-gradient(135deg,#f1f7f6,#fff); }
+  .cooker-theme { margin:0 0 8px; font-weight:800; font-size:16px; line-height:1.5; color:#24575b; letter-spacing:.02em; }
+  .ck-row { display:grid; grid-template-columns:1fr auto; gap:2px 10px; align-items:center; margin-top:10px; }
+  .ck-row label { font-size:13px; color:var(--ink); font-weight:700; }
+  .ck-row .ck-num { display:flex; align-items:center; gap:4px; font-size:13px; color:var(--muted); }
+  .ck-row input[type=number] { width:76px; font:inherit; font-size:15px; padding:5px 8px; border:1px solid var(--line); border-radius:8px; text-align:right; }
+  .ck-row input[type=range] { grid-column:1 / -1; }
+  .ck-row .small { grid-column:1 / -1; margin:0; }
+  #cookerDiagram { width:100%; height:auto; display:block; margin-top:12px; border-radius:10px; background:#fff; border:1px solid var(--line); }
+  .cooker-dims { margin-top:8px; font-size:13px; line-height:1.7; }
+  .cooker-dims b { color:#24575b; }
+  .cooker-dims .bad { color:var(--bad); font-weight:700; }
   .material { background: #f4f2ec; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; line-height: 1.6; margin-top: 8px; }
   .material ul { margin: 4px 0 0; padding-left: 1.2em; }
   .material li + li { margin-top: 4px; }
@@ -224,6 +236,13 @@
           <option value="hybrid">DCFハイブリッド（＋¥1,500）</option>
         </select>
         <p class="small" id="stackPrice"></p>
+      </div>
+      <div id="cookerBox" class="hidden cooker-box">
+        <p class="cooker-theme">シンデレラフィットを探す時代から、<br>シンデレラフィットを作る時代へ。</p>
+        <p class="small" style="margin:0 0 6px;">お手持ちのクッカーを測って入力してください（ハンドルはたたんで含め、フタのつまみは除きます）。1mm刻みで、あなたのクッカー専用の寸法で作ります。入稿が216×279mm換算で側面2枚＋底面1枚に収まる寸法は<strong>M（¥5,900）</strong>、それより用紙が多い寸法は<strong>L（¥8,900）</strong>です。</p>
+        <div id="cookerFields"></div>
+        <canvas id="cookerDiagram" width="960" height="608" aria-label="クッカーとケースの断面図"></canvas>
+        <div class="cooker-dims" id="cookerDims"></div>
       </div>
       <div id="fieldLegBox" class="hidden" style="margin-top:10px;">
         <label for="fieldLegLength">テーブル天板高 <b><span id="fieldLegLengthVal">50</span>mm</b></label>
@@ -357,9 +376,11 @@
       <label class="small" style="display:block; margin-top:10px;">受付番号をメールでも受け取る（任意）</label>
       <input type="text" id="email" inputmode="email" autocomplete="email" placeholder="example@mail.com">
       <p class="small" style="margin:4px 0 0;">入力すると、受付番号と仕上がりイメージをお送りします。BASEのご注文時と同じアドレスをおすすめします。</p>
+      <p class="small" style="margin:10px 0 6px;">ジブンノ・シリーズ共通のご案内：入稿データに何らかの問題が生じた場合など、製作できないときは注文をキャンセルし、ご返金いたします。</p>
       <div class="checks">
         <label class="check"><input type="checkbox" id="agreeRights"> 自分で撮影した写真、または使用許可を得た画像です（他人が写っている場合は本人の了承を得ています）</label>
         <label class="check"><input type="checkbox" id="agreeTerms"> 色味の変化や僅かな印刷ズレが生じる場合があることを了承します</label>
+        <label class="check"><input type="checkbox" id="agreeCancel"> 入稿データに問題が生じ製作できない場合、注文がキャンセルされる場合があることを了承します</label>
       </div>
       <div style="margin-top:12px;">
         <button class="primary" id="submitBtn" disabled>デザインを送信して受付番号を受け取る</button>
@@ -429,6 +450,19 @@ const THREAD = { key: 'thread', label: '縫い糸', colors: [
 
 /* 缶ケース（shape:'can'）の縫い代など（mm）。fold＝上の折り返し、seam＝縫い代、channel＝折り返した上端からパラコードの縫い目まで */
 const CAN = { fold: 15, seam: 7, channel: 10 };
+/* クッカーケースでお客様が決める寸法（mm）。型紙の作り方は cookerProduct() の説明。
+   max は上限の目安で、実際に選べる上限は cookerMax()（用紙に収まるか・入口の広がりの限度）で決まる */
+const COOKER_FIELDS = [
+  { key: 'd', label: 'クッカー底面の直径', min: 60, max: 259, def: 110, hint: 'ハンドルをたたんだ状態で、いちばん太い所の外径（たたんだハンドルも含めて測ります）' },
+  { key: 'h', label: 'クッカーの高さ', min: 40, max: 241, def: 100, hint: 'フタをした状態の高さ（つまみは除く）' },
+  /* 隙間の最小2mm：DCFは伸びないうえ、縫い代のずれ（底の円で1mmずれると直径が2mm変わる）や測り違いがあるため。0mmだと入らないおそれが高い（2026-12-13 ユーザー指摘） */
+  { key: 'gap', label: 'クッカーとの隙間（片側）', min: 2, max: 20, def: 3, hint: '2mmでほぼぴったり。クッカーの横に小物も一緒に入れるなら大きめに（クッカーの大きさで上限が変わります）' },
+  { key: 'flare', label: '入口の広がり（直径で）', min: 0, max: 40, def: 5, hint: '底より入口を何mm広くするか。広いほど出し入れしやすくなります（クッカーの大きさで上限が変わります）' },
+  { key: 'top', label: 'クッカーの上の余裕', min: 10, max: 80, def: 25, hint: '口を絞ったとき、クッカーの縁にかぶさる長さ。大きいほど口が閉じます' },
+];
+const COOKER_DEFAULT = Object.fromEntries(COOKER_FIELDS.map((f) => [f.key, f.def]));
+/* Lサイズの初期値（側面が用紙3枚以上になる寸法。Mの標準 φ110 より一回り大きい） */
+const COOKER_DEFAULT_L = { d: 160, h: 120, gap: 5, flare: 10, top: 30 };
 
 const PRODUCTS = [
   {
@@ -609,6 +643,8 @@ const PRODUCTS = [
     sheets: [ { w: 558.04, h: 216.07, px: [6591, 2552], label: '側面（558×216mm）', name: '側面_558x216mm', place: ['side'] },
               { w: 279.06, h: 216.07, px: [3296, 2552], label: '底面（A4横）', name: '底面_279x216mm', place: ['bottom'] } ],
   }),
+  cookerProduct('M'),
+  cookerProduct('L'),
   stackSackProduct(),
   {
     id:'FIELDLEG_CUSTOM', oldIds:['153920736'],
@@ -705,9 +741,118 @@ function canProduct(o) {
   side.finish = p.finish;
   return p;
 }
+/* ---------- クッカーケース（2026-12-13）：お客様のクッカーの寸法から型紙を作る ----------
+   作り方は缶ケースと同じ（側面を筒にして底の円と縫い代7mmで縫う。上15mmを折り返してパラコードを通す）。
+   入口を広げると側面は円すい台になるので、側面の生地は円すい台を平らに広げた扇形の帯にする（2026-12-13 ユーザー指示「常に扇形」）。
+   寸法（mm）：底の仕上がり直径＝クッカー直径＋隙間×2、入口の直径＝底＋広がり、高さ＝クッカーの高さ＋上の余裕
+   M／L（2026-12-13）：入稿が216×279mm換算で側面2枚＋底面1枚に収まる＝M（¥5,900）。それより多い用紙＝L（¥8,900） */
+function cookerProduct(size) {
+  const prices = { M: 5900, L: 8900 };
+  const p = {
+    id: size === 'L' ? 'COOKER_L' : 'COOKER_M',
+    oldIds: size === 'M' ? ['COOKER'] : [],
+    name: `クッカーケース ${size}（サイズオーダー）`,
+    price: prices[size], url: '',
+    noHybrid: true, priceLabel: `DCF 1.0oz・1.43oz ¥${prices[size].toLocaleString()}`,
+    shape: 'can', cooker: true, cookerSize: size,
+    sides: [{ key: 'side', label: '側面' }, { key: 'bottom', label: '底面', optional: true }],
+    sheets: [], safe: 3, note: '',
+    parts: [STD_PARTS[2], THREAD, { key: 'tpu', label: 'TPUつまみ', colors: [] }],
+  };
+  applyCookerGeometry(p, size === 'L' ? COOKER_DEFAULT_L : COOKER_DEFAULT);
+  return p;
+}
+function cookerDims(v) {
+  const Db = v.d + 2 * v.gap, Dt = Db + v.flare, Hf = v.h + v.top;
+  return { Db, Dt, Hf };
+}
+/* 扇形の帯の多角形。rIn・rOut＝扇の中心からの半径、e＝左右の辺を内側へずらす量（負なら外側） */
+function sectorPoly(S, rIn, rOut, e) {
+  const ang = (r) => S.half - Math.asin(Math.max(-1, Math.min(1, e / r)));
+  const pts = [];
+  const arc = (r, a0, a1) => {
+    const n = Math.max(24, Math.ceil(Math.abs(a1 - a0) * r / 2));
+    for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; pts.push([S.cx + r * Math.sin(a), S.cy - r * Math.cos(a)]); }
+  };
+  arc(rOut, -ang(rOut), ang(rOut)); arc(rIn, ang(rIn), -ang(rIn));
+  return pts;
+}
+/* 生地の寸法と、216×279mm用紙の連結で印刷できるか（扇形の外接矩形で判定）。
+   用紙：短辺216（印刷210）か279（印刷273）に高さを収め、長辺は反対側の用紙寸法の倍数、四辺約3mmは印刷されず、最大印刷長1110mm（STACK35と同じ条件） */
+function cookerGeom(v) {
+  const { Db, Dt, Hf } = cookerDims(v), rb = Db / 2, rt = Dt / 2;
+  const dr = Math.max(0.05, rt - rb), L = Math.hypot(Hf, rt - rb);
+  const rhoB = L * rb / dr, rhoT = rhoB + L, half = Math.PI * rb / rhoB;
+  const S = { cx: 0, cy: 0, rhoB, rhoT, half };
+  const raw = sectorPoly(S, rhoB - CAN.seam, rhoT + CAN.fold, -CAN.seam);
+  const xs = raw.map((q) => q[0]), ys = raw.map((q) => q[1]);
+  const wt = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+  const cd = Db + 2 * CAN.seam;
+  const short = h <= 210 ? 216 : h <= 273 ? 279 : 0, tile = short === 216 ? 279 : 216;
+  const long = short ? Math.ceil((wt + 6) / tile) * tile : 0;
+  const bs = cd <= 210 ? [279, 216] : cd <= 273 ? [432, 279] : null;
+  const hOk = !!short, wOk = long - 6 <= 1110, bOk = !!bs;
+  const ok = hOk && wOk && bOk;
+  const sideSheets = short ? long / tile : 0;
+  /* M＝側面が216×279換算で2枚まで＆底が279×216（1枚）。それ以上の用紙＝L */
+  const sizeClass = !ok ? null : (sideSheets <= 2 && bs && bs[0] === 279 && bs[1] === 216) ? 'M' : 'L';
+  return { Db, Dt, Hf, L, wt, h, cd, short, long, bs, hOk, wOk, bOk, ok, sideSheets, sizeClass, rhoB, rhoT, half, rb, rt };
+}
+/* その項目で選べる上限（ほかの項目はそのまま）。項目に関係する条件だけを見るので、ほかの項目が範囲外でも決まる。
+   商品の cookerSize（M／L）に合う寸法だけを候補にする */
+function cookerMax(key, v) {
+  const f = COOKER_FIELDS.find((x) => x.key === key);
+  const want = state.product?.cookerSize || 'M';
+  const fits = (g) => {
+    if (g.sizeClass !== want) return false;
+    if (key === 'flare') return g.ok;
+    if (key === 'h' || key === 'top') return g.hOk;
+    return g.wOk && g.bOk;
+  };
+  for (let x = f.max; x > f.min; x--) if (fits(cookerGeom({ ...v, [key]: x }))) return x;
+  return f.min;
+}
+function applyCookerGeometry(p, v) {
+  const g = cookerGeom(v), { Db, Dt, Hf, cd, rhoB, rhoT, half, rb, rt, L } = g;
+  const S = { cx: 0, cy: 0, rhoB, rhoT, half, rTop: rt, rBot: rb, H: Hf, cordV: CAN.channel / L };
+  const raw = sectorPoly(S, rhoB - CAN.seam, rhoT + CAN.fold, -CAN.seam);
+  const minX = Math.min(...raw.map((q) => q[0])), minY = Math.min(...raw.map((q) => q[1]));
+  S.cx = -minX; S.cy = -minY;
+  const side = p.sides[0], bottom = p.sides[1];
+  side.sector = S;
+  side.cut = { poly: sectorPoly(S, rhoB - CAN.seam, rhoT + CAN.fold, -CAN.seam) };
+  const xs = side.cut.poly.map((q) => q[0]), ys = side.cut.poly.map((q) => q[1]);
+  side.w = Math.max(...xs); side.h = Math.max(...ys);
+  side.inset = [CAN.fold, CAN.seam, CAN.seam, CAN.seam];
+  const rs = rhoT - CAN.channel, ns = 96;
+  side.stitches = [Array.from({ length: ns + 1 }, (_, i) => { const a = -S.half + 2 * S.half * i / ns; return [S.cx + rs * Math.sin(a), S.cy - rs * Math.cos(a)]; })];
+  side.stitchYs = null;
+  Object.assign(bottom, { w: cd, h: cd, cut: { circle: [cd / 2, cd / 2, cd / 2] }, inset: CAN.seam, sector: undefined });
+  const vis = shapeBox(shapeOf(side));
+  p.finish = { x: vis.x, y: vis.y, w: vis.w, h: vis.h, r: 0 }; side.finish = p.finish;
+  bottom.finish = { ...shapeBox(shapeOf(bottom)), r: 0 };
+  // 入力欄は cookerMax() で用紙に収まる範囲に絞るので、ここでのエラーは下書きの復元などで範囲外の値が来たときだけ
+  const mm = EXPORT_DPI / 25.4, errs = [];
+  if (!g.short) errs.push(`側面の生地の高さが${Math.ceil(g.h)}mmになり、用紙（最大273mm）に収まりません。クッカーの高さ・上の余裕・入口の広がりを小さくしてください`);
+  if (g.short && g.long - 6 > 1110) errs.push(`側面の生地の長さが${Math.ceil(g.wt)}mmになり、用紙（最大1110mm）に収まりません。直径か入口の広がりを小さくしてください`);
+  if (!g.bs) errs.push(`底面の直径が${Math.ceil(cd)}mmになり、用紙に収まりません`);
+  if (g.ok && p.cookerSize === 'M' && g.sizeClass === 'L') errs.push('この寸法はLサイズです。商品「クッカーケース L」をお選びください');
+  if (g.ok && p.cookerSize === 'L' && g.sizeClass === 'M') errs.push('この寸法はMサイズ（側面2枚＋底面1枚）です。商品「クッカーケース M」をお選びください');
+  p.cookerError = errs.join('／');
+  p.sheets = [];
+  if (g.short) p.sheets.push({ w: g.long, h: g.short, label: '側面', name: `側面_${g.long}x${g.short}mm`, px: [Math.ceil(g.long * mm), Math.ceil(g.short * mm)],
+    place: [{ key: 'side', x: (g.long - side.w) / 2, y: (g.short - side.h) / 2, rot: 0 }] });
+  if (g.bs) p.sheets.push({ w: g.bs[0], h: g.bs[1], label: '底面', name: `底面_${g.bs[0]}x${g.bs[1]}mm`, px: [Math.ceil(g.bs[0] * mm), Math.ceil(g.bs[1] * mm)],
+    place: [{ key: 'bottom', x: (g.bs[0] - cd) / 2, y: (g.bs[1] - cd) / 2, rot: 0 }] });
+  const cm = (x) => (x / 10).toFixed(1);
+  const paper = g.ok ? `入稿：側面 ${g.sideSheets}枚＋底面1枚（${g.sizeClass}サイズ）` : '';
+  p.note = `仕上がり 約 底の直径${cm(Db)}cm・入口の直径${cm(Dt)}cm × 高さ${cm(Hf)}cm（クッカー 直径${v.d}mm×高さ${v.h}mm に合わせた寸法）／${paper}／側面の生地を筒にして底の円と縫い合わせます。側面の左右の端はつながります／上15mmは内側へ折り返してパラコードを通します`;
+  p.cookerDims = { Db, Dt, Hf, cut: cd, sizeClass: g.sizeClass, sideSheets: g.sideSheets, short: g.short, long: g.long, bs: g.bs };
+}
 /* 面の形（cut＝裁断線）を内側へ d mm 縮めた形。d を省くと「仕上がりで見える範囲」 */
 function shapeOf(s, d = 0) {
   if (s.cut.circle) { const [cx, cy, r] = s.cut.circle; return { circle: [cx, cy, r - (s.inset || 0) - d] }; }
+  if (s.sector) { const S = s.sector; return { poly: sectorPoly(S, S.rhoB + d, S.rhoT - d, d) }; }
   if (!Array.isArray(s.inset)) return { poly:s.cut.poly };
   const [t, r, b, l] = s.inset.map((v) => v + d), g = canSeams(s, d);
   const y0 = t, y1 = s.h - b;
@@ -788,7 +933,7 @@ const $ = (id) => document.getElementById(id);
 const editor = $('editor'), ectx = editor.getContext('2d');
 const preview = $('preview'), pctx = preview.getContext('2d');
 const EDIT_PX_PER_MM = 4;   // 編集キャンバスの解像度
-const state = { product: null, side: 0, layers: {}, texts: {}, sel: null, colors: {}, gusset: null, stackHeight: null, bottomMaterial: 'dcf', fieldLegLength: null, fieldLegText: '', fieldLegMagnets: 'included', draftId: null, receipt: null, tpuStockVerified: false };
+const state = { product: null, side: 0, layers: {}, texts: {}, sel: null, colors: {}, gusset: null, stackHeight: null, bottomMaterial: 'dcf', fieldLegLength: null, fieldLegText: '', fieldLegMagnets: 'included', cooker: null, draftId: null, receipt: null, tpuStockVerified: false };
 
 function layerFor(key) {
   if (!state.layers[key]) state.layers[key] = { img: null, name: '', scale: 1, cx: 0, cy: 0, rot: 0 };
@@ -812,6 +957,7 @@ function init() {
   $('fieldLegText').oninput = () => { state.fieldLegText=$('fieldLegText').value; $('fieldLegText').maxLength=fieldLegMaxText(); updateFieldLegTextHint(); renderAll(); scheduleSave(); };
   $('fieldLegMagnets').onchange = () => { state.fieldLegMagnets=$('fieldLegMagnets').value; updateFieldLegWeight(); renderAll(); scheduleSave(); };
   if (!ENDPOINT) $('demoBadge').classList.remove('hidden');
+  buildCookerFields();
   buildTextPanel();
   // 商品ページからのリンク（?item=商品ID）でその商品を選んだ状態にする
   const want = new URLSearchParams(location.search).get('item');
@@ -869,6 +1015,94 @@ function applyStackSackHeight(H) {
   $('productNote').textContent=p.note;
   $('sideTabs').querySelectorAll('button').forEach((b,i)=>{const q=p.sides[i]; if(q)b.textContent=`${q.label}（${Math.round(q.w)}×${Math.round(q.h)}mm）`;});
 }
+/* クッカーケース：寸法の入力欄（スライダーと数値入力） */
+function buildCookerFields() {
+  const box = $('cookerFields');
+  COOKER_FIELDS.forEach((f) => {
+    const row = document.createElement('div'); row.className = 'ck-row';
+    row.innerHTML = `<label for="ckn_${f.key}">${f.label}</label><span class="ck-num"><input type="number" id="ckn_${f.key}" min="${f.min}" max="${f.max}" step="1" inputmode="numeric">mm</span>`
+      + `<input type="range" id="ck_${f.key}" min="${f.min}" max="${f.max}" step="1" aria-label="${f.label}"><p class="small">${f.hint}（<span id="ckr_${f.key}">${f.min}〜${f.max}</span>mm）</p>`;
+    box.appendChild(row);
+    const set = (val) => { applyCooker({ [f.key]: val }); renderAll(); };
+    $('ck_' + f.key).oninput = (e) => set(e.target.value);
+    $('ckn_' + f.key).onchange = (e) => set(e.target.value);
+  });
+}
+/* 寸法を反映する。rescale：配置済みの画像・文字を、生地の大きさの変化に合わせて動かす */
+function applyCooker(partial = {}, rescale = true) {
+  const p = state.product; if (!p.cooker) return;
+  const v = { ...(state.cooker || (p.cookerSize === 'L' ? COOKER_DEFAULT_L : COOKER_DEFAULT)) };
+  COOKER_FIELDS.forEach((f) => {
+    if (!(f.key in partial)) return;
+    const n = Math.round(+partial[f.key]);
+    if (Number.isFinite(n)) v[f.key] = n;
+  });
+  // 用紙に収まる範囲へ。いま動かした項目を先に、入口の広がりは最後に（直径や高さを変えると限度が変わり、自動で小さくなる）
+  const maxes = {}, order = ['gap', 'top', 'd', 'h'];
+  [...order.filter((k) => k in partial), ...order.filter((k) => !(k in partial)), 'flare'].forEach((key) => {
+    const f = COOKER_FIELDS.find((x) => x.key === key);
+    maxes[key] = cookerMax(key, v);
+    v[key] = Math.max(f.min, Math.min(maxes[key], v[key]));
+  });
+  COOKER_FIELDS.forEach((f) => { if (f.key !== 'flare') maxes[f.key] = cookerMax(f.key, v); });
+  const before = p.sides.map((s) => [s.w, s.h]);
+  state.cooker = v;
+  applyCookerGeometry(p, v);
+  if (rescale) p.sides.forEach((s, i) => {
+    const [w0, h0] = before[i]; if (!w0 || (w0 === s.w && h0 === s.h)) return;
+    const kx = s.w / w0, ky = s.h / h0, L = state.layers[s.key];
+    if (L && L.img) { L.cx *= kx; L.cy *= ky; L.scale *= Math.max(kx, ky); }
+    textsOf(s.key).forEach((t) => { t.x *= kx; t.y *= ky; });
+  });
+  COOKER_FIELDS.forEach((f) => {
+    const r = $('ck_' + f.key), n = $('ckn_' + f.key);
+    r.max = n.max = maxes[f.key]; r.value = n.value = v[f.key];
+    $('ckr_' + f.key).textContent = `${f.min}〜${maxes[f.key]}`;
+  });
+  const d = p.cookerDims, s = p.sides[0];
+  const paperHint = d.sizeClass
+    ? `入稿用紙（216×279mm換算）：側面 <b>${d.sideSheets}枚</b>（${d.long}×${d.short}mm）＋底面 <b>1枚</b>（${d.bs[0]}×${d.bs[1]}mm）＝<b>${d.sizeClass}</b>サイズ`
+    : '入稿用紙に収まる寸法にしてください';
+  $('cookerDims').innerHTML = `仕上がり（縫い目の位置での目安）：底の直径 <b>${d.Db}mm</b>／入口の直径 <b>${d.Dt}mm</b>／高さ <b>${d.Hf}mm</b>`
+    + `<br><span class="small">生地：側面 ${Math.round(s.w)}×${Math.round(s.h)}mm（扇形）・底面 直径${Math.round(d.cut)}mm。${paperHint}。Mは側面2枚＋底面1枚まで（¥5,900）、Lはそれ以上（¥8,900）</span>`
+    + (p.cookerError ? `<br><span class="bad">${p.cookerError}</span>` : '');
+  drawCookerDiagram(v, d);
+  $('productNote').textContent = p.note;
+  $('sideTabs').querySelectorAll('button').forEach((b, i) => { const q = p.sides[i]; if (q) b.textContent = `${q.label}（${Math.round(q.w)}×${Math.round(q.h)}mm）`; });
+}
+/* 断面図：クッカー（灰色）とケース（緑）。寸法の意味が分かるように矢印と名前を入れる */
+function drawCookerDiagram(v, d) {
+  // 480×304 の座標で描き、canvas の実寸（2倍）へ拡大する。スマホ幅でも文字が読める大きさにするため
+  const cv = $('cookerDiagram'), c = cv.getContext('2d'), W = 480, Hc = 304, k = cv.width / W;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.setTransform(k, 0, 0, k, 0, 0);
+  const s = Math.min(220 / d.Dt, 190 / d.Hf), cx = W / 2 - 10, by = Hc - 46;
+  const X = (mm) => cx + mm * s, Y = (mm) => by - mm * s;
+  const rb = d.Db / 2, rt = d.Dt / 2;
+  c.strokeStyle = '#c9c3b6'; c.lineWidth = 1; c.beginPath(); c.moveTo(20, by + 0.5); c.lineTo(W - 20, by + 0.5); c.stroke();
+  c.beginPath(); c.moveTo(X(-rt), Y(d.Hf)); c.lineTo(X(rt), Y(d.Hf)); c.lineTo(X(rb), Y(0)); c.lineTo(X(-rb), Y(0)); c.closePath();
+  c.fillStyle = 'rgba(44,105,110,.10)'; c.fill(); c.strokeStyle = '#2c696e'; c.lineWidth = 2.5; c.stroke();
+  const ry = d.Hf - CAN.channel, rAt = (y) => rb + (rt - rb) * y / d.Hf;
+  c.setLineDash([6, 4]); c.lineWidth = 1.5; c.beginPath(); c.moveTo(X(-rAt(ry)), Y(ry)); c.lineTo(X(rAt(ry)), Y(ry)); c.stroke(); c.setLineDash([]);
+  c.fillStyle = '#9da3a8'; c.strokeStyle = '#5f6468'; c.lineWidth = 1.2;
+  c.beginPath(); c.roundRect ? c.roundRect(X(-v.d / 2), Y(v.h), v.d * s, v.h * s, 4) : c.rect(X(-v.d / 2), Y(v.h), v.d * s, v.h * s); c.fill(); c.stroke();
+  c.fillStyle = '#7d8388'; c.fillRect(X(-v.d / 2) - 2, Y(v.h) - 3, v.d * s + 4, 5);
+  const arrow = (x0, y0, x1, y1, label, lx, ly, align = 'center', col = '#24575b') => {
+    c.strokeStyle = col; c.fillStyle = col; c.lineWidth = 1.3;
+    c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+    const a = Math.atan2(y1 - y0, x1 - x0);
+    [[x1, y1, a], [x0, y0, a + Math.PI]].forEach(([x, y, t]) => { c.beginPath(); c.moveTo(x, y); c.lineTo(x - 7 * Math.cos(t - 0.4), y - 7 * Math.sin(t - 0.4)); c.lineTo(x - 7 * Math.cos(t + 0.4), y - 7 * Math.sin(t + 0.4)); c.closePath(); c.fill(); });
+    c.font = '700 16px -apple-system, "Hiragino Sans", sans-serif'; c.textAlign = align; c.fillText(label, lx, ly);
+  };
+  c.font = '700 16px -apple-system, "Hiragino Sans", sans-serif';
+  const fits = (t) => c.measureText(t).width + 12 < v.d * s;
+  const inLabel = fits(`クッカー φ${v.d}`) ? `クッカー φ${v.d}` : `φ${v.d}`;
+  arrow(X(-v.d / 2), Y(v.h / 2), X(v.d / 2), Y(v.h / 2), inLabel, cx, Y(v.h / 2) - 8, 'center', fits(inLabel) ? '#fff' : '#24575b');
+  arrow(X(-rt) - 26, Y(0), X(-rt) - 26, Y(v.h), `高さ ${v.h}`, X(-rt) - 34, Y(v.h / 2) + 5, 'right', '#55595d');
+  arrow(X(rt) + 22, Y(v.h), X(rt) + 22, Y(d.Hf), `上の余裕 ${v.top}`, X(rt) + 30, Y((v.h + d.Hf) / 2) + 5, 'left', '#55595d');
+  arrow(X(-rt), Y(d.Hf) - 16, X(rt), Y(d.Hf) - 16, `入口 φ${d.Dt}（底＋${v.flare}）`, cx, Y(d.Hf) - 24);
+  arrow(X(-rb), by + 18, X(rb), by + 18, `底 φ${d.Db}（隙間 片側${v.gap}）`, cx, by + 40);
+  c.textAlign = 'start';
+}
 function stackPrice() { return state.bottomMaterial==='hybrid' ? 13400 : 11900; }
 function fieldLegMaxText() { return Math.max(2,Math.min(8,Math.floor((state.fieldLegLength-29)/3))); }
 function fieldLegEstimatedWeight() {
@@ -922,6 +1156,9 @@ function selectProduct(i) {
   $('stackHeightBox').classList.toggle('hidden', !state.product.staffSack);
   $('stackBottomBox').classList.toggle('hidden', !state.product.staffSack);
   $('fieldLegBox').classList.toggle('hidden', !state.product.fieldLeg);
+  $('cookerBox').classList.toggle('hidden', !state.product.cooker);
+  state.cooker = null;
+  if (state.product.cooker) applyCooker(state.product.cookerSize === 'L' ? COOKER_DEFAULT_L : COOKER_DEFAULT, false);
   $('designCard').classList.toggle('hidden', !!state.product.fieldLeg);
   if(state.product.fieldLeg){$('fieldLegLength').min=state.product.fieldLeg.min-5;$('fieldLegLength').max=state.product.fieldLeg.max-5;$('fieldLegLength').value=state.fieldLegLength-5;$('fieldLegLengthVal').textContent=state.fieldLegLength-5;$('fieldLegText').value='';$('fieldLegText').maxLength=fieldLegMaxText();$('fieldLegMagnets').value=state.fieldLegMagnets;updateFieldLegTextHint();updateFieldLegWeight();}
   if (state.product.staffSack) {
@@ -936,6 +1173,8 @@ function selectProduct(i) {
     ? '側面と底面を別々に編集します。底面タブには添付形状のカットラインが表示されます。'
     : state.product.shape === 'drawstring'
     ? '216×279mmの全面シートにデザインします。中央の折り目と、上端から15mm折り返して10mm下を縫うパラコード通しを表示します。'
+    : state.product.cooker
+    ? '側面は扇形の1枚の生地を筒にします（上の弧が入口、下の弧が底との縫い目です）。左右の端はつながり、真ん中あたりが正面に来ます。寸法を変えると生地の形が変わり、画像と文字も合わせて動きます。底面は入れなくても注文できます（生地の色のままになります）。'
     : state.product.shape === 'can'
     ? '側面は横に長い1枚の生地を筒にします。左右の端はつながり、真ん中あたりが正面に来ます。底面は入れなくても注文できます（生地の色のままになります）。'
     : '表面・裏面とも、ファスナー側を上にして配置してください（制作用データでは裏面を自動で上下反転します）。';
@@ -1427,7 +1666,23 @@ function drawCanGuides(c, s, p) {
   c.strokeStyle = '#1e88e5'; c.beginPath(); shapePath(c, safe); c.stroke();
   c.setLineDash([]);
   c.fillStyle = 'rgba(0,0,0,.62)'; c.textAlign = 'center';
-  if (s.cut.poly) {
+  if (s.sector) {
+    const S = s.sector, at = (r, a = 0) => [S.cx + r * Math.sin(a), S.cy - r * Math.cos(a)];
+    (s.stitches || []).forEach((pl) => {
+      c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 0.35; c.setLineDash([1.6, 0.9]);
+      c.beginPath(); pl.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke(); c.setLineDash([]);
+    });
+    const say = (t, r, size, dy) => { const [x, y] = at(r); c.font = `${size}px sans-serif`; c.fillText(t, x, y + dy); };
+    say(`上${CAN.fold}mmは内側へ折り返します（表に出ません）・ここが入口`, S.rhoT + CAN.fold / 2, 3.2, 1.2);
+    say(`↑ パラコードの通し口（折り返した上端から${CAN.channel}mmを縫います。点線＝縫い目）`, S.rhoT - CAN.channel, 2.6, 3.6);
+    say(`縫い代${CAN.seam}mm（底面と縫い合わせ）`, S.rhoB - CAN.seam / 2, 2.6, 1);
+    const rm = (S.rhoT + S.rhoB) / 2;
+    [-1, 1].forEach((d) => {
+      const a = d * (S.half + Math.asin(Math.min(1, CAN.seam / 2 / rm))), [x, y] = at(rm, a);
+      c.save(); c.translate(x, y); c.rotate(a - d * Math.PI / 2); c.font = '2.6px sans-serif';
+      c.fillText(`縫い代${CAN.seam}mm（反対の端と重ねて縫います）`, 0, 0.9); c.restore();
+    });
+  } else if (s.cut.poly) {
     const g = canSeams(s), cx = s.w / 2;
     (s.stitches || []).forEach((pl) => {   // パラコードを通す縫い目
       c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 0.35; c.setLineDash([1.6, 0.9]);
@@ -1598,9 +1853,10 @@ function runChecks() {
     const white = whiteRatio(s, L);
     if (white > 0.4) out.push(['warn', `${s.label}：真っ白な部分が多めです（約${Math.round(white * 100)}%）。白はインクが乗らず、半透明の生地の色になります。白い被写体はくっきり出ません`]);
   });
+  if (p.cookerError) out.unshift(['bad', `寸法：${p.cookerError}`]);
   $('checks').innerHTML = out.map(([k, t]) => `<div class="check ${k}">${t}</div>`).join('');
-  const ready = p.sides.every((s) => s.optional || (state.layers[s.key] && state.layers[s.key].img) || textsOf(s.key).some((t) => String(t.text).trim()));
-  $('submitBtn').disabled = !(ready && $('agreeRights').checked && $('agreeTerms').checked);
+  const ready = !p.cookerError && p.sides.every((s) => s.optional || (state.layers[s.key] && state.layers[s.key].img) || textsOf(s.key).some((t) => String(t.text).trim()));
+  $('submitBtn').disabled = !(ready && $('agreeRights').checked && $('agreeTerms').checked && $('agreeCancel').checked);
 }
 function textChecks(s, out) {
   const f = state.product.finish, m = state.product.safe;
@@ -1609,7 +1865,16 @@ function textChecks(s, out) {
     const pts = textCorners(ectx, t);
     const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
     const name = `「${String(t.text).split('\n')[0].slice(0, 10)}」`;
-    if (s.cut) {   // 缶ケース：台形・円の形で判定（どちらも凸形なので4隅が入っていれば全体が入る）
+    if (s.sector) {   // クッカーケースの扇形：下の弧はへこむので、4隅だけでなく辺の途中の点も調べる
+      const S = s.sector, edge = pts.flatMap((q, i) => { const r = pts[(i + 1) % 4]; return [0, 0.25, 0.5, 0.75].map((k) => [q[0] + (r[0] - q[0]) * k, q[1] + (r[1] - q[1]) * k]); });
+      const rho = edge.map((q) => Math.hypot(q[0] - S.cx, S.cy - q[1])), rs = S.rhoT - CAN.channel;
+      if (!edge.every((q) => inShape(shapeOf(s), q[0], q[1])))
+        out.push(['bad', `${s.label}：文字${name}が仕上がり線の外にはみ出しています（縫い代や折り返しに隠れます）`]);
+      else if (!edge.every((q) => inShape(shapeOf(s, m), q[0], q[1])))
+        out.push(['warn', `${s.label}：文字${name}が端に近く、縫い目にかかる可能性があります`]);
+      else if (Math.min(...rho) < rs + 1 && Math.max(...rho) > rs - 1)
+        out.push(['warn', `${s.label}：文字${name}がパラコードを通す縫い目（点線）にかかっています`]);
+    } else if (s.cut) {   // 缶ケース：台形・円の形で判定（どちらも凸形なので4隅が入っていれば全体が入る）
       if (!pts.every((q) => inShape(shapeOf(s), q[0], q[1])))
         out.push(['bad', `${s.label}：文字${name}が仕上がり線の外にはみ出しています（縫い代や折り返しに隠れます）`]);
       else if (!pts.every((q) => inShape(shapeOf(s, m), q[0], q[1])))
@@ -1662,7 +1927,7 @@ function whiteRatio(s, L) {
   }
   return t ? n / t : 0;
 }
-$('agreeRights').onchange = runChecks; $('agreeTerms').onchange = runChecks;
+$('agreeRights').onchange = runChecks; $('agreeTerms').onchange = runChecks; $('agreeCancel').onchange = runChecks;
 
 /* ---------- 仕上がりプレビュー ---------- */
 let noise = null;
@@ -2050,11 +2315,19 @@ function renderTrayPreview() {
   c.restore();
 }
 /* 缶ケースの立体の寸法：側面の見える範囲を、上が少し広い円すい台（筒）に巻いた形
-   rTop・rBot＝上端（折り返した縁）・下端（底との縫い目）の半径、H＝高さ、y0・y1＝側面の生地上での上端・下端 */
+   rTop・rBot＝上端（折り返した縁）・下端（底との縫い目）の半径、H＝高さ
+   map(u, v)：見える範囲の生地上の点。u＝左端0〜右端1（筒の周方向）、v＝上端（折り返した縁）0〜下端（底との縫い目）1
+   cordV：パラコードの縫い目の v */
 function canDims() {
-  const p = state.product, s = p.sides[0], b = p.sides[1], g = canSeams(s);
-  const y0 = s.inset[0], y1 = s.h - s.inset[2];
-  return { s, b, g, y0, y1, H: y1 - y0, rTop: (g.xr(y0) - g.xl(y0)) / (2 * Math.PI), rBot: (g.xr(y1) - g.xl(y1)) / (2 * Math.PI) };
+  const p = state.product, s = p.sides[0], b = p.sides[1];
+  if (s.sector) {
+    const S = s.sector;
+    const map = (u, v) => { const r = S.rhoT + (S.rhoB - S.rhoT) * v, a = -S.half + 2 * S.half * u; return [S.cx + r * Math.sin(a), S.cy - r * Math.cos(a)]; };
+    return { s, b, map, H: S.H, rTop: S.rTop, rBot: S.rBot, cordV: S.cordV };
+  }
+  const g = canSeams(s), y0 = s.inset[0], y1 = s.h - s.inset[2], H = y1 - y0;
+  const map = (u, v) => { const yy = y0 + H * v; return [g.xl(yy) + (g.xr(yy) - g.xl(yy)) * u, yy]; };
+  return { s, b, map, H, rTop: (g.xr(y0) - g.xl(y0)) / (2 * Math.PI), rBot: (g.xr(y1) - g.xl(y1)) / (2 * Math.PI), cordV: (s.stitchYs[0] - y0) / H };
 }
 /* 面の絵（縫い目込み）を k px/mm で作る */
 function canFaceCanvas(side, k) {
@@ -2065,7 +2338,7 @@ function canFaceCanvas(side, k) {
 }
 /* イラスト：正面（縫い合わせが奥）・背面（縫い合わせとパラコード）・底面 */
 function renderCanPreview() {
-  const K = 3, k = 4, D = canDims(), { s, b, g, y0, y1, H, rTop, rBot } = D;
+  const K = 3, k = 4, D = canDims(), { s, b, map, H, rTop, rBot, cordV } = D;
   const src = canFaceCanvas(s, k), bsrc = canFaceCanvas(b, k);
   const pitch = 0.32, sp = Math.sin(pitch), cp = Math.cos(pitch);
   const cord = state.product.parts.find((x) => x.key === 'cord').colors[state.colors.cord].hex;
@@ -2077,12 +2350,13 @@ function renderCanPreview() {
   preview.width = (W + pad * 2) * K; preview.height = (Hh + pad * 2) * K;
   const c = pctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, preview.width, preview.height);
   const origin = (i) => { const [cx, cy] = cols[i]; return [pad + cx * (vw + gap), pad + cy * (vh + gap)]; };
-  // 側面の生地の点（u：見える範囲の左端0〜右端1、yy：生地上の高さ）
-  const srcPt = (u, yy) => [(g.xl(yy) + (g.xr(yy) - g.xl(yy)) * u) * k, yy * k];
-  const rAt = (yy) => rTop + (rBot - rTop) * (yy - y0) / H;
+  // 側面の生地の点（u：見える範囲の左端0〜右端1、v：上端0〜下端1）
+  const srcPt = (u, v) => { const [x, y] = map(u, v); return [x * k, y * k]; };
+  const rAt = (v) => rTop + (rBot - rTop) * v;
+  const y0 = 0, y1 = 1;
   [0, 1].forEach((view) => {
     const [ox, oy] = origin(view), cx = ox + vw / 2, base = oy + 6 + H * cp + rTop * sp;   // base＝底の中心の高さ
-    const P = (th, yy) => { const r = rAt(yy); return [(cx + r * Math.sin(th)) * K, (base - (y1 - yy) * cp + r * Math.cos(th) * sp) * K]; };
+    const P = (th, v) => { const r = rAt(v); return [(cx + r * Math.sin(th)) * K, (base - (1 - v) * H * cp + r * Math.cos(th) * sp) * K]; };
     const rot = view === 0 ? 0 : Math.PI;   // 背面は縫い合わせ（生地の両端）が手前
     const uOf = (th) => { let u = (th + rot) / (2 * Math.PI) + 0.5; u -= Math.floor(u); return u; };
     // 影
@@ -2121,19 +2395,31 @@ function renderCanPreview() {
     c.restore();
     if (view === 1) {
       // 縫い合わせ（両端を重ねて縫う）とパラコード・コードロック
-      const sy = s.stitchYs[0];
       c.save(); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1.2;
       const s0 = P(0, y0), s1 = P(0, y1); c.beginPath(); c.moveTo(s0[0], s0[1]); c.lineTo(s1[0], s1[1]); c.stroke();
       c.strokeStyle = threadColor(); c.lineWidth = 0.42 * K; c.setLineDash([2.1 * K, 1 * K]);
-      const s2 = P(-0.035, y0 + 1), s3 = P(-0.035, y1); c.beginPath(); c.moveTo(s2[0], s2[1]); c.lineTo(s3[0], s3[1]); c.stroke();
+      const s2 = P(-0.035, 1 / H), s3 = P(-0.035, y1); c.beginPath(); c.moveTo(s2[0], s2[1]); c.lineTo(s3[0], s3[1]); c.stroke();
       c.restore();
-      const ex = P(0.05, sy - (sy - y0) / 2);
+      const ex = P(0.05, cordV / 2);
       c.save(); c.setTransform(K, 0, 0, K, 0, 0); c.strokeStyle = cord; c.lineWidth = 1.3; c.lineCap = 'round';
       const x0 = ex[0] / K, yA = ex[1] / K;
       [-1, 1].forEach((d) => { c.beginPath(); c.moveTo(x0 + d * 1.2, yA); c.bezierCurveTo(x0 + d * 4, yA + 6, x0 + d * 3, yA + 12, x0 + d * 1.4, yA + 18); c.stroke(); });
-      c.beginPath(); c.moveTo(x0 - 1.4, yA + 26); c.bezierCurveTo(x0 - 3, yA + 34, x0 + 3, yA + 34, x0 + 1.4, yA + 26); c.stroke();
-      c.fillStyle = '#141414'; c.beginPath(); c.ellipse(x0, yA + 22, 3.4, 5, 0, 0, Math.PI * 2); c.fill();   // コードロック
-      c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(x0 - 1.8, yA + 18.5, 1, 6);
+      const tpu = state.product.parts.find((x) => x.key === 'tpu');
+      if (tpu) {   // コードロック → TPUつまみ（細長い枠。中の窓から2本のコードが見える）→ 結び目（ユーザーの動画 IMG_8072）
+        const t0 = yA + 29, tl = 18, tw = 5.4, kn = t0 + tl + 3;
+        [-1, 1].forEach((d) => { c.beginPath(); c.moveTo(x0 + d * 1.4, yA + 26); c.lineTo(x0 + d * 0.8, t0 + 1); c.lineTo(x0 + d * 0.8, kn); c.stroke(); });
+        c.fillStyle = tpu.colors[state.colors.tpu]?.hex || '#34312d'; c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 0.4;
+        c.beginPath(); c.roundRect(x0 - tw / 2, t0, tw, tl, 2.2); c.roundRect(x0 - 1.6, t0 + 3, 3.2, tl - 6, 1.4); c.fill('evenodd'); c.stroke();
+        c.fillStyle = cord; c.beginPath(); c.ellipse(x0, kn + 0.8, 2.1, 1.8, 0, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = cord; c.lineWidth = 1.1; [-1, 1].forEach((d) => { c.beginPath(); c.moveTo(x0 + d * 0.6, kn + 2); c.lineTo(x0 + d * 1.6, kn + 4.6); c.stroke(); });
+      } else {
+        c.beginPath(); c.moveTo(x0 - 1.4, yA + 26); c.bezierCurveTo(x0 - 3, yA + 34, x0 + 3, yA + 34, x0 + 1.4, yA + 26); c.stroke();
+      }
+      // コードロック：円筒の片端に丸いボタン（つば）。コードは円筒をつば寄りで横に貫通（ユーザーの動画 IMG_8073）
+      const ly = yA + 22, lx = x0 - 3.5;
+      c.fillStyle = '#141414'; c.beginPath(); c.roundRect(lx, ly - 3, 10, 6, 1.6); c.fill();
+      c.fillStyle = '#202020'; c.beginPath(); c.roundRect(lx - 1.7, ly - 3.9, 1.9, 7.8, 0.8); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(lx + 0.6, ly - 2, 8.6, 0.8); c.fillRect(lx - 1.2, ly - 3.2, 0.5, 6.4);
       c.restore();
     }
     c.save(); c.setTransform(K, 0, 0, K, 0, 0);
@@ -2336,11 +2622,15 @@ function renderStackSackPreview() {
   cardCaption(bottomCx,'底面側から');
   c.textAlign='start';
 }
+function cookerSummary() {
+  const v = state.cooker, d = state.product.cookerDims;
+  return `クッカー：直径${v.d}mm×高さ${v.h}mm／隙間：片側${v.gap}mm／入口の広がり：＋${v.flare}mm／上の余裕：${v.top}mm／仕上がり：底の直径${d.Db}mm・入口の直径${d.Dt}mm・高さ${d.Hf}mm`;
+}
 function colorSummary() {
   if(state.product.fieldLeg)return `天板高：${state.fieldLegLength-5}mm（レッグ全長：${state.fieldLegLength}mm）／レッグカラー：${state.product.parts[0].colors[state.colors.legColor].name}／磁石：${state.fieldLegMagnets==='included'?'装着あり（4本分）':'装着なし'}／重量目安：${fieldLegEstimatedWeight()}g（4本セット）／エンボス文字：${state.fieldLegText||'なし'}`;
   const g = state.gusset ? `マチ：${state.gusset}mm／` : '';
   const stack = state.product.staffSack ? `側面高さ：${state.stackHeight}mm／側面素材：DCF 1.43oz／底面素材：${state.bottomMaterial==='hybrid'?'DCFハイブリッド':'DCF 1.43oz'}／` : '';
-  return g + stack + state.product.parts.map((pt) => `${pt.label}：${pt.colors[state.colors[pt.key]].name}`).join('／');
+  return g + stack + (state.product.cooker ? cookerSummary() + '／' : '') + state.product.parts.map((pt) => `${pt.label}：${pt.colors[state.colors[pt.key]].name}`).join('／');
 }
 
 /* ================================================================
@@ -2406,7 +2696,7 @@ async function saveDraft(extra = {}) {
   const rec = {
     ...prev,
     id: state.draftId, productId: state.product.id, updatedAt: Date.now(),
-    colors: { ...state.colors }, gusset: state.gusset, stackHeight:state.stackHeight, bottomMaterial:state.bottomMaterial, fieldLegLength:state.fieldLegLength, fieldLegText:state.fieldLegText, fieldLegMagnets:state.fieldLegMagnets, memo: $('memo').value, side: state.side, layers,
+    colors: { ...state.colors }, gusset: state.gusset, stackHeight:state.stackHeight, bottomMaterial:state.bottomMaterial, fieldLegLength:state.fieldLegLength, fieldLegText:state.fieldLegText, fieldLegMagnets:state.fieldLegMagnets, cooker: state.cooker, memo: $('memo').value, side: state.side, layers,
     texts: JSON.parse(JSON.stringify(state.texts)),
     thumb: thumbnail(), receipts: prev.receipts || [], ...extra,
   };
@@ -2474,6 +2764,7 @@ async function restoreDraft(id) {
     state.draftId = d.id;
     Object.keys(d.colors || {}).forEach((k) => { if (k in state.colors) state.colors[k] = d.colors[k]; });
     if (state.product.gusset && d.gusset) applyGusset(d.gusset);
+    if (state.product.cooker && d.cooker) applyCooker(d.cooker, false);
     if (state.product.staffSack) {
       if (d.stackHeight) applyStackSackHeight(d.stackHeight);
       if (d.bottomMaterial) { state.bottomMaterial=d.bottomMaterial; $('stackBottomMaterial').value=d.bottomMaterial; }
@@ -2595,9 +2886,10 @@ $('submitBtn').onclick = async () => {
     : p.sides.map((s) => ({ side: s.label, name: `${receipt}_${s.key}.jpg`, data: exportSide(s) }));
   const previewData = preview.toDataURL('image/jpeg', 0.85);
   const payload = {
-    receipt, productId: p.id, productName: p.name + (p.fieldLeg ? `（天板高${state.fieldLegLength-5}mm・脚全長${state.fieldLegLength}mm・磁石${state.fieldLegMagnets==='included'?'あり':'なし'}${state.fieldLegText ? '・エンボス '+state.fieldLegText : ''}）` : state.gusset ? `（マチ${state.gusset}mm）` : p.staffSack ? `（側面高さ${state.stackHeight}mm・側面DCF 1.43oz・底面${state.bottomMaterial==='hybrid'?'DCFハイブリッド':'DCF 1.43oz'}）` : ''),
+    receipt, productId: p.id, productName: p.name + (p.fieldLeg ? `（天板高${state.fieldLegLength-5}mm・脚全長${state.fieldLegLength}mm・磁石${state.fieldLegMagnets==='included'?'あり':'なし'}${state.fieldLegText ? '・エンボス '+state.fieldLegText : ''}）` : state.gusset ? `（マチ${state.gusset}mm）` : p.cooker ? `（クッカー φ${state.cooker.d}×H${state.cooker.h}mm・隙間${state.cooker.gap}mm・入口＋${state.cooker.flare}mm・上の余裕${state.cooker.top}mm）` : p.staffSack ? `（側面高さ${state.stackHeight}mm・側面DCF 1.43oz・底面${state.bottomMaterial==='hybrid'?'DCFハイブリッド':'DCF 1.43oz'}）` : ''),
     color: colorSummary(), colors: Object.fromEntries(p.parts.map((pt) => [pt.label, pt.colors[state.colors[pt.key]].name])),
     materials: p.staffSack ? { side:'DCF 1.43oz', bottom:state.bottomMaterial==='hybrid'?'DCFハイブリッド':'DCF 1.43oz', price:stackPrice() } : undefined,
+    cooker: p.cooker ? { ...state.cooker, ...p.cookerDims } : undefined,
     memo: $('memo').value.trim(), email: $('email').value.trim(),
     texts: [...p.sides.flatMap((s) => textsOf(s.key).filter((t) => String(t.text).trim()).map((t) => `${s.label}：${String(t.text).replace(/\n/g, ' ')}（${fontOf(t).name}・${t.size}mm）`)), ...(p.fieldLeg && state.fieldLegText ? [`レッグ片面エンボス：${state.fieldLegText}`] : [])],
     fieldLeg: p.fieldLeg ? { lengthMm:state.fieldLegLength, color:p.parts[0].colors[state.colors.legColor].name, text:state.fieldLegText, magnets:state.fieldLegMagnets, estimatedWeightG:fieldLegEstimatedWeight(), mask:makeFieldLegMask(state.fieldLegText,state.fieldLegLength) } : undefined,
@@ -2656,6 +2948,6 @@ $('saveReceiptImg').onclick = () => {
 window.addEventListener('resize', () => renderPreview());
 init();
 </script>
-<script src="viewer.js?v=202612130752_drawstring_fold_upright"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=202612131148_drawstring_fold_upright"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>
