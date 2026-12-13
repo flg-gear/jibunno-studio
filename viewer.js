@@ -638,13 +638,21 @@
     [-1, 1].forEach((d) => {
       const x0 = sx + d * 4.2;
       const sl = new T.Mesh(new T.BoxGeometry(7, 3.2, 7), sliderMat); sl.position.set(x0, yTop + 1.2, zc); sl.castShadow = true; pouch.add(sl);
-      const tipX = x0 + d * 4.6, tipY = yTop - 12, tipZ = D / 2 + PUFF + 2.2;
+      // パラコードがTPU枠の窓を通るよう、枠の上端を tTop・下端を tTop-tl に合わせる
+      const tl = 14, tw = 5.2, tipX = x0 + d * 3.2, tTop = yTop - 6, tipZ = D / 2 + PUFF + 1.8;
       const curve = new T.CatmullRomCurve3([
-        new T.Vector3(x0 - 1, yTop + 1.5, zc), new T.Vector3(x0 + d * 2, yTop + 2.5, zc + 12), new T.Vector3(x0 + d * 3.5, yTop, D / 2 + 2),
-        new T.Vector3(tipX, tipY + 6, tipZ), new T.Vector3(x0 + d * 3, yTop - 2, D / 2 + 1), new T.Vector3(x0 + d * 1.5, yTop + 2.5, zc + 10), new T.Vector3(x0 + 1, yTop + 1.5, zc),
+        new T.Vector3(x0 - 1.1, yTop + 1.5, zc),
+        new T.Vector3(tipX - 0.85, tTop + 2, tipZ - 0.4),
+        new T.Vector3(tipX - 0.75, tTop, tipZ),
+        new T.Vector3(tipX - 0.75, tTop - tl + 1, tipZ),
+        new T.Vector3(tipX, tTop - tl - 1.2, tipZ),
+        new T.Vector3(tipX + 0.75, tTop - tl + 1, tipZ),
+        new T.Vector3(tipX + 0.75, tTop, tipZ),
+        new T.Vector3(tipX + 0.85, tTop + 2, tipZ - 0.4),
+        new T.Vector3(x0 + 1.1, yTop + 1.5, zc),
       ]);
-      const cord = new T.Mesh(new T.TubeGeometry(curve, 64, 0.9, 8, false), cordMat); cord.castShadow = true; pouch.add(cord);
-      const tip = makeTpuFrame3D(tpuMat, 14, 5.2); tip.position.set(tipX, tipY, tipZ); tip.rotation.z = d * 0.15; tip.castShadow = true; pouch.add(tip);
+      const cord = new T.Mesh(new T.TubeGeometry(curve, 72, 0.9, 8, false), cordMat); cord.castShadow = true; pouch.add(cord);
+      const tip = makeTpuFrame3D(tpuMat, tl, tw); tip.position.set(tipX, tTop, tipZ - 1.2); tip.castShadow = true; pouch.add(tip);
     });
     // ファスナー：端の面の中ほど → 丸い角 → 上面 → 丸い角 → 反対の端の中ほど、を1本の帯で
     const tapeMat = new T.MeshStandardMaterial({ color: 0x1c1a1b, roughness: 0.6, side: T.DoubleSide });
@@ -817,13 +825,22 @@
     const sx = -W / 2 + W * 0.27;
     [-1, 1].forEach((d) => {
       const sl = new T.Mesh(new T.BoxGeometry(7, 5, 8), sliderMat); sl.position.set(sx + d * 4, Hh / 2 + 4.5, 0); sl.castShadow = true; pouch.add(sl);
-      const x0 = sx + d * 4, top = Hh / 2 + 3, z0 = 4.5, tipX = x0 + d * 6, tipY = top - 20, tipZ = z0 + 6;
+      // パラコードがTPU枠の窓を通るよう配置（缶ケース／巾着と同じ基準）
+      const x0 = sx + d * 4, top = Hh / 2 + 3, z0 = 4.5;
+      const tl = 14, tw = 5.2, tipX = x0 + d * 3.5, tTop = top - 8, tipZ = z0 + 5;
       const curve = new T.CatmullRomCurve3([
-        new T.Vector3(x0 - 1, top, z0), new T.Vector3(x0 + d * 2, top - 8, z0 + 5), new T.Vector3(tipX, tipY + 5, tipZ),
-        new T.Vector3(x0 + d * 4, top - 14, z0 + 4), new T.Vector3(x0 + 1, top, z0),
+        new T.Vector3(x0 - 1.1, top, z0),
+        new T.Vector3(tipX - 0.85, tTop + 2, tipZ - 0.5),
+        new T.Vector3(tipX - 0.75, tTop, tipZ),
+        new T.Vector3(tipX - 0.75, tTop - tl + 1, tipZ),
+        new T.Vector3(tipX, tTop - tl - 1.2, tipZ),
+        new T.Vector3(tipX + 0.75, tTop - tl + 1, tipZ),
+        new T.Vector3(tipX + 0.75, tTop, tipZ),
+        new T.Vector3(tipX + 0.85, tTop + 2, tipZ - 0.5),
+        new T.Vector3(x0 + 1.1, top, z0),
       ]);
-      const cord = new T.Mesh(new T.TubeGeometry(curve, 48, 0.9, 8, false), cordMat); cord.castShadow = true; pouch.add(cord);
-      const tip = makeTpuFrame3D(tpuMat, 14, 5.2); tip.position.set(tipX, tipY, tipZ); tip.rotation.z = d * 0.2; tip.castShadow = true; pouch.add(tip);
+      const cord = new T.Mesh(new T.TubeGeometry(curve, 64, 0.9, 8, false), cordMat); cord.castShadow = true; pouch.add(cord);
+      const tip = makeTpuFrame3D(tpuMat, tl, tw); tip.position.set(tipX, tTop, tipZ - 1.2); tip.castShadow = true; pouch.add(tip);
     });
 
     Object.assign(three, { front, back, tapeMat, sliderMat, cordMat, tpuMat, boxMats: null });
