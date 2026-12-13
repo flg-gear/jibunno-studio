@@ -327,11 +327,25 @@
     const geom=new T.ExtrudeGeometry(shape,{depth:5,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.5,bevelThickness:.5,curveSegments:24});
     geom.translate(0,0,-2.5);geom.computeVertexNormals();
     const body=new T.Mesh(geom,mat);body.castShadow=true;body.receiveShadow=true;pouch.add(body);
-    // 元STLのパラコード穴片側にある三角錐状の突起。底面は外側面に接し、頂点は外側へ。
-    const eyeBoss=new T.Mesh(new T.ConeGeometry(2.85,2.35,3),mat);
-    eyeBoss.rotation.x=-Math.PI/2;eyeBoss.rotation.z=Math.PI/6;
-    // Extrude後の前面は z≈+2.5。円錐の底面を面に載せ、穴縁（x≈2.4）に寄せる。
-    eyeBoss.position.set(2.45,toSceneY(8),2.5+2.35/2);eyeBoss.castShadow=true;eyeBoss.receiveShadow=true;pouch.add(eyeBoss);
+    // スタッキング用の円錐突起（凹凸の凸・穴の片側だけ）。
+    // 実物写真どおり、穴まわりが円錐状に盛り上がり、先端は穴径近くまですぼまる。
+    const holeY=toSceneY(8), faceZ=-2.55, bossH=3.4, rHole=3.5, rBase=4.85, rTip=3.65;
+    const bossProfile=[
+      new T.Vector2(rHole+0.06,0),
+      new T.Vector2(rBase,0),
+      new T.Vector2(rBase-0.15,bossH*0.35),
+      new T.Vector2(rTip,bossH),
+      new T.Vector2(rHole+0.06,bossH),
+    ];
+    const eyeBoss=new T.Mesh(new T.LatheGeometry(bossProfile,64),mat);
+    eyeBoss.rotation.x=-Math.PI/2; // +Y → −Z（カメラ側の面から外へ）
+    eyeBoss.position.set(0,holeY,faceZ);
+    eyeBoss.castShadow=true;eyeBoss.receiveShadow=true;pouch.add(eyeBoss);
+    // 三角錐ガイド（穴の胴側）
+    const tooth=new T.Mesh(new T.ConeGeometry(2.05,3.0,3),mat);
+    tooth.rotation.x=-Math.PI/2; tooth.rotation.z=Math.PI/6;
+    tooth.position.set(0,holeY+(rHole+1.35),faceZ-3.0/2);
+    tooth.castShadow=true;tooth.receiveShadow=true;pouch.add(tooth);
     if(state.fieldLegText){
       const cv=document.createElement('canvas');cv.width=416;cv.height=64;const c=cv.getContext('2d');
       c.clearRect(0,0,cv.width,cv.height);c.font='700 36px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';c.textAlign='center';c.textBaseline='middle';
