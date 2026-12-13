@@ -121,6 +121,28 @@
   .field-leg-ctrl-scale { color:#8a857c; font-size:10px; }
   .field-leg-ctrl-note { margin:4px 0 0; color:var(--muted); font-size:11px; }
   .field-leg-ctrl.height .field-leg-ctrl-meter { background:linear-gradient(90deg,#d7e9d9 0%,#e8e6c8 55%,#f5c9a0 100%); }
+  .field-leg-magnet { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+  .field-leg-magnet-copy { min-width:0; }
+  .field-leg-magnet-title { margin:0; font-size:15px; font-weight:800; color:#24575b; letter-spacing:.02em; }
+  .field-leg-magnet .field-leg-ctrl-note { margin:4px 0 0; }
+  .field-leg-switch {
+    flex:none; display:flex; align-items:center; gap:10px; margin:0; padding:8px 12px 8px 8px;
+    border:1.5px solid #9eb8b5; border-radius:999px; background:#fff; cursor:pointer; color:inherit; font:inherit;
+    transition:border-color .15s, background .15s, box-shadow .15s;
+  }
+  .field-leg-switch:hover { border-color:var(--accent); }
+  .field-leg-switch.on { border-color:var(--accent); background:var(--accent-soft); box-shadow:0 0 0 2px rgba(44,105,110,.12); }
+  .field-leg-switch-track {
+    position:relative; width:54px; height:32px; border-radius:999px; background:#cfc8bc;
+    transition:background .18s; flex:none;
+  }
+  .field-leg-switch.on .field-leg-switch-track { background:var(--accent); }
+  .field-leg-switch-knob {
+    position:absolute; top:3px; left:3px; width:26px; height:26px; border-radius:50%; background:#fff;
+    box-shadow:0 1px 4px rgba(31,29,26,.28); transition:transform .18s;
+  }
+  .field-leg-switch.on .field-leg-switch-knob { transform:translateX(22px); }
+  .field-leg-switch-label { font-size:14px; font-weight:800; min-width:4.5em; text-align:left; color:var(--ink); }
   .cooker-box { margin-top:12px; padding:14px; border:1px solid #cbdcda; border-radius:13px; background:linear-gradient(135deg,#f1f7f6,#fff); }
   #product { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
   .product-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(148px,1fr)); gap:10px; margin-top:4px; }
@@ -274,7 +296,7 @@
         </div>
         <div class="field-leg-ctrl" role="group" aria-label="4本セットの重量目安">
           <div class="field-leg-ctrl-head"><label for="fieldLegWeight">4本セットの重量目安</label><span class="field-leg-ctrl-ref">元商品 46g</span></div>
-          <div class="field-leg-ctrl-value"><strong><span id="fieldLegWeightVal">46</span><small>g</small></strong><span class="field-leg-ctrl-state" id="fieldLegWeightState">磁石込み</span></div>
+          <div class="field-leg-ctrl-value"><strong><span id="fieldLegWeightVal">46</span><small>g</small></strong><span class="field-leg-ctrl-state" id="fieldLegWeightState">マグネット込み</span></div>
           <div class="field-leg-ctrl-meter">
             <span class="field-leg-ctrl-fill" id="fieldLegWeightFill"></span>
             <i class="field-leg-ctrl-marker" id="fieldLegWeightMarker" aria-hidden="true"></i>
@@ -283,11 +305,18 @@
           <div class="field-leg-ctrl-scale"><span>軽い</span><span>元商品 46g</span><span>重い</span></div>
           <p class="field-leg-ctrl-note">重量を動かすと天板高が連動します。天板高を動かしても重量が更新されます（4本セット）</p>
         </div>
-        <label for="fieldLegMagnets">6mmネオジム磁石（4本分）</label>
-        <select id="fieldLegMagnets">
-          <option value="included">装着する（＋約2.5g）</option>
-          <option value="none">装着しない</option>
-        </select>
+        <div class="field-leg-ctrl" role="group" aria-label="内蔵マグネット">
+          <div class="field-leg-magnet">
+            <div class="field-leg-magnet-copy">
+              <p class="field-leg-magnet-title">内蔵マグネット</p>
+              <p class="field-leg-ctrl-note">4本分。装着すると約＋2.5g</p>
+            </div>
+            <button type="button" id="fieldLegMagnetsToggle" class="field-leg-switch on" role="switch" aria-checked="true" aria-label="内蔵マグネット">
+              <span class="field-leg-switch-track" aria-hidden="true"><span class="field-leg-switch-knob"></span></span>
+              <span class="field-leg-switch-label" id="fieldLegMagnetsLabel">装着する</span>
+            </button>
+          </div>
+        </div>
       </div>
       <p class="small" id="productNote"></p>
       <div class="material" id="materialInfo"></div>
@@ -703,7 +732,7 @@ const PRODUCTS = [
     price:2900, priceLabel:'¥2,900', url:'https://shop.flg-gear.jp/items/153920736',
     shape:'fieldLeg', fieldLeg:{min:35,max:150,def:55},
     thumb:'assets/thumbs/fieldleg.jpg?v=202612131630',
-    note:'エバニューTi Plank B5、TAKE A HIKE ULチタンプレート、FIELD RECORD カーボンフィールドプレート共通のカスタムレッグです。テーブル天板高を30〜145mm・1mm刻みで選択できます（レッグ全長は天板高＋5mm、最大150mm）。重量目安スライダーからも天板高を変えられます。高さが増すほど安定感が下がります。6mmネオジム磁石用の内部穴と両端の取付形状を保ち、選んだ色の脚1本分のSTLを入稿できます（文字入れは非対応）。',
+    note:'エバニューTi Plank B5、TAKE A HIKE ULチタンプレート、FIELD RECORD カーボンフィールドプレート共通のカスタムレッグです。テーブル天板高を30〜145mm・1mm刻みで選択できます（レッグ全長は天板高＋5mm、最大150mm）。重量目安スライダーからも天板高を変えられます。高さが増すほど安定感が下がります。内蔵マグネット用の内部穴と両端の取付形状を保ち、選んだ色の脚1本分のSTLを入稿できます（文字入れは非対応）。',
     sides:[],
     finish:{x:0,y:0,w:55,h:6,r:0},safe:0,
     parts:[{key:'legColor',label:'レッグカラー',colors:[
@@ -1097,7 +1126,12 @@ function init() {
     fieldLegSyncing = false;
     renderAll(); scheduleSave();
   };
-  $('fieldLegMagnets').onchange = () => { state.fieldLegMagnets=$('fieldLegMagnets').value; updateFieldLegWeight(true); renderAll(); scheduleSave(); };
+  $('fieldLegMagnetsToggle').onclick = () => {
+    state.fieldLegMagnets = state.fieldLegMagnets === 'included' ? 'none' : 'included';
+    syncFieldLegMagnetUI();
+    updateFieldLegWeight(true);
+    renderAll(); scheduleSave();
+  };
   if (!ENDPOINT) $('demoBadge').classList.remove('hidden');
   buildCookerFields();
   buildTextPanel();
@@ -1283,12 +1317,19 @@ function updateFieldLegLengthUI(syncSlider = false) {
   slider.setAttribute('aria-valuenow', String(tableH));
   if (syncSlider || +slider.value !== tableH) slider.value = tableH;
 }
+function syncFieldLegMagnetUI() {
+  const on = state.fieldLegMagnets === 'included';
+  const btn = $('fieldLegMagnetsToggle');
+  btn.classList.toggle('on', on);
+  btn.setAttribute('aria-checked', on ? 'true' : 'false');
+  $('fieldLegMagnetsLabel').textContent = on ? '装着する' : '装着しない';
+}
 function updateFieldLegWeight(syncSlider = false) {
   const weight = fieldLegEstimatedWeight(), bounds = fieldLegWeightBounds();
   const pct = Math.max(0, Math.min(100, (weight - bounds.min) / Math.max(0.1, bounds.max - bounds.min) * 100));
   const refPct = Math.max(0, Math.min(100, (46 - bounds.min) / Math.max(0.1, bounds.max - bounds.min) * 100));
   $('fieldLegWeightVal').textContent = weight;
-  $('fieldLegWeightState').textContent = state.fieldLegMagnets === 'included' ? '磁石込み' : '磁石なし';
+  $('fieldLegWeightState').textContent = state.fieldLegMagnets === 'included' ? 'マグネット込み' : 'マグネットなし';
   $('fieldLegWeightFill').style.width = `${pct}%`;
   $('fieldLegWeightMarker').style.left = `${refPct}%`;
   const slider = $('fieldLegWeight');
@@ -1321,7 +1362,7 @@ function selectProduct(i) {
   state.cooker = null;
   if (state.product.cooker) applyCooker(state.product.cookerSize === 'L' ? COOKER_DEFAULT_L : COOKER_DEFAULT, false);
   $('designCard').classList.toggle('hidden', !!state.product.fieldLeg);
-  if(state.product.fieldLeg){$('fieldLegMagnets').value=state.fieldLegMagnets;updateFieldLegLengthUI(true);updateFieldLegWeight(true);}
+  if(state.product.fieldLeg){syncFieldLegMagnetUI();updateFieldLegLengthUI(true);updateFieldLegWeight(true);}
   if (state.product.staffSack) {
     $('stackHeight').min=state.product.staffSack.min; $('stackHeight').max=state.product.staffSack.max;
     $('stackBottomMaterial').value=state.bottomMaterial;
@@ -2904,7 +2945,7 @@ function cookerSummary() {
   return `クッカー：直径${v.d}mm×高さ${v.h}mm／隙間：片側${v.gap}mm／入口の広がり：＋${v.flare}mm／上の余裕：${v.top}mm／仕上がり：底の直径${d.Db}mm・入口の直径${d.Dt}mm・高さ${d.Hf}mm`;
 }
 function colorSummary() {
-  if(state.product.fieldLeg)return `天板高：${state.fieldLegLength-5}mm（レッグ全長：${state.fieldLegLength}mm）／レッグカラー：${state.product.parts[0].colors[state.colors.legColor].name}／磁石：${state.fieldLegMagnets==='included'?'装着あり（4本分）':'装着なし'}／重量目安：${fieldLegEstimatedWeight()}g（4本セット）`;
+  if(state.product.fieldLeg)return `天板高：${state.fieldLegLength-5}mm（レッグ全長：${state.fieldLegLength}mm）／レッグカラー：${state.product.parts[0].colors[state.colors.legColor].name}／内蔵マグネット：${state.fieldLegMagnets==='included'?'装着あり（4本分）':'装着なし'}／重量目安：${fieldLegEstimatedWeight()}g（4本セット）`;
   const g = state.gusset ? `マチ：${state.gusset}mm／` : '';
   const stack = state.product.staffSack ? `側面高さ：${state.stackHeight}mm／側面素材：DCF 1.43oz／底面素材：${state.bottomMaterial==='hybrid'?'DCFハイブリッド':'DCF 1.43oz'}／` : '';
   return g + stack + (state.product.cooker ? cookerSummary() + '／' : '') + state.product.parts.map((pt) => `${pt.label}：${pt.colors[state.colors[pt.key]].name}`).join('／');
@@ -3052,7 +3093,7 @@ async function restoreDraft(id) {
     if(state.product.fieldLeg){
       {const fl=state.product.fieldLeg,L=d.fieldLegLength||fl.def;state.fieldLegLength=Math.max(fl.min,Math.min(fl.max,L));}
       state.fieldLegMagnets=d.fieldLegMagnets||'included';
-      $('fieldLegMagnets').value=state.fieldLegMagnets;updateFieldLegLengthUI(true);updateFieldLegWeight(true);
+      syncFieldLegMagnetUI();updateFieldLegLengthUI(true);updateFieldLegWeight(true);
     }
     for (const [key, v] of Object.entries(d.layers || {})) {
       const img = await loadImageFromBlob(v.blob);
@@ -3170,7 +3211,7 @@ $('submitBtn').onclick = async () => {
     : p.sides.map((s) => ({ side: s.label, name: `${receipt}_${s.key}.jpg`, data: exportSide(s) }));
   const previewData = preview.toDataURL('image/jpeg', 0.85);
   const payload = {
-    receipt, productId: p.id, productName: p.name + (p.fieldLeg ? `（天板高${state.fieldLegLength-5}mm・脚全長${state.fieldLegLength}mm・磁石${state.fieldLegMagnets==='included'?'あり':'なし'}）` : state.gusset ? `（マチ${state.gusset}mm）` : p.cooker ? `（クッカー φ${state.cooker.d}×H${state.cooker.h}mm・隙間${state.cooker.gap}mm・入口＋${state.cooker.flare}mm・上の余裕${state.cooker.top}mm）` : p.staffSack ? `（側面高さ${state.stackHeight}mm・側面DCF 1.43oz・底面${state.bottomMaterial==='hybrid'?'DCFハイブリッド':'DCF 1.43oz'}）` : ''),
+    receipt, productId: p.id, productName: p.name + (p.fieldLeg ? `（天板高${state.fieldLegLength-5}mm・脚全長${state.fieldLegLength}mm・内蔵マグネット${state.fieldLegMagnets==='included'?'あり':'なし'}）` : state.gusset ? `（マチ${state.gusset}mm）` : p.cooker ? `（クッカー φ${state.cooker.d}×H${state.cooker.h}mm・隙間${state.cooker.gap}mm・入口＋${state.cooker.flare}mm・上の余裕${state.cooker.top}mm）` : p.staffSack ? `（側面高さ${state.stackHeight}mm・側面DCF 1.43oz・底面${state.bottomMaterial==='hybrid'?'DCFハイブリッド':'DCF 1.43oz'}）` : ''),
     color: colorSummary(), colors: Object.fromEntries(p.parts.map((pt) => [pt.label, pt.colors[state.colors[pt.key]].name])),
     materials: p.staffSack ? { side:'DCF 1.43oz', bottom:state.bottomMaterial==='hybrid'?'DCFハイブリッド':'DCF 1.43oz', price:stackPrice() } : undefined,
     cooker: p.cooker ? { ...state.cooker, ...p.cookerDims } : undefined,
