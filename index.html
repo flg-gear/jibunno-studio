@@ -143,6 +143,15 @@
   }
   .field-leg-switch.on .field-leg-switch-knob { transform:translateX(22px); }
   .field-leg-switch-label { font-size:14px; font-weight:800; min-width:4.5em; text-align:left; color:var(--ink); }
+  .three-daynight { position:absolute; left:8px; top:8px; z-index:2; display:flex; gap:0; padding:3px; border-radius:999px; background:rgba(31,29,26,.55); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+  .three-daynight button {
+    margin:0; border:0; border-radius:999px; padding:5px 12px; font-size:12px; font-weight:700;
+    background:transparent; color:rgba(244,241,234,.78); box-shadow:none;
+  }
+  .three-daynight button:hover { border-color:transparent; color:#fff; }
+  .three-daynight button.active { background:#f4f1ea; color:var(--ink); }
+  #threeWrap.night { background:radial-gradient(circle at 50% 32%, #1c2436, #07080c 72%) !important; }
+  #threeWrap.night #threeReset { background:rgba(20,22,28,.82); color:#eee8dd; border-color:rgba(244,241,234,.22); }
   .cooker-box { margin-top:12px; padding:14px; border:1px solid #cbdcda; border-radius:13px; background:linear-gradient(135deg,#f1f7f6,#fff); }
   #product { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
   .product-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(148px,1fr)); gap:10px; margin-top:4px; }
@@ -432,7 +441,11 @@
         <p class="small" id="photoNote" style="margin:6px 0 0;"></p>
       </div>
       <div id="threeWrap" class="hidden" style="position:relative;width:100%;border-radius:8px;background:radial-gradient(circle at 50% 35%, #f4f3f0, #d9d7d1);">
-        <button id="threeReset" style="position:absolute;right:8px;top:8px;font-size:12px;padding:4px 10px;">正面に戻す</button>
+        <div class="three-daynight" role="group" aria-label="3Dの昼夜">
+          <button type="button" data-3d-light="day" class="active">昼</button>
+          <button type="button" data-3d-light="night">夜</button>
+        </div>
+        <button id="threeReset" style="position:absolute;right:8px;top:8px;z-index:2;font-size:12px;padding:4px 10px;">正面に戻す</button>
       </div>
       <p class="small hidden" id="threeNote" style="margin:6px 0 0;"></p>
       <div id="parts"></div>
@@ -3278,6 +3291,6 @@ $('saveReceiptImg').onclick = () => {
 window.addEventListener('resize', () => renderPreview());
 init();
 </script>
-<script src="viewer.js?v=202612132110_box_cord_short"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=202612132115_day_night_glow"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>

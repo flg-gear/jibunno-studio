@@ -10,6 +10,7 @@
   let mode = 'illust';
   let photoSide = 0;
   let timer = null;
+  let nightMode = false;
 
   /* ---------- 表示切り替え ---------- */
   function setMode(m) {
@@ -66,7 +67,75 @@
     drawSide(c, key); drawStitches(c, key);
     return cv;
   }
-  const partColor = (k) => { const p = state.product.parts.find((x) => x.key === k); return p?.colors[state.colors[k]]?.hex || '#34312d'; };
+  const partMeta = (k) => {
+    const p = state.product?.parts?.find((x) => x.key === k);
+    const c = p?.colors?.[state.colors[k]];
+    return { hex: c?.hex || '#34312d', glow: !!(c?.name && String(c.name).includes('蓄光')), name: c?.name || '' };
+  };
+  const partColor = (k) => partMeta(k).hex;
+  function applyPartMat(mat, key, extras = {}) {
+    if (!mat || !mat.color) return;
+    const info = partMeta(key);
+    mat.color.set(info.hex);
+    if (nightMode && info.glow) {
+      mat.emissive.set(info.hex);
+      mat.emissiveIntensity = /ブルー|青/.test(info.name) ? 1.65 : 1.45;
+      mat.envMapIntensity = 0.12;
+    } else {
+      mat.emissive.setHex(0x000000);
+      mat.emissiveIntensity = 0;
+      mat.envMapIntensity = nightMode ? 0.07 : 1;
+    }
+    if (extras.metalness != null) mat.metalness = extras.metalness;
+    if (extras.roughness != null) mat.roughness = extras.roughness;
+    mat.needsUpdate = true;
+  }
+  function dimFabricMats(mats) {
+    [].concat(mats || []).filter(Boolean).forEach((m) => {
+      if (m.envMapIntensity == null) return;
+      if ((m.emissiveIntensity || 0) > 0.01) return;
+      m.envMapIntensity = nightMode ? 0.05 : 1;
+      m.needsUpdate = true;
+    });
+  }
+  function hasGlowSelection() {
+    return !!(state.product?.parts || []).some((pt) => partMeta(pt.key).glow);
+  }
+  function syncNightNote() {
+    if (mode !== '3d') return;
+    $('threeNote').textContent = nightMode
+      ? (hasGlowSelection()
+        ? '夜間イメージ：蓄光素材が光って見えます。ドラッグで回転、ホイール・2本指で拡大できます。'
+        : '夜間イメージです。レッグ／TPU／パラコードで蓄光色を選ぶと光って見えます。')
+      : 'ドラッグで回転、ホイール・2本指で拡大できます。';
+  }
+  function applyDayNight() {
+    if (!three?.hemi) return;
+    const host = $('threeWrap');
+    host.classList.toggle('night', nightMode);
+    document.querySelectorAll('[data-3d-light]').forEach((b) => {
+      b.classList.toggle('active', b.getAttribute('data-3d-light') === (nightMode ? 'night' : 'day'));
+    });
+    three.hemi.intensity = nightMode ? 0.05 : 0.35;
+    three.hemi.color.set(nightMode ? 0x121826 : 0xffffff);
+    three.hemi.groundColor.set(nightMode ? 0x030305 : 0xb8b4aa);
+    three.sun.intensity = nightMode ? 0.06 : 2.0;
+    three.sun.color.set(nightMode ? 0x243048 : 0xffffff);
+    if (three.fill) three.fill.intensity = nightMode ? 0.16 : 0;
+    three.renderer.toneMappingExposure = nightMode ? 0.58 : 0.95;
+    three.ground.material.opacity = nightMode ? 0.5 : 0.18;
+    three.scene.environment = nightMode ? null : three.dayEnv;
+    update3DTextures();
+    syncNightNote();
+  }
+  document.querySelectorAll('[data-3d-light]').forEach((b) => {
+    b.onclick = (e) => {
+      e.stopPropagation();
+      nightMode = b.getAttribute('data-3d-light') === 'night';
+      if (three) applyDayNight();
+      else if (mode === '3d') start3D();
+    };
+  });
 
   /* ================================================================
      写真風：実物写真（印刷を消した素のポーチ）にデザインを貼る
@@ -220,8 +289,8 @@
       if (!three) build3D(await import(ROOM_ENV_URL));
       await ensureFonts();
       update3DTextures();
+      applyDayNight();
       resize3D();
-      $('threeNote').textContent = 'ドラッグで回転、ホイール・2本指で拡大できます。';
       if (!raf) loop();
     } catch (err) {
       console.error(err);
@@ -242,7 +311,8 @@
 
     const scene = new T.Scene();
     const pmrem = new T.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new roomMod.RoomEnvironment(), 0.04).texture;
+    const dayEnv = pmrem.fromScene(new roomMod.RoomEnvironment(), 0.04).texture;
+    scene.environment = dayEnv;
     const camera = new T.PerspectiveCamera(32, 1, 1, 3000);
 
     const hemi = new T.HemisphereLight(0xffffff, 0xb8b4aa, 0.35); scene.add(hemi);
@@ -250,11 +320,13 @@
     sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
     Object.assign(sun.shadow.camera, { left: -180, right: 180, top: 180, bottom: -180, near: 10, far: 800 });
     scene.add(sun);
+    const fill = new T.DirectionalLight(0x7f9cc8, 0); fill.position.set(140, 90, -120); scene.add(fill);
     const ground = new T.Mesh(new T.PlaneGeometry(1200, 1200), new T.ShadowMaterial({ opacity: 0.18 }));
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
     scene.add(ground);
-    three = { renderer, scene, camera, ground, sun, pouch: null, shape: null, yaw: -0.5, pitch: 0.18, dist: 420, auto: true, last: performance.now() };
+    three = { renderer, scene, camera, ground, sun, hemi, fill, dayEnv, pouch: null, shape: null, yaw: -0.5, pitch: 0.18, dist: 420, auto: true, last: performance.now() };
     buildPouch();
+    applyDayNight();
 
     // 操作：ドラッグで回転、ホイール・ピンチで拡大（レッグは寄りすぎ／引きすぎを避ける別レンジ）
     const distRange = () => {
@@ -894,54 +966,59 @@
       replaceMap(three.stackMats.side,side.key,side.finish||p.finish);
       replaceMap(three.stackMats.bottom,bottom.key,bottom.finish);
       three.stackMats.bottom.color.set(state.bottomMaterial==='hybrid'?0xf1eee7:0xf3eee2);
-      three.stackMats.cord.color.set(partColor('cord'));
-      three.stackMats.tip.color.set(partColor('tpu'));
+      applyPartMat(three.stackMats.cord, 'cord');
+      applyPartMat(three.stackMats.tip, 'tpu', { roughness: 0.48 });
       three.stackMats.seam.color.set(partColor('thread'));
       three.stackMats.channel.color.set(partColor('thread'));
+      dimFabricMats([three.stackMats.side, three.stackMats.bottom]);
       return;
     }
-    if (three.fieldLegMat) { three.fieldLegMat.color.set(partColor('legColor')); return; }
+    if (three.fieldLegMat) { applyPartMat(three.fieldLegMat, 'legColor', { roughness: 0.56, metalness: 0.03 }); return; }
     if (three.drawstringMats) {
       const m = three.drawstringMats, key = state.product.sides[0].key;
       [m.front, m.back].forEach((mat, i) => { const old = mat.map; mat.map = new T.CanvasTexture(drawstringPanelCanvas(key, i)); mat.map.colorSpace = T.SRGBColorSpace; mat.map.anisotropy = 8; mat.needsUpdate = true; if (old) old.dispose(); });
       [m.cuffFront, m.cuffBack].forEach((mat, i) => { const old = mat.map; mat.map = new T.CanvasTexture(drawstringCuffCanvas(key, i)); mat.map.colorSpace = T.SRGBColorSpace; mat.map.anisotropy = 8; mat.needsUpdate = true; if (old) old.dispose(); });
-      m.cordMat.color.set(partColor('cord')); m.tpuMat.color.set(partColor('tpu')); m.threadMat.color.set(partColor('thread'));
+      applyPartMat(m.cordMat, 'cord'); applyPartMat(m.tpuMat, 'tpu', { roughness: 0.48 }); m.threadMat.color.set(partColor('thread'));
+      dimFabricMats([m.front, m.back, m.cuffFront, m.cuffBack]);
       return;
     }
     if (three.canMats) {
       const p = state.product, f = p.sides[0].finish, b = p.sides[1], bf = b.finish;
       three.canMats.side.map.image = finishCanvas(p.sides[0].key, 5, f); three.canMats.side.map.needsUpdate = true;
       three.canMats.bottom.map.image = finishCanvas(b.key, 5, bf); three.canMats.bottom.map.needsUpdate = true;
-      three.cordMat.color.set(partColor('cord'));
-      if (three.tpuMat) three.tpuMat.color.set(partColor('tpu'));
+      applyPartMat(three.cordMat, 'cord');
+      if (three.tpuMat) applyPartMat(three.tpuMat, 'tpu', { roughness: 0.48 });
+      dimFabricMats([three.canMats.side, three.canMats.bottom]);
       return;
     }
     if (three.trayMat) {
       three.trayMat.map.image = sheetCanvas(5); three.trayMat.map.needsUpdate = true;
       three.snapMat.color.set(snapColor());
+      dimFabricMats([three.trayMat]);
       return;
     }
     if (three.boxMats) {
       const F = boxFaces(5);
       three.boxKeys.forEach((k, i) => { const m = three.boxMats[i]; m.map.image = F[k]; m.map.needsUpdate = true; });
-      three.sliderMat.color.set(partColor('slider'));
       const c = state.product.parts.find((x) => x.key === 'slider').colors[state.colors.slider || 0];
-      three.sliderMat.metalness = c && c.paint ? 0.15 : 1; three.sliderMat.roughness = c && c.paint ? 0.45 : 0.28;
-      three.cordMat.color.set(partColor('cord'));
-      if (three.tpuMat) three.tpuMat.color.set(partColor('tpu'));
-      three.tapeMat.color.set(partColor('tape'));
+      applyPartMat(three.sliderMat, 'slider', { metalness: c && c.paint ? 0.15 : 1, roughness: c && c.paint ? 0.45 : 0.28 });
+      applyPartMat(three.cordMat, 'cord');
+      if (three.tpuMat) applyPartMat(three.tpuMat, 'tpu', { roughness: 0.48 });
+      applyPartMat(three.tapeMat, 'tape', { roughness: 0.6 });
+      dimFabricMats(three.boxMats);
       return;
     }
     const set = (side, key) => { side.tex.image = finishCanvas(key, 5); side.tex.needsUpdate = true; };
     set(three.front, state.product.sides[0].key);
     set(three.back, state.product.sides[1] ? state.product.sides[1].key : state.product.sides[0].key);
-    three.tapeMat.color.set(partColor('tape'));
-    three.sliderMat.color.set(partColor('slider'));
+    applyPartMat(three.tapeMat, 'tape', { roughness: 0.6 });
     { const pt = state.product.parts.find((x) => x.key === 'slider');
       const c = pt && pt.colors[state.colors.slider || 0];
-      three.sliderMat.metalness = c && c.paint ? 0.15 : 1; three.sliderMat.roughness = c && c.paint ? 0.45 : 0.28; }
-    three.cordMat.color.set(partColor('cord'));
-    if (three.tpuMat) three.tpuMat.color.set(partColor('tpu'));
+      applyPartMat(three.sliderMat, 'slider', { metalness: c && c.paint ? 0.15 : 1, roughness: c && c.paint ? 0.45 : 0.28 }); }
+    applyPartMat(three.cordMat, 'cord');
+    if (three.tpuMat) applyPartMat(three.tpuMat, 'tpu', { roughness: 0.48 });
+    dimFabricMats([three.front?.mat, three.back?.mat].filter(Boolean));
+    if (nightMode) syncNightNote();
   }
   function loop() {
     raf = requestAnimationFrame(loop);
