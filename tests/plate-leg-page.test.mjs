@@ -19,7 +19,13 @@ test('プレートレッグ商品ページとBASE用テキストが存在する'
   assert.match(page, /plate-leg-main\.png/);
   assert.match(page, /3Dプリント強化樹脂/);
   assert.match(page, /shop\.flg-gear\.jp\/items\/169376196/);
+  assert.match(page, /【注意事項】/);
+  assert.match(page, /撮影用小物や使用例の小物は付属しません/);
+  assert.doesNotMatch(page, /簡易梱包/);
   assert.match(base, /3Dプリント強化樹脂/);
+  assert.match(base, /【注意事項】/);
+  assert.match(base, /撮影用小物や使用例の小物は付属しません/);
+  assert.doesNotMatch(base, /簡易梱包/);
   assert.match(base, /デザイン受付番号/);
   assert.match(base, /FIELDLEG_CUSTOM/);
 });
