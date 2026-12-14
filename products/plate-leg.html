@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ジブンノシリーズ プレートレッグ｜ジブンノ・シリーズ</title>
+<meta name="description" content="FIELD RECORD・TAKE A HIKE・エバニューTi Plank B5に共通対応。天板高を1mm刻みで選べるジブンノシリーズ プレートレッグのカスタムオーダー。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Noto+Sans+JP:wght@500;700;900&display=swap">
+<link rel="icon" href="../assets/jibunno-mark.svg" type="image/svg+xml">
+<meta name="theme-color" content="#1f1d1a">
+<style>
+  :root {
+    --ink: #1f1d1a;
+    --muted: #6f6a62;
+    --line: #e4ded3;
+    --bg: #f4f1ea;
+    --card: #ffffff;
+    --accent: #2c696e;
+    --accent-soft: #e6f0f0;
+    --dark: #1f1d1a;
+    --mark-bg: #fff;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+    font-size: 15px; line-height: 1.7;
+  }
+  a { color: var(--accent); }
+  .topbar { position: sticky; top: 0; z-index: 20; background: rgba(244,241,234,.92); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); --mark-bg: var(--bg); }
+  .topbar-in { max-width: 960px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
+  .brand .mark { width: 34px; height: 34px; }
+  .brand-text { display: grid; font-family: Montserrat, "Avenir Next", sans-serif; font-weight: 800; font-size: 13px; line-height: 1.02; letter-spacing: .06em; }
+  .brand-sub { font-family: Montserrat, sans-serif; font-weight: 700; font-size: 9.5px; line-height: 1.15; letter-spacing: .18em; color: var(--muted); padding-left: 10px; border-left: 1px solid var(--line); }
+  .shop-link { margin-left: auto; font-family: Montserrat, sans-serif; font-weight: 700; font-size: 11px; letter-spacing: .14em; color: var(--ink); text-decoration: none; padding: 7px 12px; border: 1px solid var(--ink); border-radius: 99px; white-space: nowrap; }
+  .shop-link:hover { background: var(--ink); color: #fff; }
+
+  .hero {
+    background:
+      radial-gradient(ellipse 80% 70% at 85% 20%, rgba(67,132,116,.35), transparent 55%),
+      linear-gradient(145deg, #1f1d1a 0%, #2a3432 48%, #1f1d1a 100%);
+    color: #f4f1ea; overflow: hidden;
+  }
+  .hero-in { max-width: 960px; margin: 0 auto; padding: 36px 16px 40px; display: grid; gap: 28px; align-items: center; }
+  @media (min-width: 820px) { .hero-in { grid-template-columns: 1.15fr .85fr; padding: 56px 24px; gap: 40px; } }
+  .eyebrow { margin: 0 0 10px; font-size: 12px; letter-spacing: .2em; color: #b9b2a6; }
+  .hero h1 { margin: 0; font-size: clamp(28px, 4.2vw, 42px); line-height: 1.3; letter-spacing: .02em; font-weight: 900; }
+  .hero .lead { margin: 14px 0 0; color: #d6d0c5; font-size: 14.5px; line-height: 1.85; max-width: 34em; }
+  .price { margin: 18px 0 0; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 28px; letter-spacing: .04em; }
+  .price small { font-size: 13px; font-weight: 700; letter-spacing: .08em; color: #b9b2a6; margin-left: 8px; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .cta {
+    display: inline-flex; align-items: center; gap: 8px; padding: 13px 22px; border-radius: 99px;
+    background: #f4f1ea; color: var(--dark); font-weight: 700; text-decoration: none; font-size: 14px;
+  }
+  .cta.secondary { background: transparent; color: #f4f1ea; border: 1px solid rgba(244,241,234,.45); }
+  .cta:hover { transform: translateY(-1px); }
+  .hero-visual {
+    justify-self: center; width: min(100%, 340px); aspect-ratio: 1;
+    border-radius: 18px; overflow: hidden; border: 1px solid rgba(244,241,234,.12);
+    box-shadow: 0 24px 48px rgba(0,0,0,.35);
+  }
+  .hero-visual img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  main { max-width: 960px; margin: 0 auto; padding: 28px 16px 64px; display: grid; gap: 18px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 22px 20px; box-shadow: 0 1px 2px rgba(31,29,26,.04), 0 6px 20px rgba(31,29,26,.04);
+  }
+  .card h2 { margin: 0 0 12px; font-size: 18px; line-height: 1.4; }
+  .card h3 { margin: 18px 0 8px; font-size: 15px; color: #24575b; }
+  .card p { margin: 0 0 10px; }
+  .card ul { margin: 0; padding-left: 1.2em; }
+  .card li + li { margin-top: 6px; }
+  .card .small { font-size: 13px; color: var(--muted); line-height: 1.65; }
+  .plate-grid { display: grid; gap: 12px; margin-top: 12px; }
+  @media (min-width: 700px) { .plate-grid { grid-template-columns: 1fr 1fr; } }
+  .plate {
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 14px 12px; background: #faf8f3;
+  }
+  .plate b { display: block; font-size: 14px; margin-bottom: 4px; }
+  .plate a { font-size: 13px; word-break: break-all; }
+  .spec { display: grid; gap: 8px; margin: 0; }
+  .spec dt { font-size: 12px; color: var(--muted); font-weight: 700; letter-spacing: .04em; }
+  .spec dd { margin: 0 0 6px; }
+  .steps { margin: 0; padding-left: 1.3em; }
+  .steps li + li { margin-top: 8px; }
+  .foot {
+    border-top: 1px solid var(--line); padding: 22px 16px 36px; color: var(--muted); font-size: 13px;
+  }
+  .foot-in { max-width: 960px; margin: 0 auto; display: flex; gap: 12px; align-items: center; }
+  .foot .mark { width: 26px; height: 26px; color: var(--ink); flex: none; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="../" aria-label="ジブンノ・シリーズ デザインスタジオ">
+      <svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><g fill="currentColor"><path d="M20 6h58v50l-8 1.4V14H28v45.6L20 61z"/><path d="M16 96l4-37 50-9 2 46z"/><path d="M70 50l17 33-15 13z"/><rect x="63" y="1" width="7" height="15" rx="3.5"/></g><path d="M71 56l4 25 9 1" fill="none" stroke="var(--mark-bg)" stroke-width="2.2" stroke-linejoin="round"/><rect x="65.3" y="4" width="2.4" height="8" rx="1.2" fill="var(--mark-bg)"/></svg>
+      <span class="brand-text"><b>JIBUNNO</b><b>SERIES</b></span>
+      <span class="brand-sub">PLATE<br>LEG</span>
+    </a>
+    <a class="shop-link" href="https://shop.flg-gear.jp/categories/7368975" target="_top">FLG SHOP<span aria-hidden="true"> ↗</span></a>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-in">
+    <div>
+      <p class="eyebrow">ジブンノ・シリーズ カスタムオーダー</p>
+      <h1>ジブンノシリーズ<br>プレートレッグ</h1>
+      <p class="lead">複数プレートに共通対応し、テーブル天板高を1mm刻みで選べるカスタムレッグです。従来のプレート別レッグ4商品の機能をひとつにまとめ、デザインスタジオで長さ・色・マグネット有無を決めてから入稿できます。</p>
+      <p class="price">¥2,900<small>税込／4本セット</small></p>
+      <div class="cta-row">
+        <a class="cta" href="../?item=FIELDLEG_CUSTOM">デザインスタジオで選ぶ<span aria-hidden="true">→</span></a>
+        <a class="cta secondary" href="https://shop.flg-gear.jp/items/153920736" target="_top">BASE商品ページ<span aria-hidden="true"> ↗</span></a>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <img src="../assets/thumbs/fieldleg.jpg?v=202612141630" alt="プレートレッグの完成イメージ">
+    </div>
+  </div>
+</section>
+
+<main>
+  <section class="card">
+    <h2>【ジブンノ・シリーズについて】</h2>
+    <p>お気に入りの仕様を、世界にひとつのギアへ。プレートレッグは、天板高・カラー・内蔵マグネットの有無をデザインスタジオで決めてから入稿するカスタムオーダー商品です。</p>
+    <h3>●ご注文の流れ（デザインの入稿が先です）</h3>
+    <ol class="steps">
+      <li>下のデザインスタジオで天板高・レッグカラー・内蔵マグネットを選び、仕上がりを確認して入稿してください（ご注文前でも無料でご利用いただけます）。<br><a href="../?item=FIELDLEG_CUSTOM">https://flg-gear.github.io/jibunno-studio/?item=FIELDLEG_CUSTOM</a></li>
+      <li>入稿が終わると「受付番号（例：JB-1214-A7K3）」が表示されます。</li>
+      <li>BASEの商品ページのオプション「デザイン受付番号」に受付番号を入力して、ご購入ください。</li>
+    </ol>
+    <p class="small">スマホ・パソコンどちらからでもご利用いただけます。文字入れには非対応です（脚形状のカスタムオーダー商品のため）。</p>
+  </section>
+
+  <section class="card">
+    <h2>【プレートレッグの特徴】</h2>
+    <ul>
+      <li><b>4種のプレートに共通対応</b> — FIELD RECORD カーボンフィールドプレート120／240、TAKE A HIKE ULチタンプレート、エバニュー Ti Plank B5 に合う取付形状を共通化しています。</li>
+      <li><b>天板高を1mm刻みで選択</b> — テーブル天板高 30〜145mm（レッグ全長＝天板高＋5mm、最大150mm）。高さが増すほど安定感は下がります。設置場所や用途に合わせてください。</li>
+      <li><b>ステルスマグネティック</b> — 強力ネオジム磁石をレッグ内部に封入。表面に露出しないため砂鉄が付きにくく、丸洗いしやすい構造です。4本が吸着してまとまります（装着しない選択も可能。約−2.5g）。</li>
+      <li><b>スマートスタッキング</b> — パラコードホールまわりの凹凸で、重ねたときのズレを抑えます（パラコードは付属しません）。</li>
+      <li><b>従来4商品を統合</b> — FIELD RECORD用レッグ、Ti Plank B5用（通常／Low）、TAKE A HIKE ULチタンプレート用Low の機能を、長さ可変の1商品にまとめました。</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>【対応プレート（4種類）】</h2>
+    <p class="small">天板（プレート）本体は付属しません。お手持ちのプレート、または各メーカー／ショップで別途ご用意ください。</p>
+    <div class="plate-grid">
+      <div class="plate">
+        <b>1. FIELD RECORD カーボンフィールドプレート120（FR-CFP 120）</b>
+        <a href="https://www.fieldrecord.jp/product-page/fr-cfp-120-カーボンフィールドプレート120" target="_blank" rel="noopener">メーカー商品ページ</a>
+      </div>
+      <div class="plate">
+        <b>2. FIELD RECORD カーボンフィールドプレート240（FR-CFP 240）</b>
+        <a href="https://www.fieldrecord.jp/product-page/fr-cfp-120-カーボンフィールドプレート240" target="_blank" rel="noopener">メーカー商品ページ</a>
+      </div>
+      <div class="plate">
+        <b>3. TAKE A HIKE ULチタンプレート（Ti TRAIL PLATE）</b>
+        <span class="small">従来FLG商品「TAKE A HIKE ULチタンプレート用レッグ」が対応していた天板です。</span>
+      </div>
+      <div class="plate">
+        <b>4. エバニュー Ti Plank B5（ECA622）</b>
+        <a href="https://outdoor.evernew.co.jp/products/detail/5918" target="_blank" rel="noopener">メーカー商品ページ</a>
+        <span class="small">長さ257mm・幅182mm・質量125g（メーカー公表値）。</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>【スペック】</h2>
+    <dl class="spec">
+      <dt>内容</dt><dd>レッグ4本セット（天板は付属しません）</dd>
+      <dt>価格</dt><dd>¥2,900（税込）</dd>
+      <dt>テーブル天板高</dt><dd>30〜145mm・1mm刻み（レッグ全長＝天板高＋5mm、最大150mm）</dd>
+      <dt>重量目安</dt><dd>元商品相当：天板高50mm（全長55mm）・マグネット込みで約46g／4本。長さ・マグネット有無で変動します（スタジオで目安を表示）</dd>
+      <dt>カラー</dt><dd>蓄光グリーン／オレンジ／レッド／ブラック（スタジオで選択）</dd>
+      <dt>素材</dt><dd>耐熱・靭性に配慮した3Dプリント樹脂、完全封入式ネオジムマグネット（選択時）</dd>
+      <dt>付属しないもの</dt><dd>天板、パラコード、撮影小物、クッカー等</dd>
+    </dl>
+  </section>
+
+  <section class="card">
+    <h2>●注意事項</h2>
+    <ul>
+      <li>3Dプリンターによる積層痕やバリ、サポート材の剥がし跡など、ハンドメイド由来の粗さがあります。</li>
+      <li>天板やクッカーなどの装飾品は付属しません。ばら売りには対応できません。</li>
+      <li>簡易梱包での発送となります。</li>
+      <li>天板高が高いほど転倒しやすくなります。設置面や用途に合わせて選択してください。</li>
+      <li>製作工程上の個体差や、繁忙期の納期延長がある場合があります。ハンドメイドのクオリティ全般をお任せいただけることを前提にご注文ください。</li>
+      <li>入稿データに問題があり製作できない場合は、注文をキャンセルしご返金する場合があります。</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>統合した従来商品（参考）</h2>
+    <ul>
+      <li><a href="https://shop.flg-gear.jp/items/153920736" target="_top">【46g】FIELD RECORD カーボンフィールドプレート用レッグ</a></li>
+      <li><a href="https://shop.flg-gear.jp/items/145641268" target="_top">Ti Plank B5レッグ ミニマリストLow／ステルスマグネティック</a></li>
+      <li><a href="https://shop.flg-gear.jp/items/145641256" target="_top">Ti Plank B5レッグ ミニマリスト／ステルスマグネティック</a></li>
+      <li><a href="https://shop.flg-gear.jp/items/145641264" target="_top">TAKE A HIKE ULチタンプレート用レッグLow／ステルスマグネティック</a></li>
+    </ul>
+    <p class="small" style="margin-top:12px;">BASEへの掲載文は <a href="./plate-leg-base.txt">plate-leg-base.txt</a> もご利用ください（既存ジブンノ商品ページと同じ構成のプレーンテキスト）。</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot-in">
+    <svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><g fill="currentColor"><path d="M20 6h58v50l-8 1.4V14H28v45.6L20 61z"/><path d="M16 96l4-37 50-9 2 46z"/><path d="M70 50l17 33-15 13z"/><rect x="63" y="1" width="7" height="15" rx="3.5"/></g></svg>
+    <p>ジブンノ・シリーズ by FLG ― DIGITAL CRAFT × ANALOG CRAFT<br><a href="https://shop.flg-gear.jp/" target="_top">shop.flg-gear.jp</a> ／ <a href="../">デザインスタジオ</a></p>
+  </div>
+</footer>
+</body>
+</html>
