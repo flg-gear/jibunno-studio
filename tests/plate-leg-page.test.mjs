@@ -18,6 +18,7 @@ test('プレートレッグ商品ページとBASE用テキストが存在する'
   assert.match(page, /¥2,900/);
   assert.match(page, /plate-leg-main\.png/);
   assert.match(page, /3Dプリント強化樹脂/);
+  assert.match(page, /shop\.flg-gear\.jp\/items\/169376196/);
   assert.match(base, /3Dプリント強化樹脂/);
   assert.match(base, /デザイン受付番号/);
   assert.match(base, /FIELDLEG_CUSTOM/);
@@ -29,4 +30,5 @@ test('デザインスタジオの商品名がプレートレッグに統一さ�
   assert.doesNotMatch(html, /name:'ジブンノ カスタムプレート用レッグ'/);
   assert.match(html, /products\/plate-leg\.html/);
   assert.match(html, /plate-leg-main\.png/);
+  assert.match(html, /id:'FIELDLEG_CUSTOM'[\s\S]*?url:'https:\/\/shop\.flg-gear\.jp\/items\/169376196'/);
 });
