@@ -10,6 +10,7 @@
   /* 商品ファミリーごとの選択肢の並び（存在するパーツだけをこの順で出す） */
   const PART_ORDER = {
     zipper: ['tape', 'slider', 'cord', 'thread', 'tpu'],
+    box: ['tape', 'slider', 'cord', 'thread', 'tpu'],
     drawcord: ['cord', 'thread', 'tpu'],
     tray: ['snap', 'thread'],
     fieldLeg: ['legColor'],
@@ -25,11 +26,19 @@
     return base.concat([{ name: PART_NONE.name, hex: PART_NONE.hex, none: true }]);
   }
 
+  /* パラコード「なし」は、スライダー引き手用途のボックスポーチのみ。
+     フラットも引き手にパラコードを使うが、仕様上はボックスのみ許可。
+     巾着／缶／クッカー／STACK35 など口収束用のパラコードには付けない。 */
+  function allowsCordNone(p) {
+    return !!(p && p.shape === 'box');
+  }
+
   function productPartFamily(p) {
     if (!p) return 'zipper';
     if (p.fieldLeg) return 'fieldLeg';
     if (p.shape === 'tray') return 'tray';
-    if (p.shape === 'flat' || p.shape === 'box') return 'zipper';
+    if (p.shape === 'box') return 'box';
+    if (p.shape === 'flat') return 'zipper';
     if (p.shape === 'drawstring' || p.shape === 'can' || p.shape === 'stackSack') return 'drawcord';
     return 'zipper';
   }
@@ -57,6 +66,7 @@
     PART_ORDER,
     isNoneColor,
     withNoneOption,
+    allowsCordNone,
     productPartFamily,
     sortPartsByFamily,
     orderedPartsForProduct,
