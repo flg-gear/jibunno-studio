@@ -16,6 +16,7 @@ test('プレートレッグ商品ページとBASE用テキストが存在する'
   assert.match(page, /TAKE A HIKE/);
   assert.match(page, /\?item=FIELDLEG_CUSTOM/);
   assert.match(page, /¥2,900/);
+  assert.match(page, /plate-leg-main\.png/);
   assert.match(base, /デザイン受付番号/);
   assert.match(base, /FIELDLEG_CUSTOM/);
 });
@@ -25,4 +26,5 @@ test('デザインスタジオの商品名がプレートレッグに統一さ�
   assert.match(html, /id:'FIELDLEG_CUSTOM'[\s\S]*?name:'プレートレッグ'/);
   assert.doesNotMatch(html, /name:'ジブンノ カスタムプレート用レッグ'/);
   assert.match(html, /products\/plate-leg\.html/);
+  assert.match(html, /plate-leg-main\.png/);
 });
