@@ -17,6 +17,8 @@ test('プレートレッグ商品ページとBASE用テキストが存在する'
   assert.match(page, /\?item=FIELDLEG_CUSTOM/);
   assert.match(page, /¥2,900/);
   assert.match(page, /plate-leg-main\.png/);
+  assert.match(page, /3Dプリント強化樹脂/);
+  assert.match(base, /3Dプリント強化樹脂/);
   assert.match(base, /デザイン受付番号/);
   assert.match(base, /FIELDLEG_CUSTOM/);
 });
