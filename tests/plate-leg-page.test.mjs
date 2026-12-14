@@ -9,7 +9,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 test('プレートレッグ商品ページとBASE用テキストが存在する', () => {
   const page = readFileSync(join(root, 'products/plate-leg.html'), 'utf8');
   const base = readFileSync(join(root, 'products/plate-leg-base.txt'), 'utf8');
-  assert.match(page, /ジブンノシリーズ\s*<br>\s*プレートレッグ|ジブンノシリーズ プレートレッグ/);
+  assert.match(page, /プレートレッグ\s*<br>[\s\S]*?ジブンノシリーズ|プレートレッグ \/ ジブンノシリーズ/);
   assert.match(page, /FR-CFP 120/);
   assert.match(page, /FR-CFP 240/);
   assert.match(page, /Ti Plank B5/);
@@ -33,7 +33,9 @@ test('プレートレッグ商品ページとBASE用テキストが存在する'
 test('デザインスタジオの商品名がプレートレッグに統一されている', () => {
   const html = readFileSync(join(root, 'index.html'), 'utf8');
   assert.match(html, /id:'FIELDLEG_CUSTOM'[\s\S]*?name:'プレートレッグ'/);
+  assert.match(html, /正式名称：プレートレッグ \/ ジブンノシリーズ/);
   assert.doesNotMatch(html, /name:'ジブンノ カスタムプレート用レッグ'/);
+  assert.doesNotMatch(html, /正式名称：ジブンノシリーズ プレートレッグ/);
   assert.match(html, /products\/plate-leg\.html/);
   assert.match(html, /plate-leg-main\.png/);
   assert.match(html, /id:'FIELDLEG_CUSTOM'[\s\S]*?url:'https:\/\/shop\.flg-gear\.jp\/items\/169376196'/);
