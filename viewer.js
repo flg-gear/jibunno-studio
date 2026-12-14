@@ -70,9 +70,11 @@
   const partMeta = (k) => {
     const p = state.product?.parts?.find((x) => x.key === k);
     const c = p?.colors?.[state.colors[k]];
-    return { hex: c?.hex || '#34312d', glow: !!(c?.name && String(c.name).includes('蓄光')), name: c?.name || '' };
+    const none = !!(c && (c.none === true || c.name === 'なし' || (typeof isNoneColor === 'function' && isNoneColor(c))));
+    return { hex: none ? '#34312d' : (c?.hex || '#34312d'), glow: !none && !!(c?.name && String(c.name).includes('蓄光')), name: c?.name || '', none };
   };
   const partColor = (k) => partMeta(k).hex;
+  const isPartNone3d = (k) => partMeta(k).none;
   function applyPartMat(mat, key, extras = {}) {
     if (!mat || !mat.color) return;
     const info = partMeta(key);
@@ -243,9 +245,10 @@
     c.globalCompositeOperation = 'screen'; c.globalAlpha = 0.55; base(() => c.drawImage(assets.sheen, 0, 0));
     c.restore();
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
-    // パーツの色替え
+    // パーツの色替え（「なし」のパラコードは合成しない）
     [['tape', 'tape'], ['cord', 'cord'], ['slider', 'slider']].forEach(([k, part]) => {
       const r = m[k]; if (!r) return;
+      if (part === 'cord' && isPartNone3d('cord')) return;
       base(() => c.drawImage(recolorCached(k, partColor(part)), r.x, r.y));
     });
     document.querySelectorAll('[data-photo-side]').forEach((b) => b.classList.toggle('active', +b.dataset.photoSide === photoSide));
@@ -540,36 +543,47 @@
     frontCuff.position.set(0, cuffY, .05); backCuff.position.set(0, cuffY, -.05);
     pouch.add(frontCuff, backCuff);
     stitchLine(H / 2 - 10, .07); stitchLine(H / 2 - 10, -.07);
+    const cordOn = !isPartNone3d('cord'), tpuOn = cordOn && !isPartNone3d('tpu');
     const cordMat = new T.MeshStandardMaterial({ color: partColor('cord'), roughness: .7 });
     const tpuMat = new T.MeshStandardMaterial({ color: partColor('tpu'), roughness: .48 });
     const lockMat = new T.MeshStandardMaterial({ color: 0x141414, roughness: .45 });
-    // クッカーケースMと同じ：出口→コードロック（円筒＋ボタン）→TPU枠→結び目
-    const exitX = -W / 2 + 2, frontZ = D / 2 + 2, lx = -W / 2 - 10, ly = H / 2 - 14, lz = frontZ + 3.5;
-    const loopPath = new T.CatmullRomCurve3([
-      new T.Vector3(exitX, H / 2 - 10, frontZ), new T.Vector3(-W / 2 - 5, H / 2 - 8, frontZ + 2),
-      new T.Vector3(-W / 2 - 12, H / 2 - 12, frontZ + 3), new T.Vector3(lx + 2, ly + 2, lz),
-    ]);
-    pouch.add(new T.Mesh(new T.TubeGeometry(loopPath, 32, 1.05, 8, false), cordMat));
-    const lock = makeCordLock3D(lockMat);
-    lock.position.set(lx, ly, lz); lock.rotation.z = -.48; pouch.add(lock);
-    const tTop = H / 2 - 24, tl = 22, tw = 6.5, joinedX = lx + 1;
-    [-1, 1].forEach((d) => {
-      const path = new T.CatmullRomCurve3([
-        new T.Vector3(lx + d * 1.4, ly + 3, lz), new T.Vector3(joinedX + d * 1.1, ly - 4, lz + .2),
-        new T.Vector3(joinedX + d * .9, tTop, lz), new T.Vector3(joinedX + d * .9, tTop - tl, lz),
-        new T.Vector3(joinedX + d * .5, tTop - tl - 3, lz),
+    if (cordOn) {
+      // クッカーケースMと同じ：出口→コードロック（円筒＋ボタン）→TPU枠→結び目
+      const exitX = -W / 2 + 2, frontZ = D / 2 + 2, lx = -W / 2 - 10, ly = H / 2 - 14, lz = frontZ + 3.5;
+      const loopPath = new T.CatmullRomCurve3([
+        new T.Vector3(exitX, H / 2 - 10, frontZ), new T.Vector3(-W / 2 - 5, H / 2 - 8, frontZ + 2),
+        new T.Vector3(-W / 2 - 12, H / 2 - 12, frontZ + 3), new T.Vector3(lx + 2, ly + 2, lz),
       ]);
-      pouch.add(new T.Mesh(new T.TubeGeometry(path, 48, .95, 8, false), cordMat));
-    });
-    const tip = makeTpuFrame3D(tpuMat, tl, tw);
-    tip.position.set(joinedX, tTop, lz - 1.2); tip.castShadow = true; pouch.add(tip);
-    const knot = new T.Mesh(new T.SphereGeometry(2.3, 16, 12), cordMat);
-    knot.scale.set(1.1, .9, .9); knot.position.set(joinedX, tTop - tl - 3.5, lz); knot.castShadow = true; pouch.add(knot);
-    [-1, 1].forEach((d) => {
-      pouch.add(new T.Mesh(new T.TubeGeometry(new T.LineCurve3(
-        new T.Vector3(joinedX + d * .6, tTop - tl - 4.5, lz), new T.Vector3(joinedX + d * 2, tTop - tl - 8, lz - .5)
-      ), 4, .9, 8, false), cordMat));
-    });
+      pouch.add(new T.Mesh(new T.TubeGeometry(loopPath, 32, 1.05, 8, false), cordMat));
+      const lock = makeCordLock3D(lockMat);
+      lock.position.set(lx, ly, lz); lock.rotation.z = -.48; pouch.add(lock);
+      const tTop = H / 2 - 24, tl = 22, tw = 6.5, joinedX = lx + 1;
+      if (tpuOn) {
+        [-1, 1].forEach((d) => {
+          const path = new T.CatmullRomCurve3([
+            new T.Vector3(lx + d * 1.4, ly + 3, lz), new T.Vector3(joinedX + d * 1.1, ly - 4, lz + .2),
+            new T.Vector3(joinedX + d * .9, tTop, lz), new T.Vector3(joinedX + d * .9, tTop - tl, lz),
+            new T.Vector3(joinedX + d * .5, tTop - tl - 3, lz),
+          ]);
+          pouch.add(new T.Mesh(new T.TubeGeometry(path, 48, .95, 8, false), cordMat));
+        });
+        const tip = makeTpuFrame3D(tpuMat, tl, tw);
+        tip.position.set(joinedX, tTop, lz - 1.2); tip.castShadow = true; pouch.add(tip);
+        const knot = new T.Mesh(new T.SphereGeometry(2.3, 16, 12), cordMat);
+        knot.scale.set(1.1, .9, .9); knot.position.set(joinedX, tTop - tl - 3.5, lz); knot.castShadow = true; pouch.add(knot);
+        [-1, 1].forEach((d) => {
+          pouch.add(new T.Mesh(new T.TubeGeometry(new T.LineCurve3(
+            new T.Vector3(joinedX + d * .6, tTop - tl - 4.5, lz), new T.Vector3(joinedX + d * 2, tTop - tl - 8, lz - .5)
+          ), 4, .9, 8, false), cordMat));
+        });
+      } else {
+        const loop = new T.CatmullRomCurve3([
+          new T.Vector3(lx - 1.4, ly + 2, lz), new T.Vector3(lx - 2, ly - 6, lz),
+          new T.Vector3(lx + 2, ly - 6, lz), new T.Vector3(lx + 1.4, ly + 2, lz),
+        ]);
+        pouch.add(new T.Mesh(new T.TubeGeometry(loop, 32, .95, 8, false), cordMat));
+      }
+    }
     Object.assign(three, { drawstringMats: { front, back, cuffFront, cuffBack, cordMat, tpuMat, threadMat }, front: null, back: null });
   }
 
@@ -664,44 +678,55 @@
     const bottomMat=fabric(); bottomMat.side=T.DoubleSide;
     const bottomMesh=new T.Mesh(bottomGeo,bottomMat); bottomMesh.receiveShadow=true; pouch.add(bottomMesh);
 
-    // コードの出口は長辺側の中央だけ。短い露出部分、実物IMG_8076のウェビング引き手付きロック、10mm幅テープを示す。
+    // コードの出口は長辺側の中央だけ（パラコード「なし」なら金具も描かない）
     const edgeZ=seamPoint[1], frontZ=edgeZ+3.2, exitY=H/2-4;
+    const cordOn=!isPartNone3d('cord'), tpuOn=cordOn&&!isPartNone3d('tpu');
     const cordMat=new T.MeshStandardMaterial({color:0x211f1d,roughness:0.68});
-    const cordPath=new T.CatmullRomCurve3([
-      new T.Vector3(0,H/2-12,edgeZ-2),
-      new T.Vector3(0,H/2-9,frontZ),
-      new T.Vector3(0,H/2-4,frontZ+2),
-      new T.Vector3(0,H/2-4,frontZ+5),
-    ]);
-    const cord=new T.Mesh(new T.TubeGeometry(cordPath,24,1.05,8,false),cordMat);
-    cord.castShadow=true; pouch.add(cord);
-    const tapeMat=new T.MeshStandardMaterial({color:0x34312d,roughness:0.88});
-    const tape=new T.Mesh(new T.BoxGeometry(10,15,1.2),tapeMat);
-    tape.position.set(0,H/2-11,frontZ+2.2); tape.castShadow=true; pouch.add(tape);
-    const lockMat=new T.MeshStandardMaterial({color:0x141414,roughness:0.45});
-    const webbingMat=new T.MeshStandardMaterial({color:0x2a2825,roughness:0.92});
-    // IMG_8076：低背ロック＋ウェビング引き手（クッカーMの円筒＋ボタンではない）。正面(+Z)向きのまま載せる
-    const lockX=0, lockY=exitY, lockZ=frontZ+4.2;
-    const lock=makeStackCordLock3D(lockMat, webbingMat); lock.position.set(lockX,lockY,lockZ); pouch.add(lock);
     const tipMat=new T.MeshStandardMaterial({color:partColor('tpu'),roughness:0.48});
-    const tTop=H/2-18, tl=22, tw=6.5, tipX=0, tipZ=frontZ+6;
-    [-1,1].forEach((d)=>{
-      const path=new T.CatmullRomCurve3([
-        new T.Vector3(d*1.2,H/2-4,frontZ+6.5), new T.Vector3(d*1.0,lockY-4,lockZ+1.5),
-        new T.Vector3(tipX+d*.9,tTop,tipZ), new T.Vector3(tipX+d*.9,tTop-tl,tipZ),
-        new T.Vector3(tipX+d*.5,tTop-tl-3,tipZ),
+    if (cordOn) {
+      const cordPath=new T.CatmullRomCurve3([
+        new T.Vector3(0,H/2-12,edgeZ-2),
+        new T.Vector3(0,H/2-9,frontZ),
+        new T.Vector3(0,H/2-4,frontZ+2),
+        new T.Vector3(0,H/2-4,frontZ+5),
       ]);
-      const cd=new T.Mesh(new T.TubeGeometry(path,48,1.0,8,false),cordMat); cd.renderOrder=3; cd.castShadow=true; pouch.add(cd);
-    });
-    const tip=makeTpuFrame3D(tipMat,tl,tw); tip.position.set(tipX,tTop,tipZ-1.2); tip.castShadow=true; pouch.add(tip);
-    const knot=new T.Mesh(new T.SphereGeometry(2.3,16,12),cordMat); knot.scale.set(1.1,.9,.9); knot.position.set(tipX,tTop-tl-3.5,tipZ); knot.castShadow=true; pouch.add(knot);
-    [-1,1].forEach((d)=>{
-      pouch.add(new T.Mesh(new T.TubeGeometry(new T.LineCurve3(
-        new T.Vector3(tipX+d*.6,tTop-tl-4.5,tipZ), new T.Vector3(tipX+d*2,tTop-tl-8,tipZ-.5)
-      ),4,.9,8,false),cordMat));
-    });
+      const cord=new T.Mesh(new T.TubeGeometry(cordPath,24,1.05,8,false),cordMat);
+      cord.castShadow=true; pouch.add(cord);
+      const tapeMat=new T.MeshStandardMaterial({color:0x34312d,roughness:0.88});
+      const tape=new T.Mesh(new T.BoxGeometry(10,15,1.2),tapeMat);
+      tape.position.set(0,H/2-11,frontZ+2.2); tape.castShadow=true; pouch.add(tape);
+      const lockMat=new T.MeshStandardMaterial({color:0x141414,roughness:0.45});
+      const webbingMat=new T.MeshStandardMaterial({color:0x2a2825,roughness:0.92});
+      // IMG_8076：低背ロック＋ウェビング引き手（クッカーMの円筒＋ボタンではない）。正面(+Z)向きのまま載せる
+      const lockX=0, lockY=exitY, lockZ=frontZ+4.2;
+      const lock=makeStackCordLock3D(lockMat, webbingMat); lock.position.set(lockX,lockY,lockZ); pouch.add(lock);
+      const tTop=H/2-18, tl=22, tw=6.5, tipX=0, tipZ=frontZ+6;
+      if (tpuOn) {
+        [-1,1].forEach((d)=>{
+          const path=new T.CatmullRomCurve3([
+            new T.Vector3(d*1.2,H/2-4,frontZ+6.5), new T.Vector3(d*1.0,lockY-4,lockZ+1.5),
+            new T.Vector3(tipX+d*.9,tTop,tipZ), new T.Vector3(tipX+d*.9,tTop-tl,tipZ),
+            new T.Vector3(tipX+d*.5,tTop-tl-3,tipZ),
+          ]);
+          const cd=new T.Mesh(new T.TubeGeometry(path,48,1.0,8,false),cordMat); cd.renderOrder=3; cd.castShadow=true; pouch.add(cd);
+        });
+        const tip=makeTpuFrame3D(tipMat,tl,tw); tip.position.set(tipX,tTop,tipZ-1.2); tip.castShadow=true; pouch.add(tip);
+        const knot=new T.Mesh(new T.SphereGeometry(2.3,16,12),cordMat); knot.scale.set(1.1,.9,.9); knot.position.set(tipX,tTop-tl-3.5,tipZ); knot.castShadow=true; pouch.add(knot);
+        [-1,1].forEach((d)=>{
+          pouch.add(new T.Mesh(new T.TubeGeometry(new T.LineCurve3(
+            new T.Vector3(tipX+d*.6,tTop-tl-4.5,tipZ), new T.Vector3(tipX+d*2,tTop-tl-8,tipZ-.5)
+          ),4,.9,8,false),cordMat));
+        });
+      } else {
+        const loop=new T.CatmullRomCurve3([
+          new T.Vector3(-1.4,H/2-4,frontZ+6.5), new T.Vector3(-2,lockY-6,lockZ+1),
+          new T.Vector3(2,lockY-6,lockZ+1), new T.Vector3(1.4,H/2-4,frontZ+6.5),
+        ]);
+        pouch.add(new T.Mesh(new T.TubeGeometry(loop,32,1.0,8,false),cordMat));
+      }
+      cordMat.color.set(partColor('cord'));
+    }
     three.ground.position.y=-H/2-0.6;
-    cordMat.color.set(partColor('cord'));
     Object.assign(three,{stackMats:{side:sideMat,bottom:bottomMat,cord:cordMat,tip:tipMat,seam:seamMat,channel:channelMat},canMats:null,boxMats:null,trayMat:null});
   }
 
@@ -734,25 +759,38 @@
     const sliderMat = new T.MeshStandardMaterial({ color: 0xc3c6c9, metalness: 1, roughness: 0.28 });
     const cordMat = new T.MeshStandardMaterial({ color: partColor('cord'), roughness: 0.7 });
     const tpuMat = new T.MeshStandardMaterial({ color: partColor('tpu'), roughness: 0.48 });
+    const cordOn = !isPartNone3d('cord'), tpuOn = cordOn && !isPartNone3d('tpu');
     const sx = -L / 2 + L * 0.3;
     [-1, 1].forEach((d) => {
       const x0 = sx + d * 4.2;
       const sl = new T.Mesh(new T.BoxGeometry(7, 3.2, 7), sliderMat); sl.position.set(x0, yTop + 1.2, zc); sl.castShadow = true; pouch.add(sl);
+      if (!cordOn) return;
       // パラコードがTPU枠の窓を通るよう、枠の上端を tTop・下端を tTop-tl に合わせる（引き手は短め）
       const tl = 9, tw = 5.2, tipX = x0 + d * 2.6, tTop = yTop - 3.5, tipZ = D / 2 + PUFF + 1.5;
-      const curve = new T.CatmullRomCurve3([
-        new T.Vector3(x0 - 1.0, yTop + 1.4, zc),
-        new T.Vector3(tipX - 0.7, tTop + 1.4, tipZ - 0.3),
-        new T.Vector3(tipX - 0.65, tTop, tipZ),
-        new T.Vector3(tipX - 0.65, tTop - tl + 1, tipZ),
-        new T.Vector3(tipX, tTop - tl - 0.7, tipZ),
-        new T.Vector3(tipX + 0.65, tTop - tl + 1, tipZ),
-        new T.Vector3(tipX + 0.65, tTop, tipZ),
-        new T.Vector3(tipX + 0.7, tTop + 1.4, tipZ - 0.3),
-        new T.Vector3(x0 + 1.0, yTop + 1.4, zc),
-      ]);
-      const cord = new T.Mesh(new T.TubeGeometry(curve, 72, 0.9, 8, false), cordMat); cord.castShadow = true; pouch.add(cord);
-      const tip = makeTpuFrame3D(tpuMat, tl, tw); tip.position.set(tipX, tTop, tipZ - 1.1); tip.castShadow = true; pouch.add(tip);
+      if (tpuOn) {
+        const curve = new T.CatmullRomCurve3([
+          new T.Vector3(x0 - 1.0, yTop + 1.4, zc),
+          new T.Vector3(tipX - 0.7, tTop + 1.4, tipZ - 0.3),
+          new T.Vector3(tipX - 0.65, tTop, tipZ),
+          new T.Vector3(tipX - 0.65, tTop - tl + 1, tipZ),
+          new T.Vector3(tipX, tTop - tl - 0.7, tipZ),
+          new T.Vector3(tipX + 0.65, tTop - tl + 1, tipZ),
+          new T.Vector3(tipX + 0.65, tTop, tipZ),
+          new T.Vector3(tipX + 0.7, tTop + 1.4, tipZ - 0.3),
+          new T.Vector3(x0 + 1.0, yTop + 1.4, zc),
+        ]);
+        const cord = new T.Mesh(new T.TubeGeometry(curve, 72, 0.9, 8, false), cordMat); cord.castShadow = true; pouch.add(cord);
+        const tip = makeTpuFrame3D(tpuMat, tl, tw); tip.position.set(tipX, tTop, tipZ - 1.1); tip.castShadow = true; pouch.add(tip);
+      } else {
+        const curve = new T.CatmullRomCurve3([
+          new T.Vector3(x0 - 1.0, yTop + 1.4, zc),
+          new T.Vector3(tipX - 0.7, tTop + 1.4, tipZ - 0.3),
+          new T.Vector3(tipX, tTop - 2, tipZ),
+          new T.Vector3(tipX + 0.7, tTop + 1.4, tipZ - 0.3),
+          new T.Vector3(x0 + 1.0, yTop + 1.4, zc),
+        ]);
+        const cord = new T.Mesh(new T.TubeGeometry(curve, 48, 0.9, 8, false), cordMat); cord.castShadow = true; pouch.add(cord);
+      }
     });
     // ファスナー：端の面の中ほど → 丸い角 → 上面 → 丸い角 → 反対の端の中ほど、を1本の帯で
     const tapeMat = new T.MeshStandardMaterial({ color: 0x1c1a1b, roughness: 0.6, side: T.DoubleSide });
@@ -852,33 +890,36 @@
     const yc = H / 2 - H * cordV / 2, rc = rTop + (rBot - rTop) * cordV / 2;
     const zb = -(rc + 0.3);
     const lockMat = new T.MeshStandardMaterial({ color: 0x141414, roughness: 0.45 });
-    // コードロック：円筒の片端に丸いボタン（つば）。コードは円筒をつば寄りで横に貫通（ユーザーの動画 IMG_8073）
-    const lock = makeCordLock3D(lockMat); lock.position.set(0, yc - 17, zb - 3.3); pouch.add(lock);
+    const cordOn = !isPartNone3d('cord'), tpuOn = cordOn && !isPartNone3d('tpu');
     let tpuMat = null;
-    if (state.product.parts.some((x) => x.key === 'tpu')) {
-      // コードロック → TPUつまみ（細長い枠。中の窓から2本のコードが見える）→ 結び目（ユーザーの動画 IMG_8072）
-      tpuMat = new T.MeshStandardMaterial({ color: partColor('tpu'), roughness: 0.48 });
-      const tTop = yc - 25, tl = 22, tw = 6.5, z = zb - 3.5;
-      [-1, 1].forEach((d) => {
-        const path = new T.CatmullRomCurve3([
-          new T.Vector3(d * 1.4, yc, zb), new T.Vector3(d * 2.2, yc - 8, zb - 2.5), new T.Vector3(d * 0.9, yc - 17, zb - 3.3),
-          new T.Vector3(d * 0.9, tTop, z), new T.Vector3(d * 0.9, tTop - tl, z), new T.Vector3(d * 0.5, tTop - tl - 3, z),
+    if (cordOn) {
+      // コードロック：円筒の片端に丸いボタン（つば）。コードは円筒をつば寄りで横に貫通（ユーザーの動画 IMG_8073）
+      const lock = makeCordLock3D(lockMat); lock.position.set(0, yc - 17, zb - 3.3); pouch.add(lock);
+      if (tpuOn) {
+        // コードロック → TPUつまみ（細長い枠。中の窓から2本のコードが見える）→ 結び目（ユーザーの動画 IMG_8072）
+        tpuMat = new T.MeshStandardMaterial({ color: partColor('tpu'), roughness: 0.48 });
+        const tTop = yc - 25, tl = 22, tw = 6.5, z = zb - 3.5;
+        [-1, 1].forEach((d) => {
+          const path = new T.CatmullRomCurve3([
+            new T.Vector3(d * 1.4, yc, zb), new T.Vector3(d * 2.2, yc - 8, zb - 2.5), new T.Vector3(d * 0.9, yc - 17, zb - 3.3),
+            new T.Vector3(d * 0.9, tTop, z), new T.Vector3(d * 0.9, tTop - tl, z), new T.Vector3(d * 0.5, tTop - tl - 3, z),
+          ]);
+          const cd = new T.Mesh(new T.TubeGeometry(path, 64, 0.9, 8, false), cordMat); cd.castShadow = true; pouch.add(cd);
+        });
+        const tab = makeTpuFrame3D(tpuMat, tl, tw);
+        tab.position.set(0, tTop, z - 1.2); tab.castShadow = true; pouch.add(tab);
+        const knot = new T.Mesh(new T.SphereGeometry(2.3, 16, 12), cordMat); knot.scale.set(1.1, 0.9, 0.9); knot.position.set(0, tTop - tl - 3.5, z); knot.castShadow = true; pouch.add(knot);
+        [-1, 1].forEach((d) => {
+          const tail = new T.Mesh(new T.TubeGeometry(new T.LineCurve3(new T.Vector3(d * 0.6, tTop - tl - 4.5, z), new T.Vector3(d * 2, tTop - tl - 8, z - 0.5)), 4, 0.9, 8, false), cordMat);
+          pouch.add(tail);
+        });
+      } else {
+        const loop = new T.CatmullRomCurve3([
+          new T.Vector3(-1.4, yc, zb), new T.Vector3(-2.6, yc - 8, zb - 2.5), new T.Vector3(-1.2, yc - 15, zb - 3.2),
+          new T.Vector3(0, yc - 27, zb - 3.5), new T.Vector3(1.2, yc - 15, zb - 3.2), new T.Vector3(2.6, yc - 8, zb - 2.5), new T.Vector3(1.4, yc, zb),
         ]);
-        const cd = new T.Mesh(new T.TubeGeometry(path, 64, 0.9, 8, false), cordMat); cd.castShadow = true; pouch.add(cd);
-      });
-      const tab = makeTpuFrame3D(tpuMat, tl, tw);
-      tab.position.set(0, tTop, z - 1.2); tab.castShadow = true; pouch.add(tab);
-      const knot = new T.Mesh(new T.SphereGeometry(2.3, 16, 12), cordMat); knot.scale.set(1.1, 0.9, 0.9); knot.position.set(0, tTop - tl - 3.5, z); knot.castShadow = true; pouch.add(knot);
-      [-1, 1].forEach((d) => {
-        const tail = new T.Mesh(new T.TubeGeometry(new T.LineCurve3(new T.Vector3(d * 0.6, tTop - tl - 4.5, z), new T.Vector3(d * 2, tTop - tl - 8, z - 0.5)), 4, 0.9, 8, false), cordMat);
-        pouch.add(tail);
-      });
-    } else {
-      const loop = new T.CatmullRomCurve3([
-        new T.Vector3(-1.4, yc, zb), new T.Vector3(-2.6, yc - 8, zb - 2.5), new T.Vector3(-1.2, yc - 15, zb - 3.2),
-        new T.Vector3(0, yc - 27, zb - 3.5), new T.Vector3(1.2, yc - 15, zb - 3.2), new T.Vector3(2.6, yc - 8, zb - 2.5), new T.Vector3(1.4, yc, zb),
-      ]);
-      const cordOut = new T.Mesh(new T.TubeGeometry(loop, 64, 0.9, 8, false), cordMat); cordOut.castShadow = true; pouch.add(cordOut);
+        const cordOut = new T.Mesh(new T.TubeGeometry(loop, 64, 0.9, 8, false), cordMat); cordOut.castShadow = true; pouch.add(cordOut);
+      }
     }
     Object.assign(three, { canMats: { side: sideMat, bottom: bottomMat }, cordMat, tpuMat, front: null, back: null });
   }
@@ -922,25 +963,38 @@
     const sliderMat = new T.MeshStandardMaterial({ color: 0xc3c6c9, metalness: 1, roughness: 0.28 });
     const cordMat = new T.MeshStandardMaterial({ color: partColor('cord'), roughness: 0.7 });
     const tpuMat = new T.MeshStandardMaterial({ color: partColor('tpu'), roughness: 0.48 });
+    const cordOn = !isPartNone3d('cord'), tpuOn = cordOn && !isPartNone3d('tpu');
     const sx = -W / 2 + W * 0.27;
     [-1, 1].forEach((d) => {
       const sl = new T.Mesh(new T.BoxGeometry(7, 5, 8), sliderMat); sl.position.set(sx + d * 4, Hh / 2 + 4.5, 0); sl.castShadow = true; pouch.add(sl);
+      if (!cordOn) return;
       // パラコードがTPU枠の窓を通るよう配置（缶ケース／巾着と同じ基準）
       const x0 = sx + d * 4, top = Hh / 2 + 3, z0 = 4.5;
       const tl = 14, tw = 5.2, tipX = x0 + d * 3.5, tTop = top - 8, tipZ = z0 + 5;
-      const curve = new T.CatmullRomCurve3([
-        new T.Vector3(x0 - 1.1, top, z0),
-        new T.Vector3(tipX - 0.85, tTop + 2, tipZ - 0.5),
-        new T.Vector3(tipX - 0.75, tTop, tipZ),
-        new T.Vector3(tipX - 0.75, tTop - tl + 1, tipZ),
-        new T.Vector3(tipX, tTop - tl - 1.2, tipZ),
-        new T.Vector3(tipX + 0.75, tTop - tl + 1, tipZ),
-        new T.Vector3(tipX + 0.75, tTop, tipZ),
-        new T.Vector3(tipX + 0.85, tTop + 2, tipZ - 0.5),
-        new T.Vector3(x0 + 1.1, top, z0),
-      ]);
-      const cord = new T.Mesh(new T.TubeGeometry(curve, 64, 0.9, 8, false), cordMat); cord.castShadow = true; pouch.add(cord);
-      const tip = makeTpuFrame3D(tpuMat, tl, tw); tip.position.set(tipX, tTop, tipZ - 1.2); tip.castShadow = true; pouch.add(tip);
+      if (tpuOn) {
+        const curve = new T.CatmullRomCurve3([
+          new T.Vector3(x0 - 1.1, top, z0),
+          new T.Vector3(tipX - 0.85, tTop + 2, tipZ - 0.5),
+          new T.Vector3(tipX - 0.75, tTop, tipZ),
+          new T.Vector3(tipX - 0.75, tTop - tl + 1, tipZ),
+          new T.Vector3(tipX, tTop - tl - 1.2, tipZ),
+          new T.Vector3(tipX + 0.75, tTop - tl + 1, tipZ),
+          new T.Vector3(tipX + 0.75, tTop, tipZ),
+          new T.Vector3(tipX + 0.85, tTop + 2, tipZ - 0.5),
+          new T.Vector3(x0 + 1.1, top, z0),
+        ]);
+        const cord = new T.Mesh(new T.TubeGeometry(curve, 64, 0.9, 8, false), cordMat); cord.castShadow = true; pouch.add(cord);
+        const tip = makeTpuFrame3D(tpuMat, tl, tw); tip.position.set(tipX, tTop, tipZ - 1.2); tip.castShadow = true; pouch.add(tip);
+      } else {
+        const curve = new T.CatmullRomCurve3([
+          new T.Vector3(x0 - 1.1, top, z0),
+          new T.Vector3(tipX - 0.85, tTop + 2, tipZ - 0.5),
+          new T.Vector3(tipX, tTop - 3, tipZ),
+          new T.Vector3(tipX + 0.85, tTop + 2, tipZ - 0.5),
+          new T.Vector3(x0 + 1.1, top, z0),
+        ]);
+        const cord = new T.Mesh(new T.TubeGeometry(curve, 48, 0.9, 8, false), cordMat); cord.castShadow = true; pouch.add(cord);
+      }
     });
 
     Object.assign(three, { front, back, tapeMat, sliderMat, cordMat, tpuMat, boxMats: null });
@@ -952,7 +1006,11 @@
     three.renderer.setSize(w, h, false); three.camera.aspect = w / h; three.camera.updateProjectionMatrix();
   }
   /* 形が変わったら（商品の切り替え・マチの変更）3Dを作り直す */
-  function dimKey() { return state.product.id + ':' + JSON.stringify(state.product.box || state.product.tray || state.cooker || null) + (state.product.staffSack ? `:${state.stackHeight}:${state.bottomMaterial}` : state.product.fieldLeg ? `:${state.fieldLegLength}:${partColor('legColor')}` : ''); }
+  function dimKey() {
+    return state.product.id + ':' + JSON.stringify(state.product.box || state.product.tray || state.cooker || null)
+      + (state.product.staffSack ? `:${state.stackHeight}:${state.bottomMaterial}` : state.product.fieldLeg ? `:${state.fieldLegLength}:${partColor('legColor')}` : '')
+      + `:cordNone=${isPartNone3d('cord') ? 1 : 0}:tpuNone=${isPartNone3d('tpu') ? 1 : 0}`;
+  }
   function update3DTextures() {
     if (!three) return;
     if (three.shape !== state.product.shape || three.dimKey !== dimKey()) buildPouch();
