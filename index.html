@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ジブンノ・シリーズ デザインスタジオ</title>
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.min.mjs" } }</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&family=Noto+Serif+JP:wght@700&family=Zen+Maru+Gothic:wght@700&family=Yusei+Magic&family=Dela+Gothic+One&family=Oswald:wght@600&family=Caveat:wght@700&family=Montserrat:wght@700;800&display=swap">
@@ -83,6 +83,7 @@
   .swatch.sm.auto { width:auto; padding:0 8px; font-size:11px; border-radius:999px; background:#fff; color:var(--ink); }
   .save-row { align-items:center; gap:10px; margin-top:4px; } .save-row .save-status { margin:0; }
   select:focus, input:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
   button.primary:disabled { opacity: .45; cursor: not-allowed; }
   .tabs { display: flex; gap: 4px; margin-bottom: 12px; padding: 4px; background: #efebe3; border-radius: 99px; }
   .tabs button { flex: 1; border: 0; background: transparent; padding: 7px 10px; }
@@ -346,8 +347,11 @@
         <input type="file" id="file" accept="image/*,.heic,.heif" class="hidden">
         <button id="copyBtn" title="もう一方の面に同じ画像を使う">反対の面にコピー</button>
         <button id="clearBtn">画像を外す</button>
+        <button id="cutoutBtn" type="button">背景を消す</button>
+        <button id="cutoutUndoBtn" type="button" class="hidden">元の画像に戻す</button>
       </div>
       <p class="small hidden" id="loadStatus" style="margin:0 0 8px;"></p>
+      <p class="small" id="cutoutNote" style="margin:0 0 8px;">写真の背景を、この端末の中だけで消します。画像はサーバーに送りません。初回は処理用データ（約40MB）の読み込みに時間がかかります。消した部分は編集画面では格子、仕上がり確認では生地の色になり、入稿データでは白（インクが乗らない部分）になります。</p>
       <div class="stage-wrap" id="stageWrap">
         <canvas id="editor"></canvas>
         <div class="drop-hint" id="dropHint">ここに画像をドラッグ<br>または「画像を選ぶ」</div>
@@ -1599,12 +1603,114 @@ async function loadFile(file) {
   const side = state.product.sides.findIndex((x) => x.key === key);
   if (side >= 0) state.side = side;          // 変換中に面を切り替えても、選んだ面に入れる
   const L = layerFor(key);
-  L.img = img; L.blob = blob; L.name = blob.name || file.name; L.rot = 0;
+  L.img = img; L.blob = blob; L.origBlob = null; L.name = blob.name || file.name; L.rot = 0;
   fill(L);
   renderAll();
 }
 $('pickBtn').onclick = () => $('file').click();
 $('file').onchange = (e) => { loadFile(e.target.files[0]); e.target.value = ''; };
+
+/* 背景除去。@imgly/background-removal 1.7.0（AGPL-3.0）を未改変のままCDNから読む。公開前にライセンス確認。
+   画像は端末内だけ。GitHub Pagesはスレッド共有が使えないため、処理中だけCPUスレッドを1本にする。 */
+const CUTOUT_LIB = 'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/dist/index.mjs';
+const CUTOUT_DATA = 'https://staticimgly.com/@imgly/background-removal-data/1.7.0/dist/';
+const CUTOUT_MAX = 2000;
+let cutoutLibPromise = null, cutoutBusy = false;
+function loadCutoutLib() {
+  if (!cutoutLibPromise) {
+    cutoutLibPromise = import(CUTOUT_LIB).then((m) => {
+      if (!m.removeBackground) throw new Error('lib');
+      return m.removeBackground;
+    }).catch((err) => { cutoutLibPromise = null; throw err; });
+  }
+  return cutoutLibPromise;
+}
+function limitCutoutSize(L) {
+  const w = L.img.naturalWidth, h = L.img.naturalHeight, long = Math.max(w, h);
+  if (long <= CUTOUT_MAX) return Promise.resolve(L.blob);
+  const ratio = CUTOUT_MAX / long;
+  const cv = document.createElement('canvas');
+  cv.width = Math.max(1, Math.round(w * ratio)); cv.height = Math.max(1, Math.round(h * ratio));
+  cv.getContext('2d').drawImage(L.img, 0, 0, cv.width, cv.height);
+  return new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('blob'))), 'image/png'));
+}
+function withOneThread(fn) {
+  let added = false;
+  try {
+    Object.defineProperty(navigator, 'hardwareConcurrency', { configurable: true, get: () => 1 });
+    added = true;
+  } catch (_) {}
+  return Promise.resolve().then(fn).finally(() => { if (added) delete navigator.hardwareConcurrency; });
+}
+function syncCutoutControls() {
+  const btn = $('cutoutBtn'), undo = $('cutoutUndoBtn');
+  if (!btn || !undo || !state.product || !state.product.sides || !state.product.sides.length) return;
+  const L = curLayer();
+  const on = !!(L && L.origBlob);
+  btn.classList.toggle('hidden', on);
+  undo.classList.toggle('hidden', !on);
+  btn.disabled = cutoutBusy || !(L && L.img);
+  undo.disabled = cutoutBusy || !on;
+}
+async function applyLayerBlob(L, blob, fromWidth) {
+  const img = await decodeImage(blob);
+  if (fromWidth) L.scale *= fromWidth / img.naturalWidth;
+  L.img = img; L.blob = blob;
+}
+$('cutoutBtn').onclick = async () => {
+  const L = curLayer();
+  if (cutoutBusy || !L || !L.img || L.origBlob) return;
+  const key = curSide().key;
+  const sourceBlob = L.blob;
+  cutoutBusy = true; syncCutoutControls();
+  setLoadStatus('背景を消す準備をしています…');
+  const fromWidth = L.img.naturalWidth;
+  try {
+    const src = await limitCutoutSize(L);
+    const removeBackground = await loadCutoutLib();
+    const result = await withOneThread(() => removeBackground(src, {
+      model: 'small',
+      device: 'cpu',
+      publicPath: CUTOUT_DATA,
+      output: { format: 'image/png', quality: 1 },
+      progress: (step) => setLoadStatus(String(step).startsWith('fetch:')
+        ? '背景を消すためのデータを読み込んでいます（初回のみ・約40MB）…'
+        : '背景を消しています…'),
+    }));
+    if (state.layers[key] !== L || L.blob !== sourceBlob) { setLoadStatus(''); return; }
+    const base = (L.name || 'image').replace(/\.[^.]+$/, '');
+    const out = new File([result], base + '-背景なし.png', { type: 'image/png' });
+    await applyLayerBlob(L, out, fromWidth);
+    L.origBlob = sourceBlob;
+    setLoadStatus('背景を消しました。気に入らなければ「元の画像に戻す」を押してください。');
+    renderAll();
+  } catch (err) {
+    console.error(err);
+    setLoadStatus('');
+    alert('背景を消せませんでした。通信環境を確認して、もう一度お試しください。画像はそのまま残しています。');
+  } finally {
+    cutoutBusy = false; syncCutoutControls();
+  }
+};
+$('cutoutUndoBtn').onclick = async () => {
+  const L = curLayer();
+  if (cutoutBusy || !L || !L.origBlob) return;
+  cutoutBusy = true; syncCutoutControls();
+  const fromWidth = L.img ? L.img.naturalWidth : 0;
+  const orig = L.origBlob;
+  try {
+    await applyLayerBlob(L, orig, fromWidth);
+    L.origBlob = null;
+    setLoadStatus('元の画像に戻しました。');
+    renderAll();
+  } catch (err) {
+    console.error(err);
+    setLoadStatus('');
+    alert('元の画像に戻せませんでした。');
+  } finally {
+    cutoutBusy = false; syncCutoutControls();
+  }
+};
 const wrap = $('stageWrap');
 wrap.addEventListener('dragover', (e) => { e.preventDefault(); });
 wrap.addEventListener('drop', (e) => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); });
@@ -1927,7 +2033,7 @@ function renderEditor() {
   editor.width = s.w * EDIT_PX_PER_MM; editor.height = s.h * EDIT_PX_PER_MM;
   const c = ectx;
   c.setTransform(EDIT_PX_PER_MM, 0, 0, EDIT_PX_PER_MM, 0, 0);
-  c.fillStyle = '#fff'; c.fillRect(0, 0, s.w, s.h);
+  if (!(L && L.origBlob)) { c.fillStyle = '#fff'; c.fillRect(0, 0, s.w, s.h); }
   drawSide(c, s.key);
   if (p.shape === 'can') drawCanGuides(c, s, p);
   else if (p.shape === 'stackSack') drawStackSackGuides(c,s,p);
@@ -1968,6 +2074,7 @@ function renderEditor() {
   const logo = curLogo();
   if (state.focus === 'logo' && logo && logo.img) drawLogoFrame(c, logo);
   $('dropHint').classList.toggle('hidden', !!L.img || !!(logo && logo.img) || textsOf(s.key).length > 0);
+  syncCutoutControls();
   syncLogoControls();
   syncZoomSlider();
   [...$('sideTabs').children].forEach((b, i) => b.classList.toggle('active', i === state.side));
@@ -3098,7 +3205,7 @@ async function saveDraft(extra = {}) {
   const layers = {}, logos = {};
   state.product.sides.forEach((s) => {
     const L = state.layers[s.key];
-    if (L && L.img) layers[s.key] = { blob: L.blob, name: L.name, scale: L.scale, cx: L.cx, cy: L.cy, rot: L.rot };
+    if (L && L.img) layers[s.key] = { blob: L.blob, origBlob: L.origBlob || null, name: L.name, scale: L.scale, cx: L.cx, cy: L.cy, rot: L.rot };
     const G = state.logos[s.key];
     if (G && G.img) logos[s.key] = { blob: G.blob, name: G.name, scale: G.scale, cx: G.cx, cy: G.cy, rot: G.rot, opacity: G.opacity == null ? 1 : G.opacity };
   });
@@ -3240,7 +3347,7 @@ async function restoreDraft(id) {
     }
     for (const [key, v] of Object.entries(d.layers || {})) {
       const img = await loadImageFromBlob(v.blob);
-      state.layers[key] = { img, blob: v.blob, name: v.name, scale: v.scale, cx: v.cx, cy: v.cy, rot: v.rot };
+      state.layers[key] = { img, blob: v.blob, origBlob: v.origBlob || null, name: v.name, scale: v.scale, cx: v.cx, cy: v.cy, rot: v.rot };
     }
     state.logos = {};
     for (const [key, v] of Object.entries(d.logos || {})) {
@@ -3417,6 +3524,6 @@ $('saveReceiptImg').onclick = () => {
 window.addEventListener('resize', () => renderPreview());
 init();
 </script>
-<script src="viewer.js?v=202612141500_cord_none_box"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=202612142335_cutout"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>

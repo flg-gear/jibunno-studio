@@ -62,7 +62,7 @@
     const cv = document.createElement('canvas');
     cv.width = Math.round(f.w * pxPerMM); cv.height = Math.round(f.h * pxPerMM);
     const c = cv.getContext('2d');
-    c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
+    c.fillStyle = '#e9e6dc'; c.fillRect(0, 0, cv.width, cv.height);
     c.setTransform(pxPerMM, 0, 0, pxPerMM, -f.x * pxPerMM, -f.y * pxPerMM);
     drawSide(c, key); drawStitches(c, key);
     return cv;
