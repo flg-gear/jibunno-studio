@@ -513,7 +513,15 @@ const EXPORT_DPI = 300;
    safe    : 文字や顔を入れない線（finishからの内側マージン）
    ※ 入稿サイズ＝実際の生地サイズ */
 /* パーツごとのカラー（先頭が標準色）。色は 2026-12-10 にいただいた実物写真から取った色（名前は仮。変更可）
-   パラコード／TPUつまみは末尾に「なし」（parts-rules.js）。デフォルトは先頭の実色のまま。 */
+   TPUつまみは在庫読込時に末尾へ「なし」。パラコードの「なし」はボックスポーチのみ（allowsCordNone）。 */
+const CORD_COLORS = [
+  { name: 'ブラック', hex: '#2e2d30' }, { name: 'ホワイト', hex: '#eeeae0' }, { name: '蓄光グリーン', hex: '#e6ebc6' },
+  { name: 'グレー', hex: '#7d7977' }, { name: 'コヨーテ', hex: '#b39473' }, { name: 'ブラウン', hex: '#5c483d' },
+  { name: 'レッド', hex: '#d8262e' }, { name: 'ピンク', hex: '#e4506a' }, { name: 'オレンジ', hex: '#f95125' },
+  { name: 'イエロー', hex: '#f2c71f' }, { name: 'レモンイエロー', hex: '#e9d00b' }, { name: 'ライムグリーン', hex: '#86d83a' },
+  { name: 'ダークグリーン', hex: '#1f5a34' }, { name: 'ターコイズ', hex: '#4f8796' }, { name: 'ブルー', hex: '#233a9e' },
+  { name: 'ネイビー', hex: '#343c58' }, { name: 'パープル', hex: '#5a3488' },
+];
 const STD_PARTS = [
   { key: 'tape', label: 'ファスナー', colors: [
     { name: 'ブラック', hex: '#1c1a1b' }, { name: 'ホワイト', hex: '#ecece8' }, { name: 'ダークブラウン', hex: '#5a3a24' },
@@ -525,13 +533,7 @@ const STD_PARTS = [
   { key: 'slider', label: 'スライダー', colors: [
     { name: 'ブラック', hex: '#1e1e1f', paint: true }, { name: 'シルバー', hex: '#c3c6c9' },
     { name: 'ゴールド', hex: '#c9a54a' }, { name: 'レッド', hex: '#b3282b', paint: true } ] },
-  { key: 'cord', label: 'パラコード', colors: withNoneOption([
-    { name: 'ブラック', hex: '#2e2d30' }, { name: 'ホワイト', hex: '#eeeae0' }, { name: '蓄光グリーン', hex: '#e6ebc6' },
-    { name: 'グレー', hex: '#7d7977' }, { name: 'コヨーテ', hex: '#b39473' }, { name: 'ブラウン', hex: '#5c483d' },
-    { name: 'レッド', hex: '#d8262e' }, { name: 'ピンク', hex: '#e4506a' }, { name: 'オレンジ', hex: '#f95125' },
-    { name: 'イエロー', hex: '#f2c71f' }, { name: 'レモンイエロー', hex: '#e9d00b' }, { name: 'ライムグリーン', hex: '#86d83a' },
-    { name: 'ダークグリーン', hex: '#1f5a34' }, { name: 'ターコイズ', hex: '#4f8796' }, { name: 'ブルー', hex: '#233a9e' },
-    { name: 'ネイビー', hex: '#343c58' }, { name: 'パープル', hex: '#5a3488' } ]) },
+  { key: 'cord', label: 'パラコード', colors: CORD_COLORS.slice() },
 ];
 
 /* 縫い糸（全商品共通） */
@@ -541,8 +543,14 @@ const THREAD = { key: 'thread', label: '縫い糸', colors: [
 
 /* 商品ファミリーごとのパーツ構成（並びは parts-rules.js の PART_ORDER に合わせる） */
 const tpuPart = () => ({ key: 'tpu', label: 'TPUつまみ', colors: [] });
-const zipperParts = () => orderedPartsForProduct({ shape: 'flat' }, [...STD_PARTS, THREAD, tpuPart()]);
-const drawcordParts = () => orderedPartsForProduct({ shape: 'drawstring' }, [STD_PARTS[2], THREAD, tpuPart()]);
+const cordPart = (productLike) => ({
+  key: 'cord',
+  label: 'パラコード',
+  colors: allowsCordNone(productLike) ? withNoneOption(CORD_COLORS) : CORD_COLORS.slice(),
+});
+const zipperParts = () => orderedPartsForProduct({ shape: 'flat' }, [STD_PARTS[0], STD_PARTS[1], cordPart({ shape: 'flat' }), THREAD, tpuPart()]);
+const boxParts = () => orderedPartsForProduct({ shape: 'box' }, [STD_PARTS[0], STD_PARTS[1], cordPart({ shape: 'box' }), THREAD, tpuPart()]);
+const drawcordParts = () => orderedPartsForProduct({ shape: 'drawstring' }, [cordPart({ shape: 'drawstring' }), THREAD, tpuPart()]);
 const trayParts = () => orderedPartsForProduct({ shape: 'tray' }, [
   { key: 'snap', label: 'プラホック', colors: [
     { name: 'ブラック', hex: '#1b1b1c' }, { name: 'ホワイト', hex: '#f1f0ea' }, { name: 'ベージュ', hex: '#d9c39c' }, { name: 'ライトピンク', hex: '#f3c6d0' } ] },
@@ -555,6 +563,13 @@ function partChoice(key) {
   return { part: pt, color, none: isNoneColor(color), missing: false };
 }
 function isPartNone(key) { return partChoice(key).none; }
+function clampPartColorIndexes() {
+  (state.product?.parts || []).forEach((pt) => {
+    const n = pt.colors.length;
+    const i = state.colors[pt.key];
+    if (!n || i == null || i < 0 || i >= n) state.colors[pt.key] = 0;
+  });
+}
 
 /* 缶ケース（shape:'can'）の縫い代など（mm）。fold＝上の折り返し、seam＝縫い代、channel＝折り返した上端からパラコードの縫い目まで */
 const CAN = { fold: 15, seam: 7, channel: 10 };
@@ -647,7 +662,7 @@ const PRODUCTS = [
     zipper: 'edges',
     /* 表から見える縫い目：ファスナーの両脇（端の面の縫い目は内側に入る） */
     stitches: [ [[7, 7], [209, 7]], [[7, 272], [209, 272]] ],   /* 生地の端から7mm（2026-12-10 ユーザー確認） */
-    parts: zipperParts(),
+    parts: boxParts(),
   },
   {
     id: '168896224',
@@ -670,7 +685,7 @@ const PRODUCTS = [
     faces: [],
     zipper: 'edges',
     stitches: [ [[7, 7], [209, 7]], [[7, 272], [209, 272]] ],
-    parts: zipperParts(),
+    parts: boxParts(),
   },
   {
     id: '168876400',
@@ -3209,6 +3224,7 @@ async function restoreDraft(id) {
     selectProduct(idx);
     state.draftId = d.id;
     Object.keys(d.colors || {}).forEach((k) => { if (k in state.colors) state.colors[k] = d.colors[k]; });
+    clampPartColorIndexes();   // 旧下書きの「パラコード：なし」等が非対応商品に残っていても範囲外を落とす
     if (state.product.gusset && d.gusset) applyGusset(d.gusset);
     if (state.product.cooker && d.cooker) applyCooker(d.cooker, false);
     if (state.product.staffSack) {
@@ -3400,6 +3416,6 @@ $('saveReceiptImg').onclick = () => {
 window.addEventListener('resize', () => renderPreview());
 init();
 </script>
-<script src="viewer.js?v=202612141430_parts_none"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=202612141500_cord_none_box"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>
