@@ -2816,12 +2816,16 @@ function boxFaces(k, opt = {}) {
       c.strokeStyle = 'rgba(0,0,0,.42)'; c.lineWidth = 0.35;
       c.beginPath(); c.moveTo(n1 + b.zip / 2, 0); c.lineTo(n1 + b.zip / 2, h2 - 3); c.stroke();
     }
-    // ナイロンのプルタブ（幅10mm）：ファスナーの終わり（端の面の中央）から下へ
-    if (opt.sliders) {
+    // ナイロンの持ち手（幅10mm）：ファスナーの終わり（端の面の中央）から下へ
+    if (opt.sliders || opt.nylonTabs) {
       const tx = n1 + b.zip / 2 - 5;
-      c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(tx + 0.8, h2 - 2 + 0.8, 10, 11);
-      c.fillStyle = '#161616'; c.fillRect(tx, h2 - 2, 10, 11);
-      c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = 0.3; c.strokeRect(tx + 0.8, h2 - 1.2, 8.4, 9.4);
+      c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(tx + 0.7, h2 - 1.5 + 0.7, 10, 12);
+      c.fillStyle = '#1a1a1a';
+      c.beginPath();
+      c.moveTo(tx, h2 - 1.5); c.lineTo(tx + 10, h2 - 1.5);
+      c.lineTo(tx + 9.2, h2 + 10); c.lineTo(tx + 0.8, h2 + 10); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,.2)'; c.lineWidth = 0.3;
+      c.strokeRect(tx + 0.9, h2 - 0.5, 8.2, 9.5);
     }
     // 縫い目（中央の横線）。折り込みのXシワはイラストでは角張って見えるので省略可
     c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 0.45;
@@ -3071,7 +3075,7 @@ function renderCanPreview() {
 function renderBoxPreview() {
   const p = state.product, K = 3, kf = 5;
   const { L, H, D } = boxDims();
-  const F = boxFaces(kf, { sliders: false, skipTopHardware: true, softEnds: true });
+  const F = boxFaces(kf, { sliders: false, skipTopHardware: true, softEnds: true, nylonTabs: true });
   const tape = p.parts.find((x) => x.key === 'tape').colors[state.colors.tape].hex;
   const slider = p.parts.find((x) => x.key === 'slider').colors[state.colors.slider].hex;
   const cordOn = !isPartNone('cord'), tpuOn = cordOn && !isPartNone('tpu');
@@ -3079,7 +3083,7 @@ function renderBoxPreview() {
   const tpuColor = tpuOn ? (partChoice('tpu').color?.hex || '#34312d') : null;
   // 浅いアイソメ＋引き手分の余白
   const dx = D * 0.38, dy = -D * 0.26, pad = 16, label = 12, gap = 22, pullRoom = 28;
-  const vw = L + dx + 12, vh = H - dy + label + pullRoom;
+  const vw = L + dx + 22, vh = H - dy + label + pullRoom;
   const vertical = (preview.parentElement.clientWidth || 600) < 560;
   const cols = vertical ? 1 : 2, rows = vertical ? 2 : 1;
   preview.width = (pad * 2 + cols * vw + (cols - 1) * gap) * K;
@@ -3219,6 +3223,45 @@ function renderBoxPreview() {
     });
     c.restore();
   };
+  /* 端のナイロン持ち手（幅約10mm）：ファスナー終端から外へ少し出して下へ垂らす */
+  const drawNylonHandle = (ox, oy, onRight) => {
+    c.save(); c.setTransform(K, 0, 0, K, 0, 0);
+    const zyTex = (p.box.topF[1] - p.box.topF[0] + p.box.zip / 2) / D;
+    const zipV = onRight ? zyTex : 1 - zyTex;
+    // 端の面：上面の端 → 下へ。持ち手はファスナー高さから外へ
+    let anchor, outX, tipY;
+    if (onRight) {
+      const [ax, ay] = topPt(ox, oy, 0.995, zipV, false);
+      anchor = [ax, ay];
+      outX = ox + L + dx * (1 - zipV) + 7;
+      tipY = ay + 13;
+    } else {
+      // 側面Bの見える端（右）も endL を右に貼っているので同様に右外側へ
+      const [ax, ay] = topPt(ox, oy, 0.005, zipV, true);
+      // end face right edge in B view ≈ FR..BR
+      anchor = [ox + L + dx * zipV, ay];
+      outX = ox + L + dx * zipV + 7;
+      tipY = ay + 13;
+    }
+    const tw = 9.5, th = 12;
+    const x0 = outX - 1.5, y0 = anchor[1] - 1;
+    // 影
+    c.fillStyle = 'rgba(40,36,30,.18)';
+    c.beginPath();
+    c.moveTo(x0 + 1, y0 + 1); c.lineTo(x0 + tw + 1, y0 + 1);
+    c.lineTo(x0 + tw - 0.4, y0 + th + 1); c.lineTo(x0 + 1.4, y0 + th + 1); c.closePath(); c.fill();
+    // 本体（わずかに先細り）
+    c.fillStyle = '#181818';
+    c.beginPath();
+    c.moveTo(x0, y0); c.lineTo(x0 + tw, y0);
+    c.lineTo(x0 + tw - 0.8, y0 + th); c.lineTo(x0 + 0.8, y0 + th); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 0.35;
+    c.strokeRect(x0 + 1.1, y0 + 1.2, tw - 2.2, th - 3.2);
+    // 付け根の接続（ファスナー端から）
+    c.strokeStyle = 'rgba(20,20,20,.55)'; c.lineWidth = 1.1; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(anchor[0], anchor[1]); c.lineTo(x0 + tw * 0.5, y0 + 0.5); c.stroke();
+    c.restore();
+  };
 
   [0, 1].forEach((i) => {
     const col = vertical ? 0 : i, row = vertical ? i : 0;
@@ -3245,6 +3288,7 @@ function renderBoxPreview() {
       strokeSoft(FL, FR, BR, BL, 0.12, Rtop, 1.0);
       strokeSoft(FR, BR, BRb, FRb, 0.16, Rend, 1.2);
       drawZipAndPulls(ox, oy, false);
+      drawNylonHandle(ox, oy, true);
     } else {
       put(F.back, FL, FR, FLb, null, Rfront, 2.4);
       put(F.top, FR, FL, BR, 'rgba(255,255,255,.06)', Rtop, 1.2);
@@ -3253,6 +3297,7 @@ function renderBoxPreview() {
       strokeSoft(FL, FR, BR, BL, 0.12, Rtop, 1.0);
       strokeSoft(FR, BR, BRb, FRb, 0.16, Rend, 1.2);
       drawZipAndPulls(ox, oy, true);
+      drawNylonHandle(ox, oy, false);
     }
     c.save(); c.setTransform(K, 0, 0, K, 0, 0);
     c.fillStyle = '#6a6560'; c.font = '5.2px sans-serif'; c.textAlign = 'center';
