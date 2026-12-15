@@ -478,8 +478,7 @@
     const p = state.product?.parts?.find((x) => x.key === 'sideTab');
     const c = p?.colors?.[state.colors.sideTab || 0];
     if (!c || c.nylon) return { kind: 'nylon', hex: '#141414' };
-    const info = partMeta('tpu');
-    return { kind: 'tpu', hex: info.none ? '#d8d4cc' : info.hex };
+    return { kind: 'tpu', hex: c.hex || '#d8d4cc' };
   }
   /* 止水体型スライダー（押し出し）。ローカル：X=長さ、Y=高さ、押し出し=+Z */
   function makeZipSlider3D(mat) {

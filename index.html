@@ -518,7 +518,7 @@ const EXPORT_DPI = 300;
 /* パーツごとのカラー（先頭が標準色）。色は 2026-12-10 にいただいた実物写真から取った色（名前は仮。変更可）
    パラコードつまみ（旧称TPUつまみ）は在庫読込時に末尾へ「なし」。パラコードの「なし」はフラット／ボックス（allowsCordNone）。
    パラコード「なし」時は取り付け箇所がないため パラコードつまみ も強制で「なし」（enforceTpuNoneWhenCordNone）。
-   フラットの側面つまみはナイロンテープ／TPU。TPU時の色はパラコードつまみと連動。 */
+   フラットの側面つまみはナイロンテープ／TPU色。TPU色はパラコードつまみと独立して選べる（在庫カタログ共通）。 */
 const CORD_COLORS = [
   { name: 'ブラック', hex: '#2e2d30' }, { name: 'ホワイト', hex: '#eeeae0' }, { name: '蓄光グリーン', hex: '#e6ebc6' },
   { name: 'グレー', hex: '#7d7977' }, { name: 'コヨーテ', hex: '#b39473' }, { name: 'ブラウン', hex: '#5c483d' },
@@ -546,13 +546,22 @@ const THREAD = { key: 'thread', label: '縫い糸', colors: [
   { name: 'ブラック', hex: '#1d1d1f' }, { name: 'グレー', hex: '#8c8c8e' }, { name: 'ホワイト', hex: '#f3f2ee' },
   { name: 'レッド', hex: '#c8262c' }, { name: 'コヨーテ', hex: '#b39473' } ] };
 
+/* TPU色カタログ（パラコードつまみ・側面つまみTPUで共用。在庫確認後に絞り込む） */
+const TPU_CATALOG = [
+  {id:346356531,name:'蓄光グリーン',hex:'#d7ef92'}, {id:346356532,name:'蓄光ブルー',hex:'#9ee9ff'},
+  {id:346356533,name:'グリーン',hex:'#07863b'}, {id:346356534,name:'ブルー',hex:'#1769aa'},
+  {id:346356535,name:'グレー',hex:'#888888'}, {id:346356536,name:'ブライトレッド',hex:'#f44336'},
+  {id:346356537,name:'レッド',hex:'#c8202f'}, {id:346356538,name:'オレンジ',hex:'#f57c00'},
+  {id:346356539,name:'ピンク',hex:'#ed89a9'}, {id:346356540,name:'コヨーテ',hex:'#b39473'},
+];
+const SIDE_TAB_NYLON = { name: 'ナイロンテープ', hex: '#151515', nylon: true };
+function sideTabColorsFrom(tpuColors) {
+  return [SIDE_TAB_NYLON, ...tpuColors.map((c) => ({ name: c.name, hex: c.hex, tpuSide: true }))];
+}
 /* 商品ファミリーごとのパーツ構成（並びは parts-rules.js の PART_ORDER に合わせる） */
 const tpuPart = () => ({ key: 'tpu', label: 'パラコードつまみ', colors: [] });
-/* フラット側面：10mmナイロンテープ（標準）または楕円TPU。TPU色はパラコードつまみと連動 */
-const sideTabPart = () => ({ key: 'sideTab', label: '側面つまみ', colors: [
-  { name: 'ナイロンテープ', hex: '#151515', nylon: true },
-  { name: 'TPU', hex: '#d8d4cc', tpuSide: true },
-] });
+/* フラット側面：ナイロンテープ（標準）＋TPU各色（パラコードつまみとは独立） */
+const sideTabPart = () => ({ key: 'sideTab', label: '側面つまみ', colors: sideTabColorsFrom(TPU_CATALOG) });
 const cordPart = (productLike) => ({
   key: 'cord',
   label: 'パラコード',
@@ -565,8 +574,7 @@ const drawcordParts = () => orderedPartsForProduct({ shape: 'drawstring' }, [cor
 function sideTabVisual() {
   const st = partChoice('sideTab');
   if (st.missing || !st.color || st.color.nylon) return { kind: 'nylon', hex: '#151515' };
-  const tpu = partChoice('tpu').color;
-  return { kind: 'tpu', hex: (tpu && !isNoneColor(tpu)) ? tpu.hex : '#d8d4cc' };
+  return { kind: 'tpu', hex: st.color.hex || '#d8d4cc' };
 }
 const trayParts = () => orderedPartsForProduct({ shape: 'tray' }, [
   { key: 'snap', label: 'プラホック', colors: [
@@ -1538,14 +1546,16 @@ function selectProduct(i) {
   if (window.onProductChange) window.onProductChange();
 }
 
-const TPU_CATALOG = [
-  {id:346356531,name:'蓄光グリーン',hex:'#d7ef92'}, {id:346356532,name:'蓄光ブルー',hex:'#9ee9ff'},
-  {id:346356533,name:'グリーン',hex:'#07863b'}, {id:346356534,name:'ブルー',hex:'#1769aa'},
-  {id:346356535,name:'グレー',hex:'#888888'}, {id:346356536,name:'ブライトレッド',hex:'#f44336'},
-  {id:346356537,name:'レッド',hex:'#c8202f'}, {id:346356538,name:'オレンジ',hex:'#f57c00'},
-  {id:346356539,name:'ピンク',hex:'#ed89a9'}, {id:346356540,name:'コヨーテ',hex:'#b39473'},
-];
 let tpuLoadToken = 0;
+function applySideTabStockColors(product, tpuColors) {
+  const st = product.parts.find((x) => x.key === 'sideTab');
+  if (!st) return;
+  const oldName = st.colors[state.colors.sideTab]?.name;
+  st.colors = sideTabColorsFrom(tpuColors);
+  const kept = st.colors.findIndex((c) => c.name === oldName);
+  state.colors.sideTab = kept >= 0 ? kept : 0;
+  rebuildPartSwatches(st);
+}
 function loadTpuColors(product, attempt = 0) {
   const token = ++tpuLoadToken;
   const pt = product.parts.find((x) => x.key === 'tpu');
@@ -1557,6 +1567,7 @@ function loadTpuColors(product, attempt = 0) {
   if (!state.tpuStockVerified) {
     pt.colors = withNoneOption(TPU_CATALOG.slice());
     rebuildPartSwatches(pt);
+    applySideTabStockColors(product, TPU_CATALOG.slice());
   }
   status.textContent = attempt ? `BASE在庫を再確認しています…（${attempt + 1}/3）` : 'BASE在庫を確認しています…';
   syncPartSwatches();
@@ -1575,6 +1586,7 @@ function loadTpuColors(product, attempt = 0) {
       state.tpuStockVerified = false;
       status.textContent = 'ローカルファイルでは在庫を確認できないため、確認用に全色を表示しています（入稿する場合はスタジオ公開ページを開いてください）。';
       rebuildPartSwatches(pt);
+      applySideTabStockColors(product, TPU_CATALOG.slice());
       renderAll();
       return;
     }
@@ -1594,7 +1606,8 @@ function loadTpuColors(product, attempt = 0) {
     if (token !== tpuLoadToken || state.product.id !== product.id) return;
     if (!Array.isArray(names)) { retryOrFail(); return; }
     const oldName = pt.colors[state.colors.tpu]?.name;
-    pt.colors = withNoneOption(TPU_CATALOG.filter((c) => names.includes(c.name)));
+    const stocked = TPU_CATALOG.filter((c) => names.includes(c.name));
+    pt.colors = withNoneOption(stocked);
     state.tpuStockVerified = true;
     const kept = pt.colors.findIndex((c) => c.name === oldName);
     state.colors.tpu = kept >= 0 ? kept : 0;
@@ -1602,6 +1615,7 @@ function loadTpuColors(product, attempt = 0) {
     const realColors = pt.colors.filter((c) => !isNoneColor(c));
     status.textContent = realColors.length ? '' : '現在選べるカラーはありません（「なし」は選べます）。';
     rebuildPartSwatches(pt);
+    applySideTabStockColors(product, stocked);
     renderAll();
   };
   // BASE在庫はGitHub Actionsが定期取得し、同一オリジンのJSONとして公開する。
@@ -2537,20 +2551,11 @@ function syncPartSwatches() {
         b.disabled = lock;
         b.title = lock ? 'パラコードなしのため選べません' : (c?.name || '');
       }
-      // 側面つまみのTPU見本はパラコードつまみの色と連動
-      if (pt.key === 'sideTab' && pt.colors[i]?.tpuSide) {
-        const vis = sideTabVisual();
-        if (vis.kind === 'tpu') b.style.background = vis.hex;
-        b.title = 'パラコードつまみと同じ色';
-      }
     });
     const selected = pt.colors[state.colors[pt.key]];
     const standard = selected && !isNoneColor(selected) && state.colors[pt.key] === 0 && pt.key !== 'tpu';
     let nameText = selected ? selected.name + (standard ? '（標準）' : '') : '';
-    if (pt.key === 'sideTab' && selected?.tpuSide) {
-      const tpu = partChoice('tpu').color;
-      nameText = tpu && !isNoneColor(tpu) ? `TPU（${tpu.name}）` : 'TPU';
-    }
+    if (pt.key === 'sideTab' && selected?.tpuSide) nameText = `TPU（${selected.name}）`;
     document.querySelector(`[data-name="${pt.key}"]`).textContent = nameText;
     if (pt.key === 'tpu') {
       const status = document.querySelector('[data-part-status="tpu"]');
@@ -2564,9 +2569,9 @@ function syncPartSwatches() {
     if (pt.key === 'sideTab') {
       const status = document.querySelector('[data-part-status="sideTab"]');
       if (status) {
-        status.textContent = selected?.tpuSide
-          ? 'TPUの色は「パラコードつまみ」と同じ色になります。'
-          : '10mm幅のナイロンテープを側面の縫い目に入れます。';
+        status.textContent = selected?.nylon
+          ? '10mm幅のナイロンテープを側面の縫い目（上端付近）に入れます。'
+          : 'TPUの色はパラコードつまみとは別に選べます。';
       }
     }
   });
@@ -3995,6 +4000,6 @@ $('saveReceiptImg').onclick = () => {
 window.addEventListener('resize', () => renderPreview());
 init();
 </script>
-<script src="viewer.js?v=202612151830_sidetab"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=202612151905_sidetab2"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>
