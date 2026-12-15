@@ -3790,8 +3790,8 @@ $('newDraftBtn').onclick = () => { selectProduct(+$('product').value); startNewD
 $('memo').addEventListener('input', scheduleSave);
 
 /* 入稿JPEGの折れ線マーク（文字なし）。
-   縫い代の境界は描かない。印は折り返して隠れる側、または生地の端の折れ線上に置く。
-   新しい商品は、折る位置をここに足す。 */
+   縫い代の境界は描かない。印は仕上がり後に外から見えない位置だけ：
+   縫い代の中、または折り返して隠れる帯の中。新しい商品は折る位置をここに足す。 */
 function strokeFoldMarks(c, segs) {
   if (!segs.length) return;
   c.save();
@@ -3805,12 +3805,13 @@ function strokeFoldMarks(c, segs) {
 function foldMarkLines(p, side) {
   const segs = [], add = (x1, y1, x2, y2) => segs.push([x1, y1, x2, y2]);
   if (p.shape === 'flat') {
-    const seam = p.finish.x, y = side.h - 0.4;
-    add(seam, y, seam + 6, y); add(side.w - seam - 6, y, side.w - seam, y);
+    // 下端折り目×左右縫い代の中（0.5〜6.5）。仕上がり面には出さない
+    const seam = p.finish.x, y = side.h - 0.4, tick = Math.min(6, seam - 0.5);
+    add(0.5, y, 0.5 + tick, y); add(side.w - 0.5 - tick, y, side.w - 0.5, y);
     return segs;
   }
   if (p.shape === 'box' && p.folds && p.box) {
-    const b = p.box, tick = 6;
+    const b = p.box, seamL = b.xe[0], seamR = side.w - b.xe[1], tick = 6;
     p.folds.h.forEach((y) => {
       let yy = y;
       [b.front, b.back].forEach(([y0, y1]) => {
@@ -3818,15 +3819,20 @@ function foldMarkLines(p, side) {
         if (Math.abs(y - y1) < 0.2) yy = y1 - 0.5;
       });
       if (![b.front, b.back].some(([y0, y1]) => yy > y0 && yy < y1)) return;
-      add(b.xe[0] + 0.5, yy, b.xe[0] + 0.5 + tick, yy);
-      add(b.xe[1] - 0.5 - tick, yy, b.xe[1] - 0.5, yy);
+      // 左右とも縫い代の中（端から 0.5〜縫い代内）。折り込む端の面側で外から見えない
+      const tL = Math.min(tick, Math.max(1, seamL - 0.5));
+      const tR = Math.min(tick, Math.max(1, seamR - 0.5));
+      add(0.5, yy, 0.5 + tL, yy);
+      add(side.w - 0.5 - tR, yy, side.w - 0.5, yy);
     });
     return segs;
   }
   if (p.shape === 'drawstring') {
     const y = side.h / 2, fold = CAN.fold, seam = CAN.seam;
-    add(0.4, y, 6, y);
-    add(side.w - seam - 6, y, side.w - seam - 0.2, y);
+    // 中央折り目：左は15mm折り返し内、右も縫い代の中（見える面に出さない）
+    add(0.4, y, Math.min(6, fold - 0.5), y);
+    add(side.w - Math.min(6, seam - 0.5) - 0.5, y, side.w - 0.5, y);
+    // 上端15mm折り返し帯の中（横印）
     const yTop = seam + 0.5, yBot = side.h - seam - 0.5;
     add(fold - 6, yTop, fold - 0.2, yTop); add(fold - 6, yBot, fold - 0.2, yBot);
     return segs;
