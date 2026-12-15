@@ -3190,7 +3190,8 @@ function renderCanPreview() {
 function renderBoxPreview() {
   const p = state.product, K = 3, kf = 5;
   const { L, H, D } = boxDims();
-  const F = boxFaces(kf, { sliders: false, skipTopHardware: true, softEnds: true, nylonTabs: true });
+  // 側面つまみは drawBoxSideTab で端面中央（ファスナー終端）に描く。端面テクスチャへ焼かない（二重描画防止）
+  const F = boxFaces(kf, { sliders: false, skipTopHardware: true, softEnds: true, nylonTabs: false });
   const tape = p.parts.find((x) => x.key === 'tape').colors[state.colors.tape].hex;
   const slider = p.parts.find((x) => x.key === 'slider').colors[state.colors.slider].hex;
   const cordOn = !isPartNone('cord'), tpuOn = cordOn && !isPartNone('tpu');
@@ -3338,25 +3339,26 @@ function renderBoxPreview() {
     });
     c.restore();
   };
-  /* 端の側面つまみ：ファスナー終端から外へ少し出して下へ（ナイロン／TPU） */
+  /* 端の側面つまみ：端面の中央（ファスナー終端＝高さ半分）に横向きで付ける */
   const drawBoxSideTab = (ox, oy, onRight) => {
     c.save(); c.setTransform(K, 0, 0, K, 0, 0);
     const vis = sideTabVisual();
     const zyTex = (p.box.topF[1] - p.box.topF[0] + p.box.zip / 2) / D;
-    const zipV = onRight ? zyTex : 1 - zyTex;
-    let anchor, outX;
-    if (onRight) {
-      const [ax, ay] = topPt(ox, oy, 0.995, zipV, false);
-      anchor = [ax, ay];
-      outX = ox + L + dx * (1 - zipV) + 7;
-    } else {
-      const [ax, ay] = topPt(ox, oy, 0.005, zipV, true);
-      anchor = [ox + L + dx * zipV, ay];
-      outX = ox + L + dx * zipV + 7;
-    }
-    const x0 = outX - 1.5, y0 = anchor[1] - 1;
+    // 端面の四隅（イラストの put(end) と同じ）
+    const FR = [ox + L, oy], BR = [ox + L + dx, oy + dy];
+    const FRb = [ox + L, oy + H], BRb = [ox + L + dx, oy + H + dy];
+    const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    // ファスナー深さで端面を横断し、高さ0.5が終端
+    const depthT = onRight ? zyTex : 1 - zyTex;
+    const topE = lerp(FR, BR, depthT);
+    const botE = lerp(FRb, BRb, depthT);
+    const anchor = lerp(topE, botE, 0.5);
+    // 端面の外向き（右へ少し出す）
+    const outX = anchor[0] + 6.5;
+    const y0 = anchor[1] - 1;
     if (vis.kind === 'nylon') {
-      const tw = 9.5, th = 12;
+      const tw = 9.5, th = 11;
+      const x0 = outX - 1.5;
       c.fillStyle = 'rgba(40,36,30,.18)';
       c.beginPath();
       c.moveTo(x0 + 1, y0 + 1); c.lineTo(x0 + tw + 1, y0 + 1);
@@ -3370,16 +3372,14 @@ function renderBoxPreview() {
       c.strokeStyle = 'rgba(20,20,20,.55)'; c.lineWidth = 1.1; c.lineCap = 'round';
       c.beginPath(); c.moveTo(anchor[0], anchor[1]); c.lineTo(x0 + tw * 0.5, y0 + 0.5); c.stroke();
     } else {
-      const cx = outX + 3.2, cy = y0 + 5;
+      const cx = outX + 2.8, cy = anchor[1];
       c.fillStyle = 'rgba(40,36,30,.16)';
-      c.beginPath(); c.ellipse(cx + 0.5, cy + 0.5, 4.6, 3.2, 0, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(cx + 0.5, cy + 0.5, 5.0, 2.4, 0, 0, Math.PI * 2); c.fill();
       c.fillStyle = vis.hex;
-      c.beginPath(); c.ellipse(cx, cy, 4.6, 3.2, 0, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(cx, cy, 5.0, 2.4, 0, 0, Math.PI * 2); c.fill();
       c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 0.35; c.stroke();
       c.fillStyle = 'rgba(255,255,255,.35)';
-      c.beginPath(); c.ellipse(cx - 1.1, cy - 0.9, 1.6, 0.95, 0, 0, Math.PI * 2); c.fill();
-      c.strokeStyle = 'rgba(20,20,20,.45)'; c.lineWidth = 1.0; c.lineCap = 'round';
-      c.beginPath(); c.moveTo(anchor[0], anchor[1]); c.lineTo(cx - 3.2, cy - 0.5); c.stroke();
+      c.beginPath(); c.ellipse(cx - 1.2, cy - 0.7, 1.7, 0.9, 0, 0, Math.PI * 2); c.fill();
     }
     c.restore();
   };
