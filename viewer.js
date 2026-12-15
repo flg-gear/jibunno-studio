@@ -461,6 +461,26 @@
     const hole = new T.Path(); rr(hole, -1.9, -tl + 3.5, 3.8, tl - 7, 1.6); sh.holes.push(hole);
     return new T.Mesh(new T.ExtrudeGeometry(sh, { depth: 2.4, bevelEnabled: true, bevelThickness: 0.4, bevelSize: 0.4, bevelSegments: 2 }), tpuMat);
   }
+  /* フラット側面の楕円TPUつまみ（縫い目から外へ飛び出す半楕円。色はパラコードつまみ連動） */
+  function makeSideTabTpu3D(mat) {
+    const sh = new T.Shape(), rx = 4.8, ry = 5.4;
+    sh.moveTo(0, -ry);
+    for (let i = 0; i <= 20; i++) {
+      const a = -Math.PI / 2 + Math.PI * (i / 20);
+      sh.lineTo(Math.max(0.05, Math.cos(a) * rx), Math.sin(a) * ry);
+    }
+    sh.lineTo(0, ry); sh.lineTo(0, -ry);
+    const g = new T.ExtrudeGeometry(sh, { depth: 2.1, bevelEnabled: true, bevelThickness: 0.28, bevelSize: 0.28, bevelSegments: 2 });
+    g.translate(0, 0, -1.05); g.computeVertexNormals();
+    const m = new T.Mesh(g, mat); m.castShadow = true; return m;
+  }
+  function sideTabVis3d() {
+    const p = state.product?.parts?.find((x) => x.key === 'sideTab');
+    const c = p?.colors?.[state.colors.sideTab || 0];
+    if (!c || c.nylon) return { kind: 'nylon', hex: '#141414' };
+    const info = partMeta('tpu');
+    return { kind: 'tpu', hex: info.none ? '#d8d4cc' : info.hex };
+  }
   /* 止水体型スライダー（押し出し）。ローカル：X=長さ、Y=高さ、押し出し=+Z */
   function makeZipSlider3D(mat) {
     const sh = new T.Shape();
@@ -1068,8 +1088,22 @@
     // 止水：歯は出さず細い切れ目のみ
     const slit = new T.Mesh(new T.BoxGeometry(W - 8, 0.55, 5.2), new T.MeshStandardMaterial({ color: 0x1a0a0a, roughness: 0.85 }));
     slit.position.y = Hh / 2 + 4.15; pouch.add(slit);
-    const tabMat = new T.MeshStandardMaterial({ color: 0x141414, roughness: 0.8 });
-    [-1, 1].forEach((s) => { const t = new T.Mesh(new T.BoxGeometry(10, 5, 1.6), tabMat); t.position.set(s * (W / 2 + 3), Hh / 2 - 1, 0); t.castShadow = true; pouch.add(t); });
+    const sideVis = sideTabVis3d();
+    const sideTabMat = new T.MeshStandardMaterial({
+      color: sideVis.hex, roughness: sideVis.kind === 'tpu' ? 0.42 : 0.8,
+      transparent: sideVis.kind === 'tpu', opacity: sideVis.kind === 'tpu' ? 0.9 : 1,
+    });
+    [-1, 1].forEach((s) => {
+      if (sideVis.kind === 'nylon') {
+        const t = new T.Mesh(new T.BoxGeometry(10, 5, 1.6), sideTabMat);
+        t.position.set(s * (W / 2 + 3), Hh / 2 - 1, 0); t.castShadow = true; pouch.add(t);
+      } else {
+        const t = makeSideTabTpu3D(sideTabMat);
+        t.position.set(s * (W / 2 + 0.15), Hh / 2 - 1, 0);
+        t.rotation.y = s > 0 ? 0 : Math.PI;
+        pouch.add(t);
+      }
+    });
     const sliderMat = new T.MeshStandardMaterial({ color: partColor('slider'), metalness: 0.55, roughness: 0.38 });
     const cordMat = new T.MeshStandardMaterial({ color: partColor('cord'), roughness: 0.7 });
     const tpuMat = new T.MeshStandardMaterial({ color: partColor('tpu'), roughness: 0.48 });
@@ -1088,7 +1122,7 @@
       });
     });
 
-    Object.assign(three, { front, back, tapeMat, sliderMat, cordMat, tpuMat, boxMats: null });
+    Object.assign(three, { front, back, tapeMat, sliderMat, cordMat, tpuMat, sideTabMat, boxMats: null });
   }
   function resize3D() {
     if (!three) return;
@@ -1100,7 +1134,8 @@
   function dimKey() {
     return state.product.id + ':' + JSON.stringify(state.product.box || state.product.tray || state.cooker || null)
       + (state.product.staffSack ? `:${state.stackHeight}:${state.bottomMaterial}` : state.product.fieldLeg ? `:${state.fieldLegLength}:${partColor('legColor')}` : '')
-      + `:cordNone=${isPartNone3d('cord') ? 1 : 0}:tpuNone=${isPartNone3d('tpu') ? 1 : 0}`;
+      + `:cordNone=${isPartNone3d('cord') ? 1 : 0}:tpuNone=${isPartNone3d('tpu') ? 1 : 0}`
+      + `:sideTab=${sideTabVis3d().kind}`;
   }
   function update3DTextures() {
     if (!three) return;
@@ -1166,6 +1201,14 @@
       applyPartMat(three.sliderMat, 'slider', { metalness: c && c.paint ? 0.15 : 1, roughness: c && c.paint ? 0.45 : 0.28 }); }
     applyPartMat(three.cordMat, 'cord');
     if (three.tpuMat) applyPartMat(three.tpuMat, 'tpu', { roughness: 0.48 });
+    if (three.sideTabMat) {
+      const vis = sideTabVis3d();
+      three.sideTabMat.color.set(vis.hex);
+      three.sideTabMat.roughness = vis.kind === 'tpu' ? 0.42 : 0.8;
+      three.sideTabMat.transparent = vis.kind === 'tpu';
+      three.sideTabMat.opacity = vis.kind === 'tpu' ? 0.9 : 1;
+      three.sideTabMat.needsUpdate = true;
+    }
     dimFabricMats([three.front?.mat, three.back?.mat].filter(Boolean));
     if (nightMode) syncNightNote();
   }

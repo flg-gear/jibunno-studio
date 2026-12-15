@@ -9,7 +9,7 @@
 
   /* 商品ファミリーごとの選択肢の並び（存在するパーツだけをこの順で出す） */
   const PART_ORDER = {
-    zipper: ['tape', 'slider', 'cord', 'thread', 'tpu'],
+    zipper: ['tape', 'slider', 'cord', 'thread', 'tpu', 'sideTab'],
     box: ['tape', 'slider', 'cord', 'thread', 'tpu'],
     drawcord: ['cord', 'thread', 'tpu'],
     tray: ['snap', 'thread'],
