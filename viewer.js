@@ -497,14 +497,14 @@
   }
   /* flat/box 共通：止水体型スライダー＋金属タブ＋（任意）連続パラコード＋TPU
      root に faceRot（boxは上面へ Rx-90）を載せ、スライダー鼻向きだけ noseFlip。
-     金属タブ／コードは root 子（穴座標＝tab.matrix）なので向きずれで途切れない。
-     TPU「なし」でもループ＋結び目は残す（コード自体は消さない）。 */
+     hangAxis:'z'＝flat（生地PUFFの手前へ出す）/'y'＝box（faceRot後の手前＝local -Y）。
+     TPU「なし」でもループ＋結び目は残す。 */
   function addAquaguardPull3D(pouch, opts) {
     const {
       sliderMat, cordMat, tpuMat, x0, bodyY, bodyZ,
       cordOn, tpuOn, hangSide = 1, hangLen = 16, tl = 14, tw = 5.2,
     } = opts;
-    const bulgeZ = opts.cordBulgeZ != null ? opts.cordBulgeZ : 2.8;
+    const hangAxis = opts.hangAxis === 'y' ? 'y' : 'z';
 
     const root = new T.Group();
     root.position.set(x0, bodyY, bodyZ);
@@ -515,67 +515,73 @@
     sl.rotation.y = opts.noseFlip ? Math.PI : 0;
     root.add(sl);
 
-    // ティアドロップ金属タブ：root の -Y 方向へ垂らす（flat=下、box faceRot後=手前）
+    // 金属タブ：flatは +Z へ傾けて生地の手前に、boxは -Y（faceRot後＝手前）へ
     const tab = makeMetalPullTab3D(sliderMat);
-    tab.position.set(0, -1.6, bulgeZ * 0.15);
+    if (hangAxis === 'z') {
+      tab.position.set(0, -0.35, 1.8);
+      tab.rotation.x = -1.08;
+    } else {
+      tab.position.set(0, -1.8, 0.35);
+    }
     root.add(tab);
 
     if (!cordOn) return;
 
     tab.updateMatrix();
     const eye = new T.Vector3(0, METAL_PULL_EYE_Y, 0).applyMatrix4(tab.matrix);
+    const out = hangAxis === 'z'
+      ? new T.Vector3(0, -0.28, 1).normalize()
+      : new T.Vector3(0, -1, 0.12).normalize();
     const R = 1.35;
     const hx = 0.9;
     const side = hangSide >= 0 ? 1 : -1;
-    // 左右対称の連続1本。穴→先端→穴。TPUなしでも下端に結び目ループを残す。
-    let pts;
+    const mid = eye.clone().addScaledVector(out, hangLen * 0.42);
+    const tip = eye.clone().addScaledVector(out, hangLen);
+    tip.x += side * (hangAxis === 'z' ? 2.2 : 1.6);
+
+    const join = new T.Mesh(new T.SphereGeometry(R * 1.4, 12, 10), cordMat);
+    join.position.copy(eye); join.castShadow = true; root.add(join);
+
     if (tpuOn) {
-      const tipX = eye.x + side * 2.0;
-      const tipY = eye.y - hangLen * 0.55;
-      const tipZ = eye.z + bulgeZ;
-      const tTop = tipY + 1.2;
-      pts = [
+      const tTop = tip.clone().addScaledVector(out, -tl * 0.08);
+      const tBot = tip.clone().addScaledVector(out, tl * 0.55);
+      const knotP = tip.clone().addScaledVector(out, tl * 0.55 + 3.0);
+      const sideL = new T.Vector3(-0.7, 0, 0);
+      const pts = [
         new T.Vector3(eye.x - hx, eye.y, eye.z),
-        new T.Vector3(eye.x - hx, eye.y - 2.2, eye.z + bulgeZ * 0.45),
-        new T.Vector3(tipX - 0.7, tTop + 1.2, tipZ),
-        new T.Vector3(tipX - 0.65, tTop - 0.5, tipZ),
-        new T.Vector3(tipX - 0.65, tTop - tl + 1.2, tipZ),
-        new T.Vector3(tipX, tTop - tl - 1.4, tipZ),
-        new T.Vector3(tipX + 0.65, tTop - tl + 1.2, tipZ),
-        new T.Vector3(tipX + 0.65, tTop - 0.5, tipZ),
-        new T.Vector3(tipX + 0.7, tTop + 1.2, tipZ),
-        new T.Vector3(eye.x + hx, eye.y - 2.2, eye.z + bulgeZ * 0.45),
+        eye.clone().addScaledVector(out, 2.4).add(new T.Vector3(-hx, 0, 0)),
+        tTop.clone().add(sideL),
+        tTop.clone().add(sideL).addScaledVector(out, 1.2),
+        tBot.clone().add(sideL),
+        knotP.clone().add(new T.Vector3(0, 0, 0)),
+        tBot.clone().add(new T.Vector3(0.7, 0, 0)),
+        tTop.clone().add(new T.Vector3(0.7, 0, 0)).addScaledVector(out, 1.2),
+        tTop.clone().add(new T.Vector3(0.7, 0, 0)),
+        eye.clone().addScaledVector(out, 2.4).add(new T.Vector3(hx, 0, 0)),
         new T.Vector3(eye.x + hx, eye.y, eye.z),
       ];
       const cord = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 110, R, 10, false), cordMat);
       cord.castShadow = true; root.add(cord);
-      const join = new T.Mesh(new T.SphereGeometry(R * 1.4, 12, 10), cordMat);
-      join.position.copy(eye); join.castShadow = true; root.add(join);
-      const tip = makeTpuFrame3D(tpuMat, tl, tw);
-      tip.position.set(tipX, tTop - tl * 0.15, tipZ - 0.4); tip.castShadow = true; root.add(tip);
+      const tipMesh = makeTpuFrame3D(tpuMat, tl, tw);
+      tipMesh.position.copy(tip); tipMesh.castShadow = true; root.add(tipMesh);
       const knot = new T.Mesh(new T.SphereGeometry(2.2, 14, 10), cordMat);
-      knot.scale.set(1.1, 0.9, 0.9);
-      knot.position.set(tipX, tTop - tl - 3.0, tipZ); knot.castShadow = true; root.add(knot);
+      knot.scale.set(1.1, 0.9, 0.9); knot.position.copy(knotP); knot.castShadow = true; root.add(knot);
     } else {
-      const midY = eye.y - hangLen * 0.42;
-      const botY = eye.y - hangLen * 0.88;
-      const zOut = eye.z + bulgeZ;
-      pts = [
+      const bot = eye.clone().addScaledVector(out, hangLen * 0.95);
+      const knotP = eye.clone().addScaledVector(out, hangLen * 0.95 + 2.4);
+      const pts = [
         new T.Vector3(eye.x - hx, eye.y, eye.z),
-        new T.Vector3(eye.x - hx * 1.05, midY, zOut),
-        new T.Vector3(eye.x - 0.35, botY, zOut + 0.4),
-        new T.Vector3(eye.x, botY - 2.4, zOut + 0.4),
-        new T.Vector3(eye.x + 0.35, botY, zOut + 0.4),
-        new T.Vector3(eye.x + hx * 1.05, midY, zOut),
+        mid.clone().add(new T.Vector3(-hx * 1.05, 0, 0)),
+        bot.clone().add(new T.Vector3(-0.35, 0, 0)),
+        knotP.clone(),
+        bot.clone().add(new T.Vector3(0.35, 0, 0)),
+        mid.clone().add(new T.Vector3(hx * 1.05, 0, 0)),
         new T.Vector3(eye.x + hx, eye.y, eye.z),
       ];
       const cord = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 96, R, 10, false), cordMat);
       cord.castShadow = true; root.add(cord);
-      const join = new T.Mesh(new T.SphereGeometry(R * 1.4, 12, 10), cordMat);
-      join.position.copy(eye); join.castShadow = true; root.add(join);
       const knot = new T.Mesh(new T.SphereGeometry(2.15, 14, 10), cordMat);
-      knot.scale.set(1.05, 0.95, 0.95);
-      knot.position.set(eye.x, botY - 2.1, zOut + 0.4); knot.castShadow = true; root.add(knot);
+      knot.scale.set(1.05, 0.95, 0.95); knot.position.copy(knotP); knot.castShadow = true; root.add(knot);
     }
   }
   function drawstringPanelCanvas(key, half, px = 5) {
@@ -877,10 +883,10 @@
         bodyY: yTop + 1.2, bodyZ: zc,
         faceRot: { x: -Math.PI / 2, y: 0, z: 0 },
         noseFlip: d > 0,
-        cordBulgeZ: 1.6,
+        hangAxis: 'y',
         cordOn, tpuOn,
-        hangSide: d, hangLen: 13,
-        tl: 9, tw: 5.2,
+        hangSide: d, hangLen: 24,
+        tl: 10, tw: 5.2,
       });
     });
     // ファスナー：端の面の中ほど → 丸い角 → 上面 → 丸い角 → 反対の端の中ほど、を1本の帯で
@@ -1064,9 +1070,9 @@
         sliderMat, cordMat, tpuMat, x0,
         bodyY: topY, bodyZ: 0,
         noseFlip: d > 0,
-        cordBulgeZ: 3.2,
+        hangAxis: 'z',
         cordOn, tpuOn,
-        hangSide: d, hangLen: 18,
+        hangSide: d, hangLen: 17,
         tl: 14, tw: 5.2,
       });
     });
