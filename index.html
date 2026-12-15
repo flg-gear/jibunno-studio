@@ -2762,18 +2762,24 @@ function boxFaces(k, opt = {}) {
   tc.drawImage(src, b.x0 * k, b.topF[0] * k, L * k, nF * k, 0, 0, L * k, nF * k);
   tc.drawImage(src, b.x0 * k, b.topN[0] * k, L * k, nN * k, 0, (nF + b.zip) * k, L * k, nN * k);
   tc.setTransform(k, 0, 0, k, 0, 0);
-  drawAquaguardTape2D(tc, 0, nF, L, b.zip, tape);
-  tc.strokeStyle = threadColor(); tc.lineWidth = 0.4; tc.setLineDash([2.1, 1.0]);
-  [nF + 2.2, nF + b.zip - 2.2].forEach((y) => { tc.beginPath(); tc.moveTo(0, y); tc.lineTo(L, y); tc.stroke(); });   // ファスナーテープの縫い目
-  tc.setLineDash([]);
-  if (opt.sliders) {
-    const sl = p.parts.find((x) => x.key === 'slider').colors[state.colors.slider].hex;
-    const cy = nF + b.zip / 2;
-    // 上面キャンバスは上が奥。金属タブは手前（＋y）へ垂らす。dirは向かい合わせ
-    [-1, 1].forEach((d) => {
-      const x = L * 0.3 + d * 4.2;
-      drawAquaguardSlider2D(tc, x, cy, -d, sl); // 向かい合わせ
-    });
+  // イラスト確認は画面座標で止水／引き手を重ねるため、上面への焼き込みを省略できる
+  if (!opt.skipTopHardware) {
+    drawAquaguardTape2D(tc, 0, nF, L, b.zip, tape);
+    tc.strokeStyle = threadColor(); tc.lineWidth = 0.4; tc.setLineDash([2.1, 1.0]);
+    [nF + 2.2, nF + b.zip - 2.2].forEach((y) => { tc.beginPath(); tc.moveTo(0, y); tc.lineTo(L, y); tc.stroke(); });
+    tc.setLineDash([]);
+    if (opt.sliders) {
+      const sl = p.parts.find((x) => x.key === 'slider').colors[state.colors.slider].hex;
+      const cy = nF + b.zip / 2;
+      [-1, 1].forEach((d) => {
+        const x = L * 0.3 + d * 4.2;
+        drawAquaguardSlider2D(tc, x, cy, -d, sl);
+      });
+    }
+  } else {
+    // ファスナー帯の位置だけ薄く示し、柄の切れ目が分かるようにする
+    tc.fillStyle = 'rgba(233,230,220,.55)';
+    tc.fillRect(0, nF, L, b.zip);
   }
   out.top = top;
   // 端（マチ）：ファスナー側を短辺にした筒を、側面の中央（67.5/211.5）で内側へ折り込み、縁7mmで縫って返す。
@@ -3059,81 +3065,158 @@ function renderCanPreview() {
   c.fillText(`底面（直径 約${(bd / 10).toFixed(1)}cm）`, bcx, bcy + rr + 8);
   c.restore();
 }
-/* イラスト：手前（側面A・上面・右の端）と奥（側面B・上面・左の端）の2方向 */
+/* イラスト：手前（側面A・上面・右の端）と奥（側面B・上面・左の端）の2方向。
+   止水ファスナー／金属つまみ／パラコードは上面テクスチャに焼き込まず、画面座標で重ねて歪みを防ぐ。 */
 function renderBoxPreview() {
-  const p = state.product, K = 3, kf = 4;
+  const p = state.product, K = 3, kf = 5;
   const { L, H, D } = boxDims();
-  const F = boxFaces(kf, { sliders: true });
-  const dx = D * 0.5, dy = -D * 0.36, pad = 12, label = 10, gap = 14;
-  const vw = L + dx + 8, vh = H - dy + label;
+  const F = boxFaces(kf, { sliders: false, skipTopHardware: true });
+  const tape = p.parts.find((x) => x.key === 'tape').colors[state.colors.tape].hex;
+  const slider = p.parts.find((x) => x.key === 'slider').colors[state.colors.slider].hex;
+  const cordOn = !isPartNone('cord'), tpuOn = cordOn && !isPartNone('tpu');
+  const cord = cordOn ? p.parts.find((x) => x.key === 'cord').colors[state.colors.cord].hex : null;
+  const tpuColor = tpuOn ? (partChoice('tpu').color?.hex || '#34312d') : null;
+  // 少し浅めのアイソメで上面の柄とファスナーが見やすく
+  const dx = D * 0.42, dy = -D * 0.28, pad = 14, label = 12, gap = 18;
+  const vw = L + dx + 10, vh = H - dy + label + 8;
   const vertical = (preview.parentElement.clientWidth || 600) < 560;
   const cols = vertical ? 1 : 2, rows = vertical ? 2 : 1;
   preview.width = (pad * 2 + cols * vw + (cols - 1) * gap) * K;
   preview.height = (pad * 2 + rows * vh + (rows - 1) * gap) * K;
   const c = pctx;
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, preview.width, preview.height);
+  // 薄い背景
+  c.fillStyle = '#eceae4'; c.fillRect(0, 0, preview.width, preview.height);
+
   const put = (img, p0, p1, p2, shade) => {
     c.save();
     c.setTransform(K, 0, 0, K, 0, 0);
+    c.beginPath();
+    c.moveTo(p0[0], p0[1]); c.lineTo(p1[0], p1[1]);
+    c.lineTo(p1[0] + (p2[0] - p0[0]), p1[1] + (p2[1] - p0[1])); c.lineTo(p2[0], p2[1]);
+    c.closePath(); c.clip();
     c.transform((p1[0] - p0[0]) / img.width, (p1[1] - p0[1]) / img.width, (p2[0] - p0[0]) / img.height, (p2[1] - p0[1]) / img.height, p0[0], p0[1]);
-    if ('filter' in c) c.filter = 'saturate(0.85) contrast(0.93) sepia(0.12)';
+    if ('filter' in c) c.filter = 'saturate(0.88) contrast(0.94) sepia(0.08)';
     c.drawImage(img, 0, 0);
     c.filter = 'none';
-    c.globalCompositeOperation = 'overlay'; c.globalAlpha = 0.18;
+    c.globalCompositeOperation = 'overlay'; c.globalAlpha = 0.14;
     c.fillStyle = c.createPattern(noiseCanvas(), 'repeat'); c.fillRect(0, 0, img.width, img.height);
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
     if (shade) { c.fillStyle = shade; c.fillRect(0, 0, img.width, img.height); }
     const g = c.createLinearGradient(0, 0, 0, img.height);
-    g.addColorStop(0, 'rgba(255,255,255,.07)'); g.addColorStop(1, 'rgba(0,0,0,.08)');
+    g.addColorStop(0, 'rgba(255,255,255,.08)'); g.addColorStop(1, 'rgba(0,0,0,.07)');
     c.fillStyle = g; c.fillRect(0, 0, img.width, img.height);
-    c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = img.width / 300; c.strokeRect(0, 0, img.width, img.height);
     c.restore();
   };
-  const cordOn = !isPartNone('cord'), tpuOn = cordOn && !isPartNone('tpu');
-  const cord = cordOn ? p.parts.find((x) => x.key === 'cord').colors[state.colors.cord].hex : null;
+  const strokeFace = (pts, alpha = 0.28) => {
+    c.save(); c.setTransform(K, 0, 0, K, 0, 0);
+    c.beginPath();
+    pts.forEach((q, i) => { if (!i) c.moveTo(q[0], q[1]); else c.lineTo(q[0], q[1]); });
+    c.closePath();
+    c.strokeStyle = `rgba(40,36,30,${alpha})`; c.lineWidth = 0.55; c.stroke();
+    c.restore();
+  };
+  /* 上面上の点（u:長さ0..1, v:奥0→手前1）を画面座標へ */
+  const topPt = (ox, oy, u, v, flip) => {
+    if (!flip) {
+      const x0 = ox + dx * (1 - v), y0 = oy + dy * (1 - v);
+      return [x0 + L * u, y0];
+    }
+    // 側面B：上面は180°（手前が奥側テクスチャ）
+    const x0 = ox + L * (1 - u) + dx * v, y0 = oy + dy * v;
+    return [x0, y0];
+  };
+  const drawZipAndPulls = (ox, oy, flip) => {
+    c.save(); c.setTransform(K, 0, 0, K, 0, 0);
+    // テクスチャの奥→手前。側面Bは上面マッピングが反転するので v を反転
+    const zyTex = (p.box.topF[1] - p.box.topF[0] + p.box.zip / 2) / D;
+    const zy = flip ? 1 - zyTex : zyTex;
+    const zipHalf = (p.box.zip / D) * 0.5;
+    // 止水テープ帯（画面座標の細い帯）
+    const a0 = topPt(ox, oy, 0.02, zy - zipHalf, flip);
+    const a1 = topPt(ox, oy, 0.98, zy - zipHalf, flip);
+    const a2 = topPt(ox, oy, 0.98, zy + zipHalf, flip);
+    const a3 = topPt(ox, oy, 0.02, zy + zipHalf, flip);
+    c.beginPath(); c.moveTo(...a0); c.lineTo(...a1); c.lineTo(...a2); c.lineTo(...a3); c.closePath();
+    c.fillStyle = tape; c.fill();
+    c.fillStyle = 'rgba(255,255,255,.22)';
+    c.beginPath(); c.moveTo(...a0); c.lineTo(...a1);
+    c.lineTo(a1[0] * 0.15 + a2[0] * 0.85, a1[1] * 0.15 + a2[1] * 0.85);
+    c.lineTo(a0[0] * 0.15 + a3[0] * 0.85, a0[1] * 0.15 + a3[1] * 0.85); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(0,0,0,.4)'; c.lineWidth = 0.4;
+    c.beginPath(); c.moveTo(...topPt(ox, oy, 0.04, zy, flip)); c.lineTo(...topPt(ox, oy, 0.96, zy, flip)); c.stroke();
+    // 糸色の縫い目（テープ両脇）
+    c.setLineDash([2.0, 1.0]); c.strokeStyle = threadColor(); c.lineWidth = 0.38;
+    [zy - zipHalf * 0.55, zy + zipHalf * 0.55].forEach((v) => {
+      c.beginPath(); c.moveTo(...topPt(ox, oy, 0.05, v, flip)); c.lineTo(...topPt(ox, oy, 0.95, v, flip)); c.stroke();
+    });
+    c.setLineDash([]);
+
+    // 向かい合わせスライダー＋金属つまみ（歪まない画面座標）
+    [-1, 1].forEach((d) => {
+      const u = 0.3 + d * 4.2 / L;
+      const [sx, sy] = topPt(ox, oy, u, zy, flip);
+      const nose = flip ? d : -d;
+      const eye = drawAquaguardSlider2D(c, sx, sy, nose, slider);
+      if (!cordOn || flip) return; // 引き手は側面A側ビューだけ（手前に垂らす）
+      const hang = d;
+      const tipX = sx + hang * 3.2;
+      const tipY = oy + H * 0.06 + 11;
+      const tl = 9, tw = 4.3;
+      c.strokeStyle = cord; c.lineWidth = 1.2; c.lineCap = 'round'; c.lineJoin = 'round';
+      c.beginPath(); c.moveTo(eye.x - 0.5, eye.y);
+      c.bezierCurveTo(eye.x + hang * 0.4, eye.y + 5, tipX - 0.45, tipY - 1.5, tipX - 0.4, tipY); c.stroke();
+      c.beginPath(); c.moveTo(eye.x + 0.5, eye.y);
+      c.bezierCurveTo(eye.x + hang * 1.0, eye.y + 5, tipX + 0.45, tipY - 1.5, tipX + 0.4, tipY); c.stroke();
+      if (tpuOn) {
+        c.save(); c.translate(tipX, tipY + tl / 2); c.rotate(-hang * 0.12);
+        drawTpuFrame2D(c, 0, -tl / 2, tw, tl, tpuColor);
+        c.restore();
+        c.fillStyle = cord; c.beginPath(); c.ellipse(tipX, tipY + tl + 1.2, 1.55, 1.3, 0, 0, Math.PI * 2); c.fill();
+      } else {
+        c.beginPath(); c.moveTo(tipX - 0.4, tipY);
+        c.bezierCurveTo(tipX - 2.1, tipY + 6.2, tipX + 2.1, tipY + 6.2, tipX + 0.4, tipY); c.stroke();
+        c.fillStyle = cord; c.beginPath(); c.ellipse(tipX, tipY + 6.4, 1.65, 1.35, 0, 0, Math.PI * 2); c.fill();
+      }
+    });
+    c.restore();
+  };
+
   [0, 1].forEach((i) => {
     const col = vertical ? 0 : i, row = vertical ? i : 0;
     const ox = pad + col * (vw + gap) + 2, oy = pad + row * (vh + gap) - dy;
-    // 影
+    const FL = [ox, oy], FR = [ox + L, oy], BL = [ox + dx, oy + dy], BR = [ox + L + dx, oy + dy];
+    const FRb = [ox + L, oy + H], FLb = [ox, oy + H];
+    const BRb = [ox + L + dx, oy + H + dy];
+    // 接地影
     c.save(); c.setTransform(K, 0, 0, K, 0, 0);
-    c.fillStyle = 'rgba(0,0,0,.18)'; c.filter = 'blur(2px)';
-    c.beginPath(); c.moveTo(ox + 2, oy + H + 1); c.lineTo(ox + L + 3, oy + H + 1); c.lineTo(ox + L + dx + 4, oy + H + dy + 2); c.lineTo(ox + dx, oy + H + dy + 2); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(40,36,30,.16)';
+    c.beginPath();
+    c.moveTo(ox + 3, oy + H + 2); c.lineTo(ox + L + 2, oy + H + 2);
+    c.lineTo(ox + L + dx + 3, oy + H + dy + 3); c.lineTo(ox + dx + 1, oy + H + dy + 3);
+    c.closePath(); c.fill();
     c.restore();
-    const FL = [ox, oy], FR = [ox + L, oy], BL = [ox + dx, oy + dy], BR = [ox + L + dx, oy + dy], FRb = [ox + L, oy + H], FLb = [ox, oy + H];
+
     if (i === 0) {
       put(F.front, FL, FR, FLb);
-      put(F.top, BL, BR, FL, 'rgba(255,255,255,.06)');
-      put(F.endR, FR, BR, FRb, 'rgba(0,0,0,.13)');
-      // 上面テクスチャにスライダー＋金属タブ済み。穴位置に合わせてコードを連続描画（TPUなしでもループ＋結び目）
-      if (cordOn) {
-        c.save(); c.setTransform(K, 0, 0, K, 0, 0); c.strokeStyle = cord; c.lineWidth = 1.25; c.lineCap = 'round';
-        const zy = (p.box.topF[1] - p.box.topF[0] + p.box.zip / 2) / D;
-        const tpuColor = tpuOn ? (partChoice('tpu').color?.hex || '#34312d') : null;
-        [-1, 1].forEach((d) => {
-          const u = 0.3 + d * 4.2 / L, sx = ox + L * u + dx * (1 - zy), sy = oy + dy * (1 - zy);
-          // drawAquaguardSlider2D の穴（sy + bh*0.52 + tabH*0.7 ≒ +6.8）
-          const eyeX = sx, eyeY = sy + 6.8;
-          const tipX = sx + d * 2.6, tipY = oy + 10, tl = 8, tw = 4.2;
-          c.beginPath(); c.moveTo(eyeX - 0.55, eyeY); c.bezierCurveTo(eyeX + d * 0.7, eyeY + 4, tipX - 0.45, tipY - 1, tipX - 0.4, tipY); c.stroke();
-          c.beginPath(); c.moveTo(eyeX + 0.55, eyeY); c.bezierCurveTo(eyeX + d * 1.1, eyeY + 4, tipX + 0.45, tipY - 1, tipX + 0.4, tipY); c.stroke();
-          if (tpuOn) {
-            drawTpuFrame2D(c, tipX, tipY, tw, tl, tpuColor);
-            c.fillStyle = cord; c.beginPath(); c.ellipse(tipX, tipY + tl + 1.1, 1.6, 1.35, 0, 0, Math.PI * 2); c.fill();
-          } else {
-            c.beginPath(); c.moveTo(tipX - 0.4, tipY); c.bezierCurveTo(tipX - 2.2, tipY + 6.5, tipX + 2.2, tipY + 6.5, tipX + 0.4, tipY); c.stroke();
-            c.fillStyle = cord; c.beginPath(); c.ellipse(tipX, tipY + 6.6, 1.7, 1.4, 0, 0, Math.PI * 2); c.fill();
-          }
-        });
-        c.restore();
-      }
+      put(F.top, BL, BR, FL, 'rgba(255,255,255,.05)');
+      put(F.endR, FR, BR, FRb, 'rgba(0,0,0,.12)');
+      strokeFace([FL, FR, FRb, FLb], 0.22);
+      strokeFace([FL, FR, BR, BL], 0.2);
+      strokeFace([FR, BR, BRb, FRb], 0.26);
+      drawZipAndPulls(ox, oy, false);
     } else {
       put(F.back, FL, FR, FLb);
-      put(F.top, FR, FL, BR, 'rgba(255,255,255,.06)');   // 奥から見るので上面は180°回る
-      put(F.endL, FR, BR, FRb, 'rgba(0,0,0,.13)');
+      put(F.top, FR, FL, BR, 'rgba(255,255,255,.05)');
+      put(F.endL, FR, BR, FRb, 'rgba(0,0,0,.12)');
+      strokeFace([FL, FR, FRb, FLb], 0.22);
+      strokeFace([FL, FR, BR, BL], 0.2);
+      strokeFace([FR, BR, BRb, FRb], 0.26);
+      drawZipAndPulls(ox, oy, true);
     }
     c.save(); c.setTransform(K, 0, 0, K, 0, 0);
-    c.fillStyle = '#55595d'; c.font = '5px sans-serif'; c.textAlign = 'center';
-    c.fillText(i === 0 ? '側面A側から' : '側面B側から', ox + (L + dx) / 2, oy + H + 9);
+    c.fillStyle = '#5a5650'; c.font = '5.2px sans-serif'; c.textAlign = 'center';
+    c.fillText(i === 0 ? '側面A側から' : '側面B側から', ox + (L + dx) / 2, oy + H + 10);
     c.restore();
   });
 }
