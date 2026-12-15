@@ -509,7 +509,7 @@
   <p>ジブンノ・シリーズ by FLG ― DIGITAL CRAFT × ANALOG CRAFT<br><a href="https://shop.flg-gear.jp/" target="_top">shop.flg-gear.jp</a></p>
 </footer>
 
-<script src="parts-rules.js?v=202612151100_cordnone"></script>
+<script src="parts-rules.js?v=202612151200_tpunone"></script>
 <script>
 /* ================================================================
    設定
@@ -525,7 +525,8 @@ const EXPORT_DPI = 300;
    safe    : 文字や顔を入れない線（finishからの内側マージン）
    ※ 入稿サイズ＝実際の生地サイズ */
 /* パーツごとのカラー（先頭が標準色）。色は 2026-12-10 にいただいた実物写真から取った色（名前は仮。変更可）
-   TPUつまみは在庫読込時に末尾へ「なし」。パラコードの「なし」はフラット／ボックス（allowsCordNone）。 */
+   TPUつまみは在庫読込時に末尾へ「なし」。パラコードの「なし」はフラット／ボックス（allowsCordNone）。
+   パラコード「なし」時は取り付け箇所がないため TPU も強制で「なし」（enforceTpuNoneWhenCordNone）。 */
 const CORD_COLORS = [
   { name: 'ブラック', hex: '#2e2d30' }, { name: 'ホワイト', hex: '#eeeae0' }, { name: '蓄光グリーン', hex: '#e6ebc6' },
   { name: 'グレー', hex: '#7d7977' }, { name: 'コヨーテ', hex: '#b39473' }, { name: 'ブラウン', hex: '#5c483d' },
@@ -575,12 +576,31 @@ function partChoice(key) {
   return { part: pt, color, none: isNoneColor(color), missing: false };
 }
 function isPartNone(key) { return partChoice(key).none; }
+function noneColorIndex(pt) {
+  if (!pt?.colors?.length) return -1;
+  return pt.colors.findIndex((c) => isNoneColor(c));
+}
+/* パラコードなし＝TPU取り付け箇所なし → TPUも「なし」に揃える */
+function enforceTpuNoneWhenCordNone() {
+  const p = state.product;
+  if (!p?.parts?.some((x) => x.key === 'tpu')) return;
+  if (!isPartNone('cord')) return;
+  const tpu = p.parts.find((x) => x.key === 'tpu');
+  const ni = noneColorIndex(tpu);
+  if (ni >= 0) state.colors.tpu = ni;
+}
+function setPartColor(key, idx) {
+  state.colors[key] = idx;
+  if (key === 'cord') enforceTpuNoneWhenCordNone();
+  renderAll();
+}
 function clampPartColorIndexes() {
   (state.product?.parts || []).forEach((pt) => {
     const n = pt.colors.length;
     const i = state.colors[pt.key];
     if (!n || i == null || i < 0 || i >= n) state.colors[pt.key] = 0;
   });
+  enforceTpuNoneWhenCordNone();
 }
 
 /* 缶ケース（shape:'can'）の縫い代など（mm）。fold＝上の折り返し、seam＝縫い代、channel＝折り返した上端からパラコードの縫い目まで */
@@ -1462,7 +1482,7 @@ function selectProduct(i) {
       b.className = 'swatch' + (isNoneColor(c) ? ' none' : '');
       if (!isNoneColor(c)) b.style.background = c.hex;
       b.title = c.name; b.setAttribute('aria-label', c.name);
-      b.onclick = () => { state.colors[pt.key] = idx; renderAll(); };
+      b.onclick = () => setPartColor(pt.key, idx);
       sw.appendChild(b);
     });
     box.appendChild(wrapEl);
@@ -1532,6 +1552,7 @@ function loadTpuColors(product, attempt = 0) {
     state.tpuStockVerified = true;
     const kept = pt.colors.findIndex((c) => c.name === oldName);
     state.colors.tpu = kept >= 0 ? kept : 0;
+    enforceTpuNoneWhenCordNone();
     const realColors = pt.colors.filter((c) => !isNoneColor(c));
     status.textContent = realColors.length ? '' : '現在選べるカラーはありません（「なし」は選べます）。';
     rebuildPartSwatches(pt);
@@ -1554,7 +1575,7 @@ function rebuildPartSwatches(pt) {
     b.className = 'swatch' + (isNoneColor(c) ? ' none' : '');
     if (!isNoneColor(c)) b.style.background = c.hex;
     b.title = c.name; b.setAttribute('aria-label', c.name);
-    b.onclick = () => { state.colors[pt.key] = idx; renderAll(); };
+    b.onclick = () => setPartColor(pt.key, idx);
     swatches.appendChild(b);
   });
   syncPartSwatches();
@@ -2457,12 +2478,32 @@ function noiseCanvas() {
 }
 function syncPartSwatches() {
   const p = state.product;
+  enforceTpuNoneWhenCordNone();
+  const cordNone = isPartNone('cord');
   p.parts.forEach((pt) => {
     const swatches = document.querySelector(`[data-part="${pt.key}"]`);
-    [...swatches.children].forEach((b, i) => b.classList.toggle('active', i === state.colors[pt.key]));
+    [...swatches.children].forEach((b, i) => {
+      b.classList.toggle('active', i === state.colors[pt.key]);
+      // パラコードなし時はTPUの実色を選べない（取り付け箇所がない）
+      if (pt.key === 'tpu') {
+        const c = pt.colors[i];
+        const lock = cordNone && !isNoneColor(c);
+        b.disabled = lock;
+        b.title = lock ? 'パラコードなしのため選べません' : (c?.name || '');
+      }
+    });
     const selected = pt.colors[state.colors[pt.key]];
     const standard = selected && !isNoneColor(selected) && state.colors[pt.key] === 0 && pt.key !== 'tpu';
     document.querySelector(`[data-name="${pt.key}"]`).textContent = selected ? selected.name + (standard ? '（標準）' : '') : '';
+    if (pt.key === 'tpu') {
+      const status = document.querySelector('[data-part-status="tpu"]');
+      if (status && cordNone) {
+        status.textContent = 'パラコードなしのため、TPUつまみは「なし」になります。';
+      } else if (status && state.tpuStockVerified && !status.querySelector('button')) {
+        const realColors = (pt.colors || []).filter((c) => !isNoneColor(c));
+        if (realColors.length && status.textContent.includes('パラコードなし')) status.textContent = '';
+      }
+    }
   });
 }
 function renderPreview() {
