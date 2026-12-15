@@ -2599,8 +2599,11 @@ function renderPreview() {
           c.save(); c.translate(ex, ey + tl / 2); c.rotate(-hang * 0.18);
           drawTpuFrame2D(c, 0, -tl / 2, tw, tl, tpuColor);
           c.restore();
+          c.fillStyle = cord; c.beginPath(); c.ellipse(ex, ey + tl + 1.2, 1.7, 1.4, 0, 0, Math.PI * 2); c.fill();
         } else {
-          c.beginPath(); c.moveTo(ex - 0.5, ey); c.bezierCurveTo(ex - 2, ey + 6, ex + 2, ey + 6, ex + 0.5, ey); c.stroke();
+          // TPUなしでもパラコード＋結び目は残す（左右対称ループ）
+          c.beginPath(); c.moveTo(ex - 0.55, ey); c.bezierCurveTo(ex - 2.4, ey + 7.5, ex + 2.4, ey + 7.5, ex + 0.55, ey); c.stroke();
+          c.fillStyle = cord; c.beginPath(); c.ellipse(ex, ey + 7.8, 1.8, 1.5, 0, 0, Math.PI * 2); c.fill();
         }
       });
     }
@@ -3110,19 +3113,25 @@ function renderBoxPreview() {
       put(F.front, FL, FR, FLb);
       put(F.top, BL, BR, FL, 'rgba(255,255,255,.06)');
       put(F.endR, FR, BR, FRb, 'rgba(0,0,0,.13)');
-      // 金属プルタブ穴からパラコード＋TPU（上面のスライダーから手前へ垂らす。「なし」なら描かない）
+      // 上面テクスチャにスライダー＋金属タブ済み。穴位置に合わせてコードを連続描画（TPUなしでもループ＋結び目）
       if (cordOn) {
-        c.save(); c.setTransform(K, 0, 0, K, 0, 0); c.strokeStyle = cord; c.lineWidth = 1.2; c.lineCap = 'round';
-        const zy = (p.box.topF[1] - p.box.topF[0] + p.box.zip / 2) / D;   // 上面の奥からファスナー中心までの割合
+        c.save(); c.setTransform(K, 0, 0, K, 0, 0); c.strokeStyle = cord; c.lineWidth = 1.25; c.lineCap = 'round';
+        const zy = (p.box.topF[1] - p.box.topF[0] + p.box.zip / 2) / D;
         const tpuColor = tpuOn ? (partChoice('tpu').color?.hex || '#34312d') : null;
         [-1, 1].forEach((d) => {
           const u = 0.3 + d * 4.2 / L, sx = ox + L * u + dx * (1 - zy), sy = oy + dy * (1 - zy);
-          // 金属タブ先端（上面テクスチャ上で手前へ約3.5mm）からコード
-          const eyeX = sx + dx * 0.04, eyeY = sy - dy * 0.04 + 3.2;
-          const tipX = sx + d * 3.5, tipY = oy + 8, tl = 8, tw = 4.2;
-          c.beginPath(); c.moveTo(eyeX, eyeY); c.bezierCurveTo(eyeX + d * 1.5, eyeY + 3.5, tipX, oy + 4, tipX, tipY); c.stroke();
-          if (tpuOn) drawTpuFrame2D(c, tipX, tipY, tw, tl, tpuColor);
-          else { c.beginPath(); c.moveTo(tipX - 0.5, tipY); c.bezierCurveTo(tipX - 2, tipY + 5, tipX + 2, tipY + 5, tipX + 0.5, tipY); c.stroke(); }
+          // drawAquaguardSlider2D の穴（sy + bh*0.52 + tabH*0.7 ≒ +6.8）
+          const eyeX = sx, eyeY = sy + 6.8;
+          const tipX = sx + d * 2.6, tipY = oy + 10, tl = 8, tw = 4.2;
+          c.beginPath(); c.moveTo(eyeX - 0.55, eyeY); c.bezierCurveTo(eyeX + d * 0.7, eyeY + 4, tipX - 0.45, tipY - 1, tipX - 0.4, tipY); c.stroke();
+          c.beginPath(); c.moveTo(eyeX + 0.55, eyeY); c.bezierCurveTo(eyeX + d * 1.1, eyeY + 4, tipX + 0.45, tipY - 1, tipX + 0.4, tipY); c.stroke();
+          if (tpuOn) {
+            drawTpuFrame2D(c, tipX, tipY, tw, tl, tpuColor);
+            c.fillStyle = cord; c.beginPath(); c.ellipse(tipX, tipY + tl + 1.1, 1.6, 1.35, 0, 0, Math.PI * 2); c.fill();
+          } else {
+            c.beginPath(); c.moveTo(tipX - 0.4, tipY); c.bezierCurveTo(tipX - 2.2, tipY + 6.5, tipX + 2.2, tipY + 6.5, tipX + 0.4, tipY); c.stroke();
+            c.fillStyle = cord; c.beginPath(); c.ellipse(tipX, tipY + 6.6, 1.7, 1.4, 0, 0, Math.PI * 2); c.fill();
+          }
         });
         c.restore();
       }
@@ -3732,6 +3741,6 @@ $('saveReceiptImg').onclick = () => {
 window.addEventListener('resize', () => renderPreview());
 init();
 </script>
-<script src="viewer.js?v=202612151115_aquaguard4"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=202612151230_pullfix"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>
