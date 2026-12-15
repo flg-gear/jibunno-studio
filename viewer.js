@@ -469,6 +469,31 @@
     const hole = new T.Path(); rr(hole, -1.9, -tl + 3.5, 3.8, tl - 7, 1.6); sh.holes.push(hole);
     return new T.Mesh(new T.ExtrudeGeometry(sh, { depth: 2.4, bevelEnabled: true, bevelThickness: 0.4, bevelSize: 0.4, bevelSegments: 2 }), tpuMat);
   }
+  /* 止水体型スライダー（押し出し）。ローカル：X=長さ、Y=高さ、押し出し=+Z */
+  function makeZipSlider3D(mat) {
+    const sh = new T.Shape();
+    sh.moveTo(-3.6, -2.1);
+    sh.lineTo(2.8, -1.85);
+    sh.quadraticCurveTo(4.4, 0, 2.8, 1.85);
+    sh.lineTo(-3.6, 2.1);
+    sh.quadraticCurveTo(-4.6, 0, -3.6, -2.1);
+    const g = new T.ExtrudeGeometry(sh, { depth: 5.2, bevelEnabled: true, bevelThickness: 0.35, bevelSize: 0.3, bevelSegments: 2 });
+    g.translate(0, 0, -2.6);
+    g.computeVertexNormals();
+    const m = new T.Mesh(g, mat); m.castShadow = true; return m;
+  }
+  /* 金属プルタブ（ティアドロップ）。ヒンジが原点、穴は y≈-7.2。薄さは Z */
+  function makeMetalPullTab3D(mat) {
+    const sh = new T.Shape();
+    sh.moveTo(0, 0);
+    sh.bezierCurveTo(-3.1, -1.8, -3.3, -6.2, 0, -9.4);
+    sh.bezierCurveTo(3.3, -6.2, 3.1, -1.8, 0, 0);
+    const hole = new T.Path(); hole.absarc(0, -7.2, 1.05, 0, Math.PI * 2, true); sh.holes.push(hole);
+    const g = new T.ExtrudeGeometry(sh, { depth: 1.15, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.12, bevelSegments: 1 });
+    g.translate(0, 0, -0.575);
+    g.computeVertexNormals();
+    const m = new T.Mesh(g, mat); m.castShadow = true; return m;
+  }
   function drawstringPanelCanvas(key, half, px = 5) {
     const s = state.product.sides[0], src = document.createElement('canvas');
     src.width = Math.round(s.w * px); src.height = Math.round(s.h * px);
@@ -754,22 +779,32 @@
     const keys = ['endR', 'endL', 'top', 'bottom', 'front', 'back'];   // BoxGeometryの面の順（+X,-X,+Y,-Y,+Z,-Z）
     const mats = keys.map(fabric);
     const mesh = new T.Mesh(geo, mats); mesh.castShadow = true; mesh.receiveShadow = true; pouch.add(mesh);
-    // スライダー・引き手・端のタブ
+    // スライダー・金属プルタブ・引き手・端のタブ
     const b = state.product.box, zc = -D / 2 + (b.topF[1] - b.topF[0]) + b.zip / 2, yTop = H / 2 + PUFF;
-    const sliderMat = new T.MeshStandardMaterial({ color: 0xc3c6c9, metalness: 1, roughness: 0.28 });
+    const sliderMat = new T.MeshStandardMaterial({ color: partColor('slider'), metalness: 0.55, roughness: 0.38 });
     const cordMat = new T.MeshStandardMaterial({ color: partColor('cord'), roughness: 0.7 });
     const tpuMat = new T.MeshStandardMaterial({ color: partColor('tpu'), roughness: 0.48 });
     const cordOn = !isPartNone3d('cord'), tpuOn = cordOn && !isPartNone3d('tpu');
     const sx = -L / 2 + L * 0.3;
     [-1, 1].forEach((d) => {
       const x0 = sx + d * 4.2;
-      const sl = new T.Mesh(new T.BoxGeometry(7, 3.2, 7), sliderMat); sl.position.set(x0, yTop + 1.2, zc); sl.castShadow = true; pouch.add(sl);
+      // 向かい合わせ：左(d=-1)は鼻を+X、右は-X
+      const sl = makeZipSlider3D(sliderMat);
+      sl.position.set(x0, yTop + 1.4, zc);
+      sl.rotation.x = -Math.PI / 2;
+      sl.rotation.z = d < 0 ? 0 : Math.PI;
+      pouch.add(sl);
+      const tab = makeMetalPullTab3D(sliderMat);
+      tab.position.set(x0, yTop + 0.2, zc + 2.6);
+      tab.rotation.x = 0.35;
+      pouch.add(tab);
       if (!cordOn) return;
-      // パラコードがTPU枠の窓を通るよう、枠の上端を tTop・下端を tTop-tl に合わせる（引き手は短め）
-      const tl = 9, tw = 5.2, tipX = x0 + d * 2.6, tTop = yTop - 3.5, tipZ = D / 2 + PUFF + 1.5;
+      // 金属穴 → パラコード → TPU（枠の上端 tTop）
+      const eyeY = yTop - 1.2, eyeZ = zc + 5.2;
+      const tl = 9, tw = 5.2, tipX = x0 + d * 2.6, tTop = yTop - 5.5, tipZ = D / 2 + PUFF + 1.5;
       if (tpuOn) {
         const curve = new T.CatmullRomCurve3([
-          new T.Vector3(x0 - 1.0, yTop + 1.4, zc),
+          new T.Vector3(x0 - 0.9, eyeY, eyeZ),
           new T.Vector3(tipX - 0.7, tTop + 1.4, tipZ - 0.3),
           new T.Vector3(tipX - 0.65, tTop, tipZ),
           new T.Vector3(tipX - 0.65, tTop - tl + 1, tipZ),
@@ -777,23 +812,23 @@
           new T.Vector3(tipX + 0.65, tTop - tl + 1, tipZ),
           new T.Vector3(tipX + 0.65, tTop, tipZ),
           new T.Vector3(tipX + 0.7, tTop + 1.4, tipZ - 0.3),
-          new T.Vector3(x0 + 1.0, yTop + 1.4, zc),
+          new T.Vector3(x0 + 0.9, eyeY, eyeZ),
         ]);
         const cord = new T.Mesh(new T.TubeGeometry(curve, 72, 0.9, 8, false), cordMat); cord.castShadow = true; pouch.add(cord);
         const tip = makeTpuFrame3D(tpuMat, tl, tw); tip.position.set(tipX, tTop, tipZ - 1.1); tip.castShadow = true; pouch.add(tip);
       } else {
         const curve = new T.CatmullRomCurve3([
-          new T.Vector3(x0 - 1.0, yTop + 1.4, zc),
+          new T.Vector3(x0 - 0.9, eyeY, eyeZ),
           new T.Vector3(tipX - 0.7, tTop + 1.4, tipZ - 0.3),
           new T.Vector3(tipX, tTop - 2, tipZ),
           new T.Vector3(tipX + 0.7, tTop + 1.4, tipZ - 0.3),
-          new T.Vector3(x0 + 1.0, yTop + 1.4, zc),
+          new T.Vector3(x0 + 0.9, eyeY, eyeZ),
         ]);
         const cord = new T.Mesh(new T.TubeGeometry(curve, 48, 0.9, 8, false), cordMat); cord.castShadow = true; pouch.add(cord);
       }
     });
     // ファスナー：端の面の中ほど → 丸い角 → 上面 → 丸い角 → 反対の端の中ほど、を1本の帯で
-    const tapeMat = new T.MeshStandardMaterial({ color: 0x1c1a1b, roughness: 0.6, side: T.DoubleSide });
+    const tapeMat = new T.MeshStandardMaterial({ color: partColor('tape'), roughness: 0.72, side: T.DoubleSide });
     const path = [];   // [x, y, 外向きの法線x, 法線y, ふくらみ]
     const ribbonPts = () => {
       const xs = L / 2 - R, ys = H / 2 - R, steps = 10, pz = (z) => 1 - (z / (D / 2)) ** 2;
@@ -819,7 +854,8 @@
       return g;
     };
     pouch.add(new T.Mesh(ribbon(b.zip, 0.25), tapeMat));
-    pouch.add(new T.Mesh(ribbon(2.4, 0.6), new T.MeshStandardMaterial({ color: 0x111111, roughness: 0.4, side: T.DoubleSide })));   // 務歯
+    // 止水：歯の帯は出さず、細い切れ目のみ
+    pouch.add(new T.Mesh(ribbon(0.55, 0.55), new T.MeshStandardMaterial({ color: 0x1a0a0a, roughness: 0.85, side: T.DoubleSide })));
     const tabMat = new T.MeshStandardMaterial({ color: 0x141414, roughness: 0.8 });
     // ナイロンのプルタブ（幅10mm）：端の面の中央、ファスナーの終わり（縁）から外へ出る
     [-1, 1].forEach((s) => {
@@ -953,27 +989,36 @@
     }
     const front = face(1), back = face(-1);
 
-    // ファスナー・タブ・スライダー・パラコード
-    const tapeMat = new T.MeshStandardMaterial({ color: 0x222222, roughness: 0.55 });
+    // 止水ファスナー・タブ・スライダー・金属プルタブ・パラコード
+    const tapeMat = new T.MeshStandardMaterial({ color: partColor('tape'), roughness: 0.72 });
     const tape = new T.Mesh(new T.BoxGeometry(W - 2, 7, 5), tapeMat); tape.position.y = Hh / 2 + 2.5; tape.castShadow = true; pouch.add(tape);
-    const teeth = new T.Mesh(new T.BoxGeometry(W - 6, 1.6, 5.4), new T.MeshStandardMaterial({ color: 0x111111, roughness: 0.4 }));
-    teeth.position.y = Hh / 2 + 4.2; pouch.add(teeth);
+    // 止水：歯は出さず細い切れ目のみ
+    const slit = new T.Mesh(new T.BoxGeometry(W - 8, 0.55, 5.2), new T.MeshStandardMaterial({ color: 0x1a0a0a, roughness: 0.85 }));
+    slit.position.y = Hh / 2 + 4.15; pouch.add(slit);
     const tabMat = new T.MeshStandardMaterial({ color: 0x141414, roughness: 0.8 });
     [-1, 1].forEach((s) => { const t = new T.Mesh(new T.BoxGeometry(10, 5, 1.6), tabMat); t.position.set(s * (W / 2 + 3), Hh / 2 - 1, 0); t.castShadow = true; pouch.add(t); });
-    const sliderMat = new T.MeshStandardMaterial({ color: 0xc3c6c9, metalness: 1, roughness: 0.28 });
+    const sliderMat = new T.MeshStandardMaterial({ color: partColor('slider'), metalness: 0.55, roughness: 0.38 });
     const cordMat = new T.MeshStandardMaterial({ color: partColor('cord'), roughness: 0.7 });
     const tpuMat = new T.MeshStandardMaterial({ color: partColor('tpu'), roughness: 0.48 });
     const cordOn = !isPartNone3d('cord'), tpuOn = cordOn && !isPartNone3d('tpu');
     const sx = -W / 2 + W * 0.27;
     [-1, 1].forEach((d) => {
-      const sl = new T.Mesh(new T.BoxGeometry(7, 5, 8), sliderMat); sl.position.set(sx + d * 4, Hh / 2 + 4.5, 0); sl.castShadow = true; pouch.add(sl);
+      const x0 = sx + d * 4, topY = Hh / 2 + 4.3;
+      const sl = makeZipSlider3D(sliderMat);
+      sl.position.set(x0, topY, 0);
+      sl.rotation.y = d < 0 ? 0 : Math.PI; // 向かい合わせ
+      pouch.add(sl);
+      const tab = makeMetalPullTab3D(sliderMat);
+      tab.position.set(x0, topY - 1.2, 2.4);
+      tab.rotation.x = 0.55;
+      pouch.add(tab);
       if (!cordOn) return;
-      // パラコードがTPU枠の窓を通るよう配置（缶ケース／巾着と同じ基準）
-      const x0 = sx + d * 4, top = Hh / 2 + 3, z0 = 4.5;
-      const tl = 14, tw = 5.2, tipX = x0 + d * 3.5, tTop = top - 8, tipZ = z0 + 5;
+      // 金属穴 → パラコード → TPU
+      const eyeY = topY - 5.5, eyeZ = 4.8;
+      const tl = 14, tw = 5.2, tipX = x0 + d * 3.5, tTop = eyeY - 4, tipZ = eyeZ + 4;
       if (tpuOn) {
         const curve = new T.CatmullRomCurve3([
-          new T.Vector3(x0 - 1.1, top, z0),
+          new T.Vector3(x0 - 0.9, eyeY, eyeZ),
           new T.Vector3(tipX - 0.85, tTop + 2, tipZ - 0.5),
           new T.Vector3(tipX - 0.75, tTop, tipZ),
           new T.Vector3(tipX - 0.75, tTop - tl + 1, tipZ),
@@ -981,17 +1026,17 @@
           new T.Vector3(tipX + 0.75, tTop - tl + 1, tipZ),
           new T.Vector3(tipX + 0.75, tTop, tipZ),
           new T.Vector3(tipX + 0.85, tTop + 2, tipZ - 0.5),
-          new T.Vector3(x0 + 1.1, top, z0),
+          new T.Vector3(x0 + 0.9, eyeY, eyeZ),
         ]);
         const cord = new T.Mesh(new T.TubeGeometry(curve, 64, 0.9, 8, false), cordMat); cord.castShadow = true; pouch.add(cord);
         const tip = makeTpuFrame3D(tpuMat, tl, tw); tip.position.set(tipX, tTop, tipZ - 1.2); tip.castShadow = true; pouch.add(tip);
       } else {
         const curve = new T.CatmullRomCurve3([
-          new T.Vector3(x0 - 1.1, top, z0),
+          new T.Vector3(x0 - 0.9, eyeY, eyeZ),
           new T.Vector3(tipX - 0.85, tTop + 2, tipZ - 0.5),
           new T.Vector3(tipX, tTop - 3, tipZ),
           new T.Vector3(tipX + 0.85, tTop + 2, tipZ - 0.5),
-          new T.Vector3(x0 + 1.1, top, z0),
+          new T.Vector3(x0 + 0.9, eyeY, eyeZ),
         ]);
         const cord = new T.Mesh(new T.TubeGeometry(curve, 48, 0.9, 8, false), cordMat); cord.castShadow = true; pouch.add(cord);
       }
@@ -1062,14 +1107,14 @@
       applyPartMat(three.sliderMat, 'slider', { metalness: c && c.paint ? 0.15 : 1, roughness: c && c.paint ? 0.45 : 0.28 });
       applyPartMat(three.cordMat, 'cord');
       if (three.tpuMat) applyPartMat(three.tpuMat, 'tpu', { roughness: 0.48 });
-      applyPartMat(three.tapeMat, 'tape', { roughness: 0.6 });
+      applyPartMat(three.tapeMat, 'tape', { roughness: 0.72 });
       dimFabricMats(three.boxMats);
       return;
     }
     const set = (side, key) => { side.tex.image = finishCanvas(key, 5); side.tex.needsUpdate = true; };
     set(three.front, state.product.sides[0].key);
     set(three.back, state.product.sides[1] ? state.product.sides[1].key : state.product.sides[0].key);
-    applyPartMat(three.tapeMat, 'tape', { roughness: 0.6 });
+    applyPartMat(three.tapeMat, 'tape', { roughness: 0.72 });
     { const pt = state.product.parts.find((x) => x.key === 'slider');
       const c = pt && pt.colors[state.colors.slider || 0];
       applyPartMat(three.sliderMat, 'slider', { metalness: c && c.paint ? 0.15 : 1, roughness: c && c.paint ? 0.45 : 0.28 }); }

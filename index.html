@@ -659,8 +659,8 @@ const PRODUCTS = [
     /* 生地＝デザイン＝216×279mm。上下の縁どうしをファスナーでつないで筒にする。縫い代は上下5mm・左右7mm */
     finish: { x: 7, y: 5, w: 202, h: 269, r: 0 },
     safe: 3,
-    /* 入稿データには、生地だけ見ても折り目が分かるよう、左右の縫い代（7mm）の中にマークを入れる */
-    sheet: { w: 216, h: 279, label: '全面シート', cut:{poly:[[0,0],[216,0],[216,279],[0,279]]}, place: [ { key: 'sheet', x: 0, y: 0, rot: 0 } ], marks: { ys: [67.5, 211.5], len: 6, inset: 0 } },
+    /* 入稿の折れ線マークは foldMarkLines()。横の折れ線だけ。端の面の内側には付けない */
+    sheet: { w: 216, h: 279, label: '全面シート', cut:{poly:[[0,0],[216,0],[216,279],[0,279]]}, place: [ { key: 'sheet', x: 0, y: 0, rot: 0 } ], marks: { ys: [32, 67.5, 103, 176, 211.5, 247], len: 6, inset: 0 } },
     /* 折り目（型紙の線）と、各面の範囲（mm） */
     folds: { h: [32, 67.5, 103, 176, 211.5, 247], v: [42, 174] },
     box: { x0: 42, x1: 174, xe: [7, 209], topN: [5, 32], front: [32, 103], bottom: [103, 176], back: [176, 247], topF: [247, 274], zip: 19 },
@@ -2112,6 +2112,7 @@ function renderEditor() {
     c.fillStyle = 'rgba(255,255,255,.8)'; c.fillRect(s.w / 2 - 14, s.h - 4.2, 28, 4.2);
     c.fillStyle = 'rgba(0,0,0,.6)'; c.font = '3px sans-serif'; c.textAlign = 'center';
     c.fillText('折り目（反対の面へ続く）', s.w / 2, s.h - 1.1); c.textAlign = 'start';
+    strokeFoldMarks(c, foldMarkLines(p, s));
   }
   const st = selText();
   if (st && state.sel.key === s.key) {
@@ -2137,6 +2138,7 @@ function drawStackSackGuides(c,s,p) {
     c.fillStyle='rgba(255,255,255,.55)'; c.fillRect(0,0,s.w,f.y); c.fillRect(0,f.y+f.h,s.w,s.h-(f.y+f.h));
     c.lineWidth=.6; c.setLineDash([2.4,1.6]); c.strokeStyle='#e0245e'; c.strokeRect(f.x,f.y,f.w,f.h);
     c.strokeStyle='#1e88e5'; c.strokeRect(f.x+p.safe,f.y+p.safe,f.w-2*p.safe,f.h-2*p.safe); c.setLineDash([]);
+    strokeFoldMarks(c, foldMarkLines(p, s));
   }
   c.restore();
 }
@@ -2151,7 +2153,7 @@ function drawDrawstringGuides(c,s,p) {
   c.strokeStyle='rgba(0,0,0,.62)'; c.lineWidth=.35; c.beginPath(); c.moveTo(CAN.fold+CAN.channel,7); c.lineTo(CAN.fold+CAN.channel,s.h-7); c.stroke();
   c.fillStyle='rgba(255,255,255,.88)'; c.fillRect(s.w/2-31,s.h/2-2.5,62,5);
   c.fillStyle='rgba(20,70,60,.95)'; c.font='600 3.2px sans-serif'; c.textAlign='center'; c.fillText('中央の折り目',s.w/2,s.h/2+.7); c.textAlign='start';
-  [['#fff',.7],['#111',.3]].forEach(([col,lw])=>{c.strokeStyle=col;c.lineWidth=lw;p.sheet.marks.ys.forEach(y=>{c.beginPath();c.moveTo(0,y);c.lineTo(p.sheet.marks.len,y);c.moveTo(s.w-p.sheet.marks.len,y);c.lineTo(s.w,y);c.stroke();});});
+  strokeFoldMarks(c, foldMarkLines(p, s));
   c.restore();
 }
 /* 缶ケース：裁断線の外は白く、縫い代・折り返し（表に出ない所）は薄く。赤＝仕上がりで見える範囲、青＝文字を入れる目安 */
@@ -2206,6 +2208,7 @@ function drawCanGuides(c, s, p) {
     c.fillText(`縫い代${s.inset}mm（表に出ません）`, cx, cy - r + s.inset / 2 + 1.1);
     c.fillText('底面（外側から見た向き）', cx, cy + r - s.inset / 2 + 1.1);
   }
+  strokeFoldMarks(c, foldMarkLines(p, s));
   c.textAlign = 'start';
   c.restore();
 }
@@ -2239,11 +2242,7 @@ function drawFoldGuides(c, s, p) {
     [b.front, b.back].forEach(([y0, y1]) => tag('内側に折り込まれ見えません', cx, (y0 + y1) / 2, r));
     tag('端の面の下半分', cx, (b.bottom[0] + b.bottom[1]) / 2, r);
   });
-  // 生地の折り目マーク（入稿データにも入ります）
-  [['#fff', 0.7], ['#111', 0.3]].forEach(([col, lw]) => {
-    c.strokeStyle = col; c.lineWidth = lw;
-    p.sheet.marks.ys.forEach((y) => { c.beginPath(); c.moveTo(0, y); c.lineTo(p.sheet.marks.len, y); c.moveTo(s.w - p.sheet.marks.len, y); c.lineTo(s.w, y); c.stroke(); });
-  });
+  strokeFoldMarks(c, foldMarkLines(p, s));
   c.restore();
 }
 /* マルチトレー：立ち上げの折り目・四隅のつまみ線・プラホックの穴 */
@@ -2272,6 +2271,7 @@ function drawTrayGuides(c, s, p) {
   c.fillStyle = 'rgba(0,0,0,.6)'; c.font = '2.6px sans-serif'; c.textAlign = 'center';
   c.fillText('縁5mmは折り返して縫います（表に出ません）', W / 2, E / 2 + 1); c.textAlign = 'start';
   drawHoles(c, p.sheet.holes);
+  strokeFoldMarks(c, foldMarkLines(p, s));
   c.restore();
 }
 /* プラホックの穴の印（入稿データにも同じものを入れる）：黒い丸にマゼンタのふち */
@@ -2534,34 +2534,28 @@ function renderPreview() {
     c.fillRect(ox - 6, top + 2.5, 8, 4.5); c.fillRect(ox + f.w - 2, top + 2.5, 8, 4.5);
     c.fillStyle = 'rgba(255,255,255,.12)';
     c.fillRect(ox - 6, top + 2.5, 8, 0.6); c.fillRect(ox + f.w - 2, top + 2.5, 8, 0.6);
-    // ファスナーテープ
-    c.fillStyle = tape; c.fillRect(ox + 2, top, f.w - 4, zt);
-    c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(ox + 2, top, f.w - 4, 0.9);
-    c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(ox + 2, top + zt - 0.8, f.w - 4, 0.8);
-    c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 0.25;
-    c.beginPath(); c.moveTo(ox + 3, top + zt / 2); c.lineTo(ox + f.w - 3, top + zt / 2); c.stroke();
+    // 止水ファスナーテープ（歯は隠し、中央は細い切れ目）
+    drawAquaguardTape2D(c, ox + 2, top, f.w - 4, zt, tape);
     // ファスナーを縫い付けた縫い目（生地の端から7mm＝テープの上に出る）。この帯は面の座標 y=f.y-zt〜f.y
     (p.stitches || []).forEach((pl) => { const y = pl[0][1]; if (y >= f.y - zt && y < f.y) {
       const yy = top + (y - (f.y - zt));
       c.save(); c.setLineDash([2.1, 1.0]); c.lineWidth = 0.42; c.strokeStyle = threadColor();
       c.beginPath(); c.moveTo(ox + 2, yy); c.lineTo(ox + f.w - 2, yy); c.stroke(); c.restore(); } });
-    // スライダー2個＋パラコードの引き手＋TPUつまみ（表面のみ。「なし」なら描かない）
+    // スライダー2個＋金属プルタブ＋パラコード＋TPU（表面のみ。「なし」ならコード系は描かない）
     if (i === 0) {
       const sx = ox + f.w * 0.27, sy = top + zt / 2;
       const tpuColor = tpuOn ? (partChoice('tpu').color?.hex || '#34312d') : null;
-      [[-1, sx - 3.2], [1, sx + 3.2]].forEach(([dir, x]) => {
-        c.fillStyle = slider;
-        c.beginPath(); c.moveTo(x - dir * 3, sy - 2.6); c.lineTo(x + dir * 2.5, sy - 2.2); c.lineTo(x + dir * 2.5, sy + 2.2); c.lineTo(x - dir * 3, sy + 2.6); c.closePath(); c.fill();
-        c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 0.25; c.stroke();
-        c.fillStyle = 'rgba(255,255,255,.45)'; c.fillRect(Math.min(x - dir * 2.5, x + dir * 2), sy - 2, 4.5, 0.6);
+      // nose=向かい合わせの向き、hang=コードを外側へ垂らす向き（交差しない）
+      [[1, -1, sx - 3.2], [-1, 1, sx + 3.2]].forEach(([nose, hang, x]) => {
+        const eye = drawAquaguardSlider2D(c, x, sy, nose, slider);
         if (!cordOn) return;
-        // 引き手のパラコード（ループ）→ TPUつまみ（窓付き枠）
-        const ex = x + dir * 6, ey = sy + 14, tl = 12, tw = 4.4;
+        // 金属穴 → パラコード → TPUつまみ（窓付き枠）
+        const ex = x + hang * 7, ey = sy + 17, tl = 12, tw = 4.4;
         c.strokeStyle = cord; c.lineWidth = 1.3; c.lineCap = 'round';
-        c.beginPath(); c.moveTo(x - 0.6, sy + 1.5); c.bezierCurveTo(x + dir * 1, sy + 6, ex - dir * 1.2, ey - 2, ex - 0.5, ey); c.stroke();
-        c.beginPath(); c.moveTo(x + 0.6, sy + 1.5); c.bezierCurveTo(x + dir * 2.2, sy + 6, ex + dir * 0.4, ey - 2, ex + 0.5, ey); c.stroke();
+        c.beginPath(); c.moveTo(eye.x - 0.55, eye.y); c.bezierCurveTo(eye.x + hang * 0.6, eye.y + 4.5, ex - hang * 0.8, ey - 2, ex - 0.5, ey); c.stroke();
+        c.beginPath(); c.moveTo(eye.x + 0.55, eye.y); c.bezierCurveTo(eye.x + hang * 1.4, eye.y + 4.5, ex + hang * 0.6, ey - 2, ex + 0.5, ey); c.stroke();
         if (tpuOn) {
-          c.save(); c.translate(ex, ey + tl / 2); c.rotate(-dir * 0.2);
+          c.save(); c.translate(ex, ey + tl / 2); c.rotate(-hang * 0.18);
           drawTpuFrame2D(c, 0, -tl / 2, tw, tl, tpuColor);
           c.restore();
         } else {
@@ -2588,6 +2582,47 @@ function renderFieldLegPreview() {
   const [hx,hy]=map(0,5.6);c.beginPath();c.arc(hx,hy,1.75*scale,0,Math.PI*2);c.fillStyle='#f0efec';c.fill();c.strokeStyle='rgba(27,27,27,.45)';c.lineWidth=1.2;c.stroke();
   c.fillStyle='#494640';c.font='15px sans-serif';c.textAlign='center';c.fillText(`天板高 ${L-5}mm　（レッグ全長 ${L}mm）`,310,340);
   c.textAlign='start';
+}
+/* 止水ファスナーテープ（歯は隠し、中央は細い切れ目＋薄い艶） */
+function drawAquaguardTape2D(c, x, y, w, h, tape) {
+  c.fillStyle = tape; c.fillRect(x, y, w, h);
+  c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(x, y, w, Math.max(0.7, h * 0.18));
+  c.fillStyle = 'rgba(0,0,0,.16)'; c.fillRect(x, y + h - Math.max(0.6, h * 0.16), w, Math.max(0.6, h * 0.16));
+  c.strokeStyle = 'rgba(0,0,0,.42)'; c.lineWidth = 0.35;
+  c.beginPath(); c.moveTo(x + 1.2, y + h / 2); c.lineTo(x + w - 1.2, y + h / 2); c.stroke();
+}
+/* 止水体型スライダー＋金属プルタブ。dir=+1 は右向き鼻、戻り値はコード通し穴中心 */
+function drawAquaguardSlider2D(c, x, sy, dir, slider) {
+  const bw = 5.8, bh = 4.8;
+  c.fillStyle = slider;
+  c.beginPath();
+  c.moveTo(x - dir * (bw * 0.55), sy - bh * 0.48);
+  c.quadraticCurveTo(x - dir * (bw * 0.15), sy - bh * 0.58, x + dir * (bw * 0.42), sy - bh * 0.38);
+  c.quadraticCurveTo(x + dir * (bw * 0.62), sy, x + dir * (bw * 0.42), sy + bh * 0.38);
+  c.quadraticCurveTo(x - dir * (bw * 0.15), sy + bh * 0.58, x - dir * (bw * 0.55), sy + bh * 0.48);
+  c.quadraticCurveTo(x - dir * (bw * 0.68), sy, x - dir * (bw * 0.55), sy - bh * 0.48);
+  c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(0,0,0,.38)'; c.lineWidth = 0.28; c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.38)';
+  c.beginPath(); c.ellipse(x - dir * 0.2, sy - bh * 0.22, bw * 0.28, 0.55, 0, 0, Math.PI * 2); c.fill();
+  // ブリッジ（プルタブのヒンジ）
+  c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.arc(x, sy + bh * 0.12, 0.7, 0, Math.PI * 2); c.fill();
+  // 金属プルタブ（ティアドロップ・同色塗装）
+  const hx = x, hy = sy + bh * 0.52;
+  const tabH = 6.2, tabW = 3.1;
+  c.fillStyle = slider;
+  c.beginPath();
+  c.moveTo(hx, hy);
+  c.bezierCurveTo(hx - tabW, hy + tabH * 0.26, hx - tabW * 0.95, hy + tabH * 0.7, hx, hy + tabH);
+  c.bezierCurveTo(hx + tabW * 0.95, hy + tabH * 0.7, hx + tabW, hy + tabH * 0.26, hx, hy);
+  c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 0.3; c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 0.4;
+  c.beginPath(); c.moveTo(hx - 0.15, hy + 0.5); c.quadraticCurveTo(hx - 1.35, hy + 2.0, hx - 1.05, hy + 3.4); c.stroke();
+  const ey = hy + tabH * 0.7;
+  c.fillStyle = 'rgba(15,6,6,.9)'; c.beginPath(); c.arc(hx, ey, 1.05, 0, Math.PI * 2); c.fill();
+  c.fillStyle = 'rgba(0,0,0,.5)'; c.beginPath(); c.arc(hx, ey, 0.55, 0, Math.PI * 2); c.fill();
+  return { x: hx, y: ey };
 }
 /* クッカーケースM基準の共通パーツ（イラスト）：円筒＋ボタンのコードロック、窓付き細長いTPU枠 */
 function drawCordLock2D(c, lx, ly) {
@@ -2692,18 +2727,18 @@ function boxFaces(k, opt = {}) {
   tc.drawImage(src, b.x0 * k, b.topF[0] * k, L * k, nF * k, 0, 0, L * k, nF * k);
   tc.drawImage(src, b.x0 * k, b.topN[0] * k, L * k, nN * k, 0, (nF + b.zip) * k, L * k, nN * k);
   tc.setTransform(k, 0, 0, k, 0, 0);
-  tc.fillStyle = tape; tc.fillRect(0, nF, L, b.zip);
-  tc.fillStyle = 'rgba(255,255,255,.14)'; tc.fillRect(0, nF, L, 1);
-  tc.fillStyle = 'rgba(0,0,0,.25)'; tc.fillRect(0, nF + b.zip - 1, L, 1);
-  tc.fillStyle = 'rgba(0,0,0,.45)'; tc.fillRect(1, nF + b.zip / 2 - 1.2, L - 2, 2.4);   // 務歯
-  tc.strokeStyle = 'rgba(0,0,0,.25)'; tc.lineWidth = 0.3;
+  drawAquaguardTape2D(tc, 0, nF, L, b.zip, tape);
   tc.strokeStyle = threadColor(); tc.lineWidth = 0.4; tc.setLineDash([2.1, 1.0]);
   [nF + 2.2, nF + b.zip - 2.2].forEach((y) => { tc.beginPath(); tc.moveTo(0, y); tc.lineTo(L, y); tc.stroke(); });   // ファスナーテープの縫い目
   tc.setLineDash([]);
   if (opt.sliders) {
     const sl = p.parts.find((x) => x.key === 'slider').colors[state.colors.slider].hex;
     const cy = nF + b.zip / 2;
-    [-1, 1].forEach((d) => { const x = L * 0.3 + d * 4.2; tc.fillStyle = sl; tc.fillRect(x - 3.3, cy - 3.2, 6.6, 6.4); tc.strokeStyle = 'rgba(0,0,0,.4)'; tc.strokeRect(x - 3.3, cy - 3.2, 6.6, 6.4); tc.fillStyle = 'rgba(255,255,255,.4)'; tc.fillRect(x - 2.6, cy - 2.6, 5.2, 0.8); });
+    // 上面キャンバスは上が奥。金属タブは手前（＋y）へ垂らす。dirは向かい合わせ
+    [-1, 1].forEach((d) => {
+      const x = L * 0.3 + d * 4.2;
+      drawAquaguardSlider2D(tc, x, cy, -d, sl); // 向かい合わせ
+    });
   }
   out.top = top;
   // 端（マチ）：ファスナー側を短辺にした筒を、側面の中央（67.5/211.5）で内側へ折り込み、縁7mmで縫って返す。
@@ -2733,10 +2768,12 @@ function boxFaces(k, opt = {}) {
     }
     c.setTransform(k, 0, 0, k, 0, 0);
     // ファスナー（上面から続いて、端の中ほどまで）
-    if (!opt.noZip) {   // 写真風では写真のファスナーを使う
+    if (!opt.noZip) {   // 写真風では写真のファスナーを使う／止水は細い切れ目のみ
       c.fillStyle = tape; c.fillRect(n1, 0, b.zip, h2 - 1.5);
-      c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(n1 + b.zip / 2 - 1.2, 0, 2.4, h2 - 3);
-      c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(n1, 0, 1, h2 - 1.5); c.fillRect(zr - 1, 0, 1, h2 - 1.5);
+      c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(n1, 0, Math.max(0.7, b.zip * 0.16), h2 - 1.5);
+      c.fillStyle = 'rgba(0,0,0,.16)'; c.fillRect(zr - Math.max(0.7, b.zip * 0.16), 0, Math.max(0.7, b.zip * 0.16), h2 - 1.5);
+      c.strokeStyle = 'rgba(0,0,0,.42)'; c.lineWidth = 0.35;
+      c.beginPath(); c.moveTo(n1 + b.zip / 2, 0); c.lineTo(n1 + b.zip / 2, h2 - 3); c.stroke();
     }
     // ナイロンのプルタブ（幅10mm）：ファスナーの終わり（端の面の中央）から下へ
     if (opt.sliders) {
@@ -3032,15 +3069,17 @@ function renderBoxPreview() {
       put(F.front, FL, FR, FLb);
       put(F.top, BL, BR, FL, 'rgba(255,255,255,.06)');
       put(F.endR, FR, BR, FRb, 'rgba(0,0,0,.13)');
-      // パラコードの引き手＋TPUつまみ（上面のスライダーから手前へ垂らす。「なし」なら描かない）
+      // 金属プルタブ穴からパラコード＋TPU（上面のスライダーから手前へ垂らす。「なし」なら描かない）
       if (cordOn) {
         c.save(); c.setTransform(K, 0, 0, K, 0, 0); c.strokeStyle = cord; c.lineWidth = 1.2; c.lineCap = 'round';
         const zy = (p.box.topF[1] - p.box.topF[0] + p.box.zip / 2) / D;   // 上面の奥からファスナー中心までの割合
         const tpuColor = tpuOn ? (partChoice('tpu').color?.hex || '#34312d') : null;
         [-1, 1].forEach((d) => {
           const u = 0.3 + d * 4.2 / L, sx = ox + L * u + dx * (1 - zy), sy = oy + dy * (1 - zy);
-          const tipX = sx + d * 3.5, tipY = oy + 7, tl = 8, tw = 4.2;
-          c.beginPath(); c.moveTo(sx, sy); c.bezierCurveTo(sx + d * 2, sy + 4.5, tipX, oy + 3.5, tipX, tipY); c.stroke();
+          // 金属タブ先端（上面テクスチャ上で手前へ約3.5mm）からコード
+          const eyeX = sx + dx * 0.04, eyeY = sy - dy * 0.04 + 3.2;
+          const tipX = sx + d * 3.5, tipY = oy + 8, tl = 8, tw = 4.2;
+          c.beginPath(); c.moveTo(eyeX, eyeY); c.bezierCurveTo(eyeX + d * 1.5, eyeY + 3.5, tipX, oy + 4, tipX, tipY); c.stroke();
           if (tpuOn) drawTpuFrame2D(c, tipX, tipY, tw, tl, tpuColor);
           else { c.beginPath(); c.moveTo(tipX - 0.5, tipY); c.bezierCurveTo(tipX - 2, tipY + 5, tipX + 2, tipY + 5, tipX + 0.5, tipY); c.stroke(); }
         });
@@ -3419,6 +3458,84 @@ async function restoreDraft(id) {
 $('newDraftBtn').onclick = () => { selectProduct(+$('product').value); startNewDraft(); refreshDraftList(); };
 $('memo').addEventListener('input', scheduleSave);
 
+/* 入稿JPEGの折れ線マーク（文字なし）。
+   縫い代の境界は描かない。印は折り返して隠れる側、または生地の端の折れ線上に置く。
+   新しい商品は、折る位置をここに足す。 */
+function strokeFoldMarks(c, segs) {
+  if (!segs.length) return;
+  c.save();
+  c.lineCap = 'butt';
+  [['#fff', 0.7], ['#000', 0.3]].forEach(([col, lw]) => {
+    c.strokeStyle = col; c.lineWidth = lw;
+    segs.forEach(([x1, y1, x2, y2]) => { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); });
+  });
+  c.restore();
+}
+function foldMarkLines(p, side) {
+  const segs = [], add = (x1, y1, x2, y2) => segs.push([x1, y1, x2, y2]);
+  if (p.shape === 'flat') {
+    const seam = p.finish.x, y = side.h - 0.4;
+    add(seam, y, seam + 6, y); add(side.w - seam - 6, y, side.w - seam, y);
+    return segs;
+  }
+  if (p.shape === 'box' && p.folds && p.box) {
+    const b = p.box, tick = 6;
+    p.folds.h.forEach((y) => {
+      let yy = y;
+      [b.front, b.back].forEach(([y0, y1]) => {
+        if (Math.abs(y - y0) < 0.2) yy = y0 + 0.5;
+        if (Math.abs(y - y1) < 0.2) yy = y1 - 0.5;
+      });
+      if (![b.front, b.back].some(([y0, y1]) => yy > y0 && yy < y1)) return;
+      add(b.xe[0] + 0.5, yy, b.xe[0] + 0.5 + tick, yy);
+      add(b.xe[1] - 0.5 - tick, yy, b.xe[1] - 0.5, yy);
+    });
+    return segs;
+  }
+  if (p.shape === 'drawstring') {
+    const y = side.h / 2, fold = CAN.fold, seam = CAN.seam;
+    add(0.4, y, 6, y);
+    add(side.w - seam - 6, y, side.w - seam - 0.2, y);
+    const yTop = seam + 0.5, yBot = side.h - seam - 0.5;
+    add(fold - 6, yTop, fold - 0.2, yTop); add(fold - 6, yBot, fold - 0.2, yBot);
+    return segs;
+  }
+  if (p.shape === 'tray') {
+    const hem = p.tray.E, tick = 4, off = 0.4;
+    const yT = hem - off, yB = side.h - hem + off, xL = hem - off, xR = side.w - hem + off;
+    [hem + tick, side.w / 2, side.w - hem - tick].forEach((x) => {
+      add(x - tick / 2, yT, x + tick / 2, yT); add(x - tick / 2, yB, x + tick / 2, yB);
+    });
+    [hem + tick, side.h / 2, side.h - hem - tick].forEach((y) => {
+      add(xL, y - tick / 2, xL, y + tick / 2); add(xR, y - tick / 2, xR, y + tick / 2);
+    });
+    return segs;
+  }
+  if ((p.shape === 'can' || p.shape === 'stackSack') && side.key === 'side') {
+    if (side.sector) {
+      const S = side.sector, r = S.rhoT + 0.4, tick = 6;
+      const inset = tick / 2 / r + 0.01, a0 = -S.half + inset, a1 = S.half - inset;
+      const n = Math.max(5, Math.round((a1 - a0) * r / 50) + 1);
+      for (let i = 0; i < n; i++) {
+        const a = a0 + (a1 - a0) * (n === 1 ? 0.5 : i / (n - 1));
+        const px = S.cx + r * Math.sin(a), py = S.cy - r * Math.cos(a);
+        const tx = Math.cos(a) * tick / 2, ty = Math.sin(a) * tick / 2;
+        add(px - tx, py - ty, px + tx, py + ty);
+      }
+      return segs;
+    }
+    const y = CAN.fold - 0.5;
+    if (p.shape === 'can') {
+      const g = canSeams(side), xL = g.xl(y), xR = g.xr(y);
+      add(xL, y, xL + 6, y); add(xR - 6, y, xR, y); add((xL + xR) / 2 - 3, y, (xL + xR) / 2 + 3, y);
+    } else {
+      add(CAN.seam, y, CAN.seam + 6, y); add(side.w - CAN.seam - 6, y, side.w - CAN.seam, y);
+      add(side.w / 2 - 3, y, side.w / 2 + 3, y);
+    }
+    return segs;
+  }
+  return segs;
+}
 /* ---------- 入稿データ書き出し ---------- */
 function exportSheet(sh = state.product.sheet) {
   const p = state.product, pxPerMM = EXPORT_DPI / 25.4;
@@ -3456,15 +3573,17 @@ function exportSheet(sh = state.product.sheet) {
     const side=p.sides.find((x)=>x.key===pl.key);
     strokeCut(cutShape(side),pl);
   });
-  if (sh.marks) {   // 折り目マーク（左右の縫い代の中だけに入れる）
+  sh.place.forEach((pl) => {
+    const side = p.sides.find((x) => x.key === pl.key);
+    const segs = foldMarkLines(p, side);
+    if (!segs.length) return;
+    c.save();
     c.setTransform(pxPerMM, 0, 0, pxPerMM, 0, 0);
-    c.lineCap = 'butt';
-    // 白いフチの上に黒い線（黒っぽいデザインでも見えるように）
-    [['#fff', 0.7], ['#000', 0.3]].forEach(([col, lw]) => {
-      c.strokeStyle = col; c.lineWidth = lw;
-      sh.marks.ys.forEach((y) => { c.beginPath(); c.moveTo(0, y); c.lineTo(sh.marks.len, y); c.moveTo(sh.w - sh.marks.len, y); c.lineTo(sh.w, y); c.stroke(); });
-    });
-  }
+    placeTransform(pl, side);
+    c.beginPath(); shapePath(c, cutShape(side)); c.clip();
+    strokeFoldMarks(c, segs);
+    c.restore();
+  });
   if (sh.holes) { c.setTransform(pxPerMM, 0, 0, pxPerMM, 0, 0); drawHoles(c, sh.holes); }
   return cv.toDataURL('image/jpeg', 0.95);
 }
@@ -3572,6 +3691,6 @@ $('saveReceiptImg').onclick = () => {
 window.addEventListener('resize', () => renderPreview());
 init();
 </script>
-<script src="viewer.js?v=202612142335_cutout"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=202612151015_aquaguard"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>
