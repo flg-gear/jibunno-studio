@@ -474,6 +474,13 @@
     g.translate(0, 0, -1.05); g.computeVertexNormals();
     const m = new T.Mesh(g, mat); m.castShadow = true; return m;
   }
+  /* ボックス用：ナイロン帯と同一向きの横長オーバル（X突き出し・Y薄・Z長） */
+  function makeBoxSideTabTpu3D(mat) {
+    const g = new T.SphereGeometry(1, 28, 18);
+    g.scale(5.5, 1.15, 5.0);
+    g.computeVertexNormals();
+    const m = new T.Mesh(g, mat); m.castShadow = true; return m;
+  }
   function sideTabVis3d() {
     const p = state.product?.parts?.find((x) => x.key === 'sideTab');
     const c = p?.colors?.[state.colors.sideTab || 0];
@@ -959,13 +966,10 @@
         const t = new T.Mesh(new T.BoxGeometry(11, 2.2, 10), sideTabMat);
         t.position.set(s * (L / 2 + PUFF + 4.5), -1.5, zc); t.rotation.z = s * -0.45; t.castShadow = true; pouch.add(t);
       } else {
-        // ボックスはファスナー終端から外へ横向き（楕円の長軸＝奥行き方向）
-        const t = makeSideTabTpu3D(sideTabMat);
-        t.position.set(s * (L / 2 + PUFF + 0.4), -1.5, zc);
-        t.rotation.order = 'XYZ';
-        t.rotation.x = Math.PI / 2;
-        t.rotation.y = s > 0 ? 0 : Math.PI;
-        t.rotation.z = s * -0.35;
+        // ナイロンと同じ位置・回転（横向き）。色と質感だけTPU
+        const t = makeBoxSideTabTpu3D(sideTabMat);
+        t.position.set(s * (L / 2 + PUFF + 4.5), -1.5, zc);
+        t.rotation.z = s * -0.45;
         pouch.add(t);
       }
     });
