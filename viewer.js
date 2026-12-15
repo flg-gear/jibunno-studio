@@ -374,7 +374,7 @@
       : three.shape === 'stackSack' ? { yaw: -0.48, pitch: 0.18, dist: Math.max(500, sackH * 3) }
       : three.shape === 'can' ? { yaw: 0.35, pitch: 0.42, dist: canSize * 3.1 }
       : three.shape === 'fieldLeg' ? { yaw: 0.48, pitch: 0.48, dist: 135 }
-      : three.shape === 'box' ? { yaw: -0.6, pitch: 0.32, dist: 300 }
+      : three.shape === 'box' ? { yaw: -0.6, pitch: 0.32, dist: state.product.sides[0].h > 300 ? 400 : 300 }
       : three.shape === 'tray' ? { yaw: -0.35, pitch: 0.62, dist: traySize * 1.36 } : { yaw: -0.5, pitch: 0.18, dist: 420 };
     Object.assign(three, three.home);
     three.boxMats = null; three.trayMat = null; three.canMats = null;

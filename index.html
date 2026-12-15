@@ -751,6 +751,35 @@ const PRODUCTS = [
     parts: boxParts(),
   },
   {
+    id: '169572411',
+    oldIds: ['A3BOX', '145634776'],   /* 仮ID／旧BASEカスタムオーダー（非公開） */
+    name: 'A3-FRAME ボックスポーチ',
+    price: 5900,                          /* 本体＝DCF 1.0oz・1.43oz（同価格）。DCFハイブリッドはBASEのオプション「素材」で＋1,000円（計6,900円） */
+    priceLabel: 'DCF 1.0oz・1.43oz ¥5,900／DCFハイブリッド ¥6,900',
+    url: 'https://shop.flg-gear.jp/items/169572411',
+    thumb: 'assets/thumbs/box_a3.jpg?v=202612160730',
+    shape: 'box',
+    note: '仕上がり 約 長さ16cm × 幅10.5cm × マチ11cm／A3サイズ1枚の生地を箱型に縫い上げます（全面プリント）。作り方はA4-FRAME ボックスポーチと同じです／点線が折り目です',
+    sides: [ { key: 'sheet', label: '全面', w: 279, h: 432 } ],
+    /* 横の折り目（52・107・162・270・325・380mm）は実物の型紙「A3ボックスポーチ.pdf」の線。
+       縫い代（上下5mm・左右7mm）と縫い方はA4ボックスと同じ。端の折り込み＝側面の高さ110mmの半分（55mm） */
+    finish: { x: 7, y: 5, w: 265, h: 422, r: 0 },
+    safe: 3,
+    sheet: { w: 279, h: 432, label: '全面シート', cut:{poly:[[0,0],[279,0],[279,432],[0,432]]}, place: [ { key: 'sheet', x: 0, y: 0, rot: 0 } ], marks: { ys: [52, 107, 162, 270, 325, 380], len: 6, inset: 0 } },
+    folds: { h: [52, 107, 162, 270, 325, 380], v: [62, 217] },
+    box: { x0: 62, x1: 217, xe: [7, 272], topN: [5, 52], front: [52, 162], bottom: [162, 270], back: [270, 380], topF: [380, 427], zip: 14 },
+    faces: [
+      { y: [5, 52], label: '上面（ファスナー脇）' },
+      { y: [52, 162], label: '側面A' },
+      { y: [162, 270], label: '底面' },
+      { y: [270, 380], label: '側面B（仕上がりでは上下逆向き）' },
+      { y: [380, 427], label: '上面（ファスナー脇）' },
+    ],
+    zipper: 'edges',
+    stitches: [ [[7, 7], [272, 7]], [[7, 425], [272, 425]] ],   /* 生地の端から7mm（A4ボックスと同じ） */
+    parts: boxParts(),
+  },
+  {
     id: '168896224',
     name: 'A4-FRAME マチが選べるボックスポーチ',
     price: 5900,                          /* 通常のボックスポーチ＋1,000円。DCFハイブリッドはオプション「素材」で＋1,000円（計6,900円） */
@@ -2314,7 +2343,7 @@ function drawFoldGuides(c, s, p) {
   [[b.xe[0], b.x0], [b.x1, b.xe[1]]].forEach(([x0, x1]) => [b.front, b.back].forEach(([y0, y1]) => {
     c.save(); c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); c.clip();
     c.fillStyle = 'rgba(255,255,255,.45)'; c.fill();
-    for (let d = -80; d < 80; d += 3) { c.beginPath(); c.moveTo(x0 + d, y0); c.lineTo(x0 + d + (y1 - y0), y1); c.stroke(); }
+    for (let d = -(y1 - y0); d < x1 - x0; d += 3) { c.beginPath(); c.moveTo(x0 + d, y0); c.lineTo(x0 + d + (y1 - y0), y1); c.stroke(); }
     c.restore();
   }));
   c.restore();
@@ -4028,6 +4057,6 @@ $('saveReceiptImg').onclick = () => {
 window.addEventListener('resize', () => renderPreview());
 init();
 </script>
-<script src="viewer.js?v=202612152225_sidetabglow"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=202612160812_sidetabglow"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>
