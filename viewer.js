@@ -482,76 +482,74 @@
     g.computeVertexNormals();
     const m = new T.Mesh(g, mat); m.castShadow = true; return m;
   }
-  /* 金属プルタブ（ティアドロップ）。ヒンジが原点、穴は y≈-7.2。薄さは Z */
-  const METAL_PULL_EYE_Y = -7.2;
+  /* 金属プルタブ（ティアドロップ）。ヒンジ原点、穴 y=-5.2。薄さは Z */
+  const METAL_PULL_EYE_Y = -5.2;
   function makeMetalPullTab3D(mat) {
     const sh = new T.Shape();
     sh.moveTo(0, 0);
-    sh.bezierCurveTo(-3.1, -1.8, -3.3, -6.2, 0, -9.4);
-    sh.bezierCurveTo(3.3, -6.2, 3.1, -1.8, 0, 0);
-    const hole = new T.Path(); hole.absarc(0, METAL_PULL_EYE_Y, 1.05, 0, Math.PI * 2, true); sh.holes.push(hole);
-    const g = new T.ExtrudeGeometry(sh, { depth: 1.15, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.12, bevelSegments: 1 });
-    g.translate(0, 0, -0.575);
+    sh.bezierCurveTo(-2.8, -1.4, -3.0, -4.4, 0, -7.0);
+    sh.bezierCurveTo(3.0, -4.4, 2.8, -1.4, 0, 0);
+    const hole = new T.Path(); hole.absarc(0, METAL_PULL_EYE_Y, 1.2, 0, Math.PI * 2, true); sh.holes.push(hole);
+    const g = new T.ExtrudeGeometry(sh, { depth: 1.2, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.12, bevelSegments: 1 });
+    g.translate(0, 0, -0.6);
     g.computeVertexNormals();
     const m = new T.Mesh(g, mat); m.castShadow = true; return m;
   }
-  /* 金属タブ穴を通るコード（タブの子）＋TPUへの延長。穴との途切れを防ぐ */
-  function addZipPullCord3D(pouch, tab, cordMat, tpuMat, tipX, tTop, tipZ, tl, tw, tpuOn) {
-    // ローカル：穴 (0, METAL_PULL_EYE_Y, 0) を必ず通る短いループ
-    const local = new T.CatmullRomCurve3([
-      new T.Vector3(-0.9, METAL_PULL_EYE_Y + 0.35, -0.35),
-      new T.Vector3(-0.9, METAL_PULL_EYE_Y, 0.05),
-      new T.Vector3(-0.75, METAL_PULL_EYE_Y - 2.8, 1.8),
-      new T.Vector3(-0.45, METAL_PULL_EYE_Y - 5.5, 3.8),
-      new T.Vector3(0.45, METAL_PULL_EYE_Y - 5.5, 3.8),
-      new T.Vector3(0.75, METAL_PULL_EYE_Y - 2.8, 1.8),
-      new T.Vector3(0.9, METAL_PULL_EYE_Y, 0.05),
-      new T.Vector3(0.9, METAL_PULL_EYE_Y + 0.35, -0.35),
-    ], false, 'centripetal');
-    const R = 1.35;
-    const through = new T.Mesh(new T.TubeGeometry(local, 64, R, 10, false), cordMat);
-    through.castShadow = true; tab.add(through);
-    // 穴まわりを球で埋めて途切れ見えを防ぐ
-    const eyeBall = new T.Mesh(new T.SphereGeometry(R * 1.15, 12, 10), cordMat);
-    eyeBall.position.set(0, METAL_PULL_EYE_Y, 0); tab.add(eyeBall);
-    tab.updateMatrixWorld(true);
-    const hangL = new T.Vector3(-0.45, METAL_PULL_EYE_Y - 5.5, 3.8).applyMatrix4(tab.matrixWorld);
-    const hangR = new T.Vector3(0.45, METAL_PULL_EYE_Y - 5.5, 3.8).applyMatrix4(tab.matrixWorld);
-    [hangL, hangR].forEach((p) => {
-      const j = new T.Mesh(new T.SphereGeometry(R * 1.05, 10, 8), cordMat);
-      j.position.copy(p); j.castShadow = true; pouch.add(j);
-    });
+  /* flat/box 共通：止水体型スライダー＋金属タブ＋（任意）連続パラコード＋TPU
+     コード経路は金属タブ追加前と同じ連続ループを使い、タブ穴はその経路上に置く */
+  function addAquaguardPull3D(pouch, opts) {
+    const {
+      sliderMat, cordMat, tpuMat, x0, bodyY, bodyZ,
+      cordOn, tpuOn, tipX, tipY, tipZ, tl = 14, tw = 5.2,
+    } = opts;
+    const z0 = bodyZ + (opts.cordZ0 != null ? opts.cordZ0 : 4.5);
+    const sl = makeZipSlider3D(sliderMat);
+    sl.position.set(x0, bodyY, bodyZ);
+    if (opts.sliderRot) sl.rotation.set(opts.sliderRot.x || 0, opts.sliderRot.y || 0, opts.sliderRot.z || 0);
+    else sl.rotation.y = opts.noseFlip ? Math.PI : 0;
+    pouch.add(sl);
+    // 金属タブ（見た目）。コードは旧来の連続経路を手前（+Z）で描き、タブ穴に重ねる
+    const tab = makeMetalPullTab3D(sliderMat);
+    tab.position.set(x0, bodyY - 0.2, z0 - 0.3);
+    tab.rotation.x = -1.15;
+    pouch.add(tab);
+    if (!cordOn) return;
+    const R = 1.5;
+    // 必ず手前に出る始点（テープ／本体に埋もれない）
+    const y0 = bodyY + 0.6, zStart = Math.max(z0, bodyZ + 3.5);
+    const tTop = tipY, zTip = Math.max(tipZ, zStart + 3);
+    const curve = tpuOn
+      ? new T.CatmullRomCurve3([
+          new T.Vector3(x0 - 1.15, y0, zStart),
+          new T.Vector3(x0 - 1.0, y0 - 3.5, zStart + 2.2),
+          new T.Vector3(tipX - 0.85, tTop + 2, zTip - 0.5),
+          new T.Vector3(tipX - 0.75, tTop, zTip),
+          new T.Vector3(tipX - 0.75, tTop - tl + 1, zTip),
+          new T.Vector3(tipX, tTop - tl - 1.2, zTip),
+          new T.Vector3(tipX + 0.75, tTop - tl + 1, zTip),
+          new T.Vector3(tipX + 0.75, tTop, zTip),
+          new T.Vector3(tipX + 0.85, tTop + 2, zTip - 0.5),
+          new T.Vector3(x0 + 1.0, y0 - 3.5, zStart + 2.2),
+          new T.Vector3(x0 + 1.15, y0, zStart),
+        ])
+      : new T.CatmullRomCurve3([
+          new T.Vector3(x0 - 1.15, y0, zStart),
+          new T.Vector3(x0 - 1.0, y0 - 3.5, zStart + 2.2),
+          new T.Vector3(tipX, tTop - 3, zTip),
+          new T.Vector3(x0 + 1.0, y0 - 3.5, zStart + 2.2),
+          new T.Vector3(x0 + 1.15, y0, zStart),
+        ]);
+    const cord = new T.Mesh(new T.TubeGeometry(curve, 96, R, 10, false), cordMat);
+    cord.castShadow = true; pouch.add(cord);
+    // スライダー直下のつなぎ球（途切れ見え防止）
+    const join = new T.Mesh(new T.SphereGeometry(R * 1.25, 12, 10), cordMat);
+    join.position.set(x0, y0 - 0.2, zStart); join.castShadow = true; pouch.add(join);
     if (tpuOn) {
-      const curve = new T.CatmullRomCurve3([
-        new T.Vector3(hangL.x, hangL.y + 1.8, hangL.z),
-        hangL.clone(),
-        new T.Vector3(tipX - 0.55, tTop + 1.0, tipZ),
-        new T.Vector3(tipX - 0.55, tTop - 0.2, tipZ),
-        new T.Vector3(tipX - 0.5, tTop - tl + 2.2, tipZ),
-        new T.Vector3(tipX, tTop - tl - 0.7, tipZ),
-        new T.Vector3(tipX + 0.5, tTop - tl + 2.2, tipZ),
-        new T.Vector3(tipX + 0.55, tTop - 0.2, tipZ),
-        new T.Vector3(tipX + 0.55, tTop + 1.0, tipZ),
-        hangR.clone(),
-        new T.Vector3(hangR.x, hangR.y + 1.8, hangR.z),
-      ], false, 'centripetal');
-      const cord = new T.Mesh(new T.TubeGeometry(curve, 100, R, 10, false), cordMat);
-      cord.castShadow = true; pouch.add(cord);
       const tip = makeTpuFrame3D(tpuMat, tl, tw);
-      tip.position.set(tipX, tTop, tipZ - 1.2); tip.castShadow = true; pouch.add(tip);
+      tip.position.set(tipX, tTop, zTip - 1.2); tip.castShadow = true; pouch.add(tip);
       const knot = new T.Mesh(new T.SphereGeometry(2.3, 14, 10), cordMat);
-      knot.scale.set(1.05, 0.85, 0.85);
-      knot.position.set(tipX, tTop - tl - 2.6, tipZ); knot.castShadow = true; pouch.add(knot);
-    } else {
-      const curve = new T.CatmullRomCurve3([
-        new T.Vector3(hangL.x, hangL.y + 1.2, hangL.z),
-        hangL.clone(),
-        new T.Vector3(tipX, tTop - 2.5, tipZ),
-        hangR.clone(),
-        new T.Vector3(hangR.x, hangR.y + 1.2, hangR.z),
-      ], false, 'centripetal');
-      const cord = new T.Mesh(new T.TubeGeometry(curve, 64, R, 10, false), cordMat);
-      cord.castShadow = true; pouch.add(cord);
+      knot.scale.set(1.1, 0.9, 0.9);
+      knot.position.set(tipX, tTop - tl - 3.2, zTip); knot.castShadow = true; pouch.add(knot);
     }
   }
   function drawstringPanelCanvas(key, half, px = 5) {
@@ -848,23 +846,15 @@
     const sx = -L / 2 + L * 0.3;
     [-1, 1].forEach((d) => {
       const x0 = sx + d * 4.2;
-      // 向かい合わせ：左(d=-1)は鼻を+X、右は-X
-      const sl = makeZipSlider3D(sliderMat);
-      sl.position.set(x0, yTop + 1.4, zc);
-      sl.rotation.x = -Math.PI / 2;
-      sl.rotation.z = d < 0 ? 0 : Math.PI;
-      pouch.add(sl);
-      // 手前（+Z）へ垂らす。rotX は負で穴が前下方に来る
-      const tabRot = -1.05;
-      const tab = makeMetalPullTab3D(sliderMat);
-      tab.position.set(x0, yTop + 0.35, zc + 2.2);
-      tab.rotation.x = tabRot;
-      pouch.add(tab);
-      if (!cordOn) return;
-      tab.updateMatrixWorld(true);
-      const eye = new T.Vector3(0, METAL_PULL_EYE_Y, 0).applyMatrix4(tab.matrixWorld);
-      const tl = 9, tw = 5.2, tipX = x0 + d * 2.6, tTop = eye.y - 8.5, tipZ = D / 2 + PUFF + 1.5;
-      addZipPullCord3D(pouch, tab, cordMat, tpuMat, tipX, tTop, tipZ, tl, tw, tpuOn);
+      addAquaguardPull3D(pouch, {
+        sliderMat, cordMat, tpuMat, x0,
+        bodyY: yTop + 1.2, bodyZ: zc,
+        sliderRot: { x: -Math.PI / 2, y: 0, z: d < 0 ? 0 : Math.PI },
+        cordZ0: 0.5,
+        cordOn, tpuOn,
+        tipX: x0 + d * 2.6, tipY: yTop - 6.5, tipZ: D / 2 + PUFF + 1.5,
+        tl: 9, tw: 5.2,
+      });
     });
     // ファスナー：端の面の中ほど → 丸い角 → 上面 → 丸い角 → 反対の端の中ほど、を1本の帯で
     const tapeMat = new T.MeshStandardMaterial({ color: partColor('tape'), roughness: 0.72, side: T.DoubleSide });
@@ -1043,22 +1033,15 @@
     const sx = -W / 2 + W * 0.27;
     [-1, 1].forEach((d) => {
       const x0 = sx + d * 4, topY = Hh / 2 + 4.3;
-      const sl = makeZipSlider3D(sliderMat);
-      sl.position.set(x0, topY, 0);
-      sl.rotation.y = d < 0 ? 0 : Math.PI; // 向かい合わせ
-      pouch.add(sl);
-      // 手前（+Z）・下へ。rotX 負で穴が前下方
-      const tabRot = -1.05;
-      const tab = makeMetalPullTab3D(sliderMat);
-      tab.position.set(x0, topY - 0.6, 2.6);
-      tab.rotation.x = tabRot;
-      pouch.add(tab);
-      if (!cordOn) return;
-      tab.updateMatrixWorld(true);
-      const eye = new T.Vector3(0, METAL_PULL_EYE_Y, 0).applyMatrix4(tab.matrixWorld);
-      const hang = new T.Vector3(0, METAL_PULL_EYE_Y - 5.5, 3.8).applyMatrix4(tab.matrixWorld);
-      const tl = 14, tw = 5.2, tipX = x0 + d * 3.5, tTop = hang.y - 3.5, tipZ = Math.max(hang.z + 2.5, 9);
-      addZipPullCord3D(pouch, tab, cordMat, tpuMat, tipX, tTop, tipZ, tl, tw, tpuOn);
+      addAquaguardPull3D(pouch, {
+        sliderMat, cordMat, tpuMat, x0,
+        bodyY: topY, bodyZ: 0,
+        noseFlip: d > 0,
+        cordZ0: 4.5,
+        cordOn, tpuOn,
+        tipX: x0 + d * 3.5, tipY: topY - 8, tipZ: 9.5,
+        tl: 14, tw: 5.2,
+      });
     });
 
     Object.assign(three, { front, back, tapeMat, sliderMat, cordMat, tpuMat, boxMats: null });

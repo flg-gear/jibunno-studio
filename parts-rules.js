@@ -26,11 +26,10 @@
     return base.concat([{ name: PART_NONE.name, hex: PART_NONE.hex, none: true }]);
   }
 
-  /* パラコード「なし」は、スライダー引き手用途のボックスポーチのみ。
-     フラットも引き手にパラコードを使うが、仕様上はボックスのみ許可。
+  /* パラコード「なし」は、スライダー引き手用途のフラット／ボックスのみ。
      巾着／缶／クッカー／STACK35 など口収束用のパラコードには付けない。 */
   function allowsCordNone(p) {
-    return !!(p && p.shape === 'box');
+    return !!(p && (p.shape === 'box' || p.shape === 'flat'));
   }
 
   function productPartFamily(p) {
