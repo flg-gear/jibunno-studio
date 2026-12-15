@@ -637,6 +637,29 @@ const PRODUCTS = [
     parts: zipperParts(),
   },
   {
+    id: '169470016',
+    oldIds: ['A3FLAT', '145634814'],   /* 仮ID／旧BASEカスタムオーダー */
+    name: 'A3-FRAME フラットポーチ',
+    price: 5900,                          /* 本体＝DCF 1.0oz・1.43oz（同価格）。DCFハイブリッドはBASEのオプション「素材」で＋1,000円（計6,900円） */
+    priceLabel: 'DCF 1.0oz・1.43oz ¥5,900／DCFハイブリッド ¥6,900',
+    url: 'https://shop.flg-gear.jp/items/169470016',
+    shape: 'flat',
+    note: '仕上がり 約 横26cm × 縦21cm／表・裏の2面にプリントします。生地は279×432mm。作り方はA4-FRAME フラットポーチと同じです。',
+    sides: [
+      { key: 'front', label: '表面', w: 279, h: 216 },
+      { key: 'back',  label: '裏面', w: 279, h: 216 },
+    ],
+    /* 縫い代：ファスナー側（各面の上端）10mm、左右7mm。下端は折り目なので縫い代なし（A4フラットと同じ） */
+    finish: { x: 7, y: 10, w: 265, h: 206, r: 2 },
+    /* 入稿：A3縦1枚（279×432mm）。上半分に表面、下半分に裏面を180°回転して配置し、下端（中央）で折る */
+    thumb: 'assets/thumbs/flat_a3.jpg?v=202612151750',
+    sheet: { w: 279, h: 432, cut:{poly:[[0,0],[279,0],[279,432],[0,432]]}, place: [ { key: 'front', x: 0, y: 0, rot: 0 }, { key: 'back', x: 0, y: 216, rot: 180 } ] },
+    safe: 6,
+    zipper: 'top',
+    stitches: [ [[7, 7], [272, 7]] ],
+    parts: zipperParts(),
+  },
+  {
     id: 'A4DRAWSTRING',
     oldIds: ['168980004'],   /* BASE商品ページからの初期選択 */
     name: 'A4-FRAME 巾着',
