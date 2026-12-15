@@ -365,7 +365,12 @@
     const traySize = Math.max(state.product.sides[0].w, state.product.sides[0].h);
     const canSize = three.shape === 'can' ? Math.max(state.product.sides[1].w, state.product.sides[0].h) : 0;
     const sackH = state.stackHeight || 190;
-    three.home = three.shape === 'drawstring' ? { yaw: -0.58, pitch: 0.2, dist: 410 }
+    three.home = three.shape === 'drawstring'
+      ? { yaw: -0.58, pitch: 0.2, dist: (() => {
+          const s = state.product.sides[0];
+          const H = Math.max(40, s.w - 15);
+          return Math.max(410, H * 2.15);
+        })() }
       : three.shape === 'stackSack' ? { yaw: -0.48, pitch: 0.18, dist: Math.max(500, sackH * 3) }
       : three.shape === 'can' ? { yaw: 0.35, pitch: 0.42, dist: canSize * 3.1 }
       : three.shape === 'fieldLeg' ? { yaw: 0.48, pitch: 0.48, dist: 135 }
@@ -585,13 +590,16 @@
       knot.position.set(eye.x, knotY, botZ); knot.castShadow = true; root.add(knot);
     }
   }
+  function drawstringHalfMm() {
+    return Math.max(1, state.product.sides[0].h / 2);
+  }
   function drawstringPanelCanvas(key, half, px = 5) {
-    const s = state.product.sides[0], src = document.createElement('canvas');
+    const s = state.product.sides[0], halfMm = drawstringHalfMm(), src = document.createElement('canvas');
     src.width = Math.round(s.w * px); src.height = Math.round(s.h * px);
     const sc = src.getContext('2d'); sc.fillStyle = '#f3eee2'; sc.fillRect(0, 0, src.width, src.height); sc.setTransform(px, 0, 0, px, 0, 0); drawSide(sc, key);
-    const out = document.createElement('canvas'); out.width = Math.round(139.5 * px); out.height = Math.round(216 * px);
+    const out = document.createElement('canvas'); out.width = Math.round(halfMm * px); out.height = Math.round(s.w * px);
     const c = out.getContext('2d'); c.translate(out.width, 0); c.rotate(Math.PI / 2);
-    c.drawImage(src, 0, half * 139.5 * px, src.width, 139.5 * px, 0, 0, src.width, 139.5 * px);
+    c.drawImage(src, 0, half * halfMm * px, src.width, halfMm * px, 0, 0, src.width, halfMm * px);
     // 2枚目は中央で折り返した裏面。上下を保ったまま左右だけ返し、折り目で柄を続ける。
     if (half) {
       const folded = document.createElement('canvas'); folded.width = out.width; folded.height = out.height;
@@ -608,7 +616,9 @@
   }
   function buildDrawstring(pouch, fabric) {
     // 添付の実物サンプルに合わせ、3Dでも袋の奥行きを作らず完全な平面にする。
-    const W = 132, H = 196, D = 0;
+    // 仕上がり寸法は生地サイズから算出（A4:216×279 → 約132×196、A3:279×432 → 約209×264）。
+    const s0 = state.product.sides[0], fold = 15, seam = 7;
+    const W = Math.max(40, s0.h / 2 - seam), H = Math.max(40, s0.w - fold), D = 0;
     three.ground.position.y = -H / 2 - 1;
     // 生地本体は前後の印刷面を同一平面上に置き、立体的な胴・マチを作らない。
     const front = fabric(), back = fabric(); front.side = back.side = T.DoubleSide;

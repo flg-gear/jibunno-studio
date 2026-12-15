@@ -656,6 +656,24 @@ const PRODUCTS = [
     parts: drawcordParts(),
   },
   {
+    id: 'A3DRAWSTRING',
+    name: 'A3-FRAME 巾着',
+    price: 5900,
+    priceLabel: 'DCF 1.0oz・1.43oz ¥5,900',
+    noHybrid: true,
+    url: '',   /* BASE登録後に商品URLを入れる */
+    shape: 'drawstring',
+    thumb: 'assets/thumbs/drawstring_a3.jpg?v=202612151340',
+    note: '仕上がり目安 約 縦26cm × 横21cm／チャンファーのない長方形です。生地は279×432mm。作り方はA4-FRAME 巾着と同じで、上部を折り返してパラコードを通し、側面を縫い合わせます。',
+    sides: [{ key: 'sheet', label: '全面', w: 279, h: 432 }],
+    finish: { x: 15, y: 7, w: 257, h: 418, r: 0 },
+    safe: 3,
+    sheet: { w: 279, h: 432, label: '全面シート', cut:{poly:[[0,0],[279,0],[279,432],[0,432]]}, place:[{key:'sheet',x:0,y:0,rot:0}], marks:{ys:[216],len:6,inset:0} },
+    folds: { h: [216], v: [] },
+    stitches: [ [[25, 7], [25, 425]] ],
+    parts: drawcordParts(),
+  },
+  {
     id: '168876366',
     oldIds: ['145634756'],   /* 2026-12-11 BASEで新規登録し直す前のID（古いリンク・下書き用） */
     name: 'A4-FRAME ボックスポーチ',
@@ -1448,7 +1466,7 @@ function selectProduct(i) {
   $('placeHint').textContent = state.product.shape === 'stackSack'
     ? '側面と底面を別々に編集します。底面タブには添付形状のカットラインが表示されます。'
     : state.product.shape === 'drawstring'
-    ? '216×279mmの全面シートにデザインします。中央の折り目と、上端から15mm折り返して10mm下を縫うパラコード通しを表示します。'
+    ? `${state.product.sides[0].w}×${state.product.sides[0].h}mmの全面シートにデザインします。中央の折り目と、上端から15mm折り返して10mm下を縫うパラコード通しを表示します。`
     : state.product.cooker
     ? '側面は扇形の1枚の生地を筒にします（上の弧が入口、下の弧が底との縫い目です）。左右の端はつながり、真ん中あたりが正面に来ます。寸法を変えると生地の形が変わり、画像と文字も合わせて動きます。底面は入れなくても注文できます（生地の色のままになります）。'
     : state.product.shape === 'can'
@@ -2676,14 +2694,19 @@ function drawTpuFrame2D(c, cx, t0, tw, tl, color) {
   c.fillStyle = color; c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 0.4;
   c.beginPath(); c.roundRect(cx - tw / 2, t0, tw, tl, 2.2); c.roundRect(cx - 1.6, t0 + 3, 3.2, tl - 6, 1.4); c.fill('evenodd'); c.stroke();
 }
+function drawstringFinishMm() {
+  const s = state.product.sides[0], fold = CAN.fold, seam = CAN.seam;
+  return { W: Math.max(40, s.h / 2 - seam), H: Math.max(40, s.w - fold), panelW: s.h / 2, panelH: s.w };
+}
 function renderDrawstringPreview() {
-  const K=3,p=state.product,s=p.sides[0],pad=30,w=132,h=196,depth=7,top=15;
+  const K=3,p=state.product,s=p.sides[0],pad=30,depth=7,top=15;
+  const { W: w, H: h, panelW, panelH } = drawstringFinishMm();
   preview.width=(w+depth+pad*2)*K; preview.height=(h+pad*2+18)*K;
   const c=pctx; c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,preview.width,preview.height); c.setTransform(K,0,0,K,0,0);
   const cordOn=!isPartNone('cord'), tpuOn=cordOn&&!isPartNone('tpu');
   const x=pad,y=pad,cord=cordOn?p.parts.find(q=>q.key==='cord').colors[state.colors.cord].hex:null,tpu=tpuOn?(p.parts.find(q=>q.key==='tpu').colors[state.colors.tpu]?.hex||'#888'):null,thread=p.parts.find(q=>q.key==='thread').colors[state.colors.thread].hex;
   const px=2,full=mkCanvas(s.w*px,s.h*px),fc=full.getContext('2d');fc.fillStyle='#e9e6dc';fc.fillRect(0,0,full.width,full.height);fc.setTransform(px,0,0,px,0,0);drawSide(fc,s.key);
-  const panel=mkCanvas(139.5*px,216*px),pc=panel.getContext('2d');pc.translate(panel.width,0);pc.rotate(Math.PI/2);pc.drawImage(full,0,0,full.width,Math.round(139.5*px),0,0,full.width,Math.round(139.5*px));
+  const panel=mkCanvas(panelW*px,panelH*px),pc=panel.getContext('2d');pc.translate(panel.width,0);pc.rotate(Math.PI/2);pc.drawImage(full,0,0,full.width,Math.round(panelW*px),0,0,full.width,Math.round(panelW*px));
   const rx=x+w-2,by=y+h;
   c.save();c.shadowColor='rgba(0,0,0,.2)';c.shadowBlur=8;c.shadowOffsetY=4;c.fillStyle='rgba(0,0,0,.1)';c.beginPath();c.ellipse(x+w/2+3,by,w*.51,4,0,0,Math.PI*2);c.fill();c.restore();
   // 動画の実物に合わせ、胴は平らな長方形。底角だけごく小さく丸め、面取りはしない。
@@ -2713,7 +2736,7 @@ function renderDrawstringPreview() {
     }
   }
   c.strokeStyle='rgba(45,40,34,.42)';c.lineWidth=.65;body();c.stroke();
-  c.fillStyle='#555';c.font='5px sans-serif';c.textAlign='center';c.fillText('完成イメージ（A4-FRAME 巾着）',x+w/2,y+h+10);c.textAlign='start';
+  c.fillStyle='#555';c.font='5px sans-serif';c.textAlign='center';c.fillText(`完成イメージ（${p.name}）`,x+w/2,y+h+10);c.textAlign='start';
 }
 
 /* ---------- ボックスポーチ：シートから各面の画像を作る ---------- */
@@ -3900,6 +3923,6 @@ $('saveReceiptImg').onclick = () => {
 window.addEventListener('resize', () => renderPreview());
 init();
 </script>
-<script src="viewer.js?v=202612151300_nophoto"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=202612151340_a3draw"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>
