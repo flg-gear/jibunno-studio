@@ -518,7 +518,7 @@ const EXPORT_DPI = 300;
 /* パーツごとのカラー（先頭が標準色）。色は 2026-12-10 にいただいた実物写真から取った色（名前は仮。変更可）
    パラコードつまみ（旧称TPUつまみ）は在庫読込時に末尾へ「なし」。パラコードの「なし」はフラット／ボックス（allowsCordNone）。
    パラコード「なし」時は取り付け箇所がないため パラコードつまみ も強制で「なし」（enforceTpuNoneWhenCordNone）。
-   フラットの側面つまみはナイロンテープ／TPU色。TPU色はパラコードつまみと独立して選べる（在庫カタログ共通）。 */
+   フラット／ボックスの側面つまみはナイロンテープ／TPU色。TPU色はパラコードつまみと独立して選べる（在庫カタログ共通）。 */
 const CORD_COLORS = [
   { name: 'ブラック', hex: '#2e2d30' }, { name: 'ホワイト', hex: '#eeeae0' }, { name: '蓄光グリーン', hex: '#e6ebc6' },
   { name: 'グレー', hex: '#7d7977' }, { name: 'コヨーテ', hex: '#b39473' }, { name: 'ブラウン', hex: '#5c483d' },
@@ -560,7 +560,7 @@ function sideTabColorsFrom(tpuColors) {
 }
 /* 商品ファミリーごとのパーツ構成（並びは parts-rules.js の PART_ORDER に合わせる） */
 const tpuPart = () => ({ key: 'tpu', label: 'パラコードつまみ', colors: [] });
-/* フラット側面：ナイロンテープ（標準）＋TPU各色（パラコードつまみとは独立） */
+/* フラット／ボックス側面：ナイロンテープ（標準）＋TPU各色（パラコードつまみとは独立） */
 const sideTabPart = () => ({ key: 'sideTab', label: '側面つまみ', colors: sideTabColorsFrom(TPU_CATALOG) });
 const cordPart = (productLike) => ({
   key: 'cord',
@@ -568,9 +568,9 @@ const cordPart = (productLike) => ({
   colors: allowsCordNone(productLike) ? withNoneOption(CORD_COLORS) : CORD_COLORS.slice(),
 });
 const zipperParts = () => orderedPartsForProduct({ shape: 'flat' }, [STD_PARTS[0], STD_PARTS[1], cordPart({ shape: 'flat' }), THREAD, tpuPart(), sideTabPart()]);
-const boxParts = () => orderedPartsForProduct({ shape: 'box' }, [STD_PARTS[0], STD_PARTS[1], cordPart({ shape: 'box' }), THREAD, tpuPart()]);
+const boxParts = () => orderedPartsForProduct({ shape: 'box' }, [STD_PARTS[0], STD_PARTS[1], cordPart({ shape: 'box' }), THREAD, tpuPart(), sideTabPart()]);
 const drawcordParts = () => orderedPartsForProduct({ shape: 'drawstring' }, [cordPart({ shape: 'drawstring' }), THREAD, tpuPart()]);
-/* 側面つまみの見た目（フラット以外はナイロン固定扱い） */
+/* 側面つまみの見た目（パーツ無し商品はナイロン固定扱い） */
 function sideTabVisual() {
   const st = partChoice('sideTab');
   if (st.missing || !st.color || st.color.nylon) return { kind: 'nylon', hex: '#151515' };
@@ -2569,8 +2569,11 @@ function syncPartSwatches() {
     if (pt.key === 'sideTab') {
       const status = document.querySelector('[data-part-status="sideTab"]');
       if (status) {
+        const box = state.product?.shape === 'box';
         status.textContent = selected?.nylon
-          ? '10mm幅のナイロンテープを側面の縫い目（上端付近）に入れます。'
+          ? (box
+            ? '10mm幅のナイロンテープをファスナー終端の側面に入れます。'
+            : '10mm幅のナイロンテープを側面の縫い目（上端付近）に入れます。')
           : 'TPUの色はパラコードつまみとは別に選べます。';
       }
     }
@@ -2916,16 +2919,28 @@ function boxFaces(k, opt = {}) {
       c.strokeStyle = 'rgba(0,0,0,.42)'; c.lineWidth = 0.35;
       c.beginPath(); c.moveTo(n1 + b.zip / 2, 0); c.lineTo(n1 + b.zip / 2, h2 - 3); c.stroke();
     }
-    // ナイロンの持ち手（幅10mm）：ファスナーの終わり（端の面の中央）から下へ
+    // 側面つまみ：ファスナーの終わり（端の面の中央）から下へ（ナイロン／TPU）
     if (opt.sliders || opt.nylonTabs) {
+      const vis = sideTabVisual();
       const tx = n1 + b.zip / 2 - 5;
-      c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(tx + 0.7, h2 - 1.5 + 0.7, 10, 12);
-      c.fillStyle = '#1a1a1a';
-      c.beginPath();
-      c.moveTo(tx, h2 - 1.5); c.lineTo(tx + 10, h2 - 1.5);
-      c.lineTo(tx + 9.2, h2 + 10); c.lineTo(tx + 0.8, h2 + 10); c.closePath(); c.fill();
-      c.strokeStyle = 'rgba(255,255,255,.2)'; c.lineWidth = 0.3;
-      c.strokeRect(tx + 0.9, h2 - 0.5, 8.2, 9.5);
+      if (vis.kind === 'nylon') {
+        c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(tx + 0.7, h2 - 1.5 + 0.7, 10, 12);
+        c.fillStyle = vis.hex;
+        c.beginPath();
+        c.moveTo(tx, h2 - 1.5); c.lineTo(tx + 10, h2 - 1.5);
+        c.lineTo(tx + 9.2, h2 + 10); c.lineTo(tx + 0.8, h2 + 10); c.closePath(); c.fill();
+        c.strokeStyle = 'rgba(255,255,255,.2)'; c.lineWidth = 0.3;
+        c.strokeRect(tx + 0.9, h2 - 0.5, 8.2, 9.5);
+      } else {
+        const cx = n1 + b.zip / 2, cy = h2 + 4.2;
+        c.fillStyle = 'rgba(0,0,0,.18)';
+        c.beginPath(); c.ellipse(cx + 0.5, cy + 0.5, 4.4, 3.1, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = vis.hex;
+        c.beginPath(); c.ellipse(cx, cy, 4.4, 3.1, 0, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 0.35; c.stroke();
+        c.fillStyle = 'rgba(255,255,255,.35)';
+        c.beginPath(); c.ellipse(cx - 1, cy - 0.8, 1.5, 0.9, 0, 0, Math.PI * 2); c.fill();
+      }
     }
     // 縫い目（中央の横線）。折り込みのXシワはイラストでは角張って見えるので省略可
     c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 0.45;
@@ -3323,43 +3338,49 @@ function renderBoxPreview() {
     });
     c.restore();
   };
-  /* 端のナイロン持ち手（幅約10mm）：ファスナー終端から外へ少し出して下へ垂らす */
-  const drawNylonHandle = (ox, oy, onRight) => {
+  /* 端の側面つまみ：ファスナー終端から外へ少し出して下へ（ナイロン／TPU） */
+  const drawBoxSideTab = (ox, oy, onRight) => {
     c.save(); c.setTransform(K, 0, 0, K, 0, 0);
+    const vis = sideTabVisual();
     const zyTex = (p.box.topF[1] - p.box.topF[0] + p.box.zip / 2) / D;
     const zipV = onRight ? zyTex : 1 - zyTex;
-    // 端の面：上面の端 → 下へ。持ち手はファスナー高さから外へ
-    let anchor, outX, tipY;
+    let anchor, outX;
     if (onRight) {
       const [ax, ay] = topPt(ox, oy, 0.995, zipV, false);
       anchor = [ax, ay];
       outX = ox + L + dx * (1 - zipV) + 7;
-      tipY = ay + 13;
     } else {
-      // 側面Bの見える端（右）も endL を右に貼っているので同様に右外側へ
       const [ax, ay] = topPt(ox, oy, 0.005, zipV, true);
-      // end face right edge in B view ≈ FR..BR
       anchor = [ox + L + dx * zipV, ay];
       outX = ox + L + dx * zipV + 7;
-      tipY = ay + 13;
     }
-    const tw = 9.5, th = 12;
     const x0 = outX - 1.5, y0 = anchor[1] - 1;
-    // 影
-    c.fillStyle = 'rgba(40,36,30,.18)';
-    c.beginPath();
-    c.moveTo(x0 + 1, y0 + 1); c.lineTo(x0 + tw + 1, y0 + 1);
-    c.lineTo(x0 + tw - 0.4, y0 + th + 1); c.lineTo(x0 + 1.4, y0 + th + 1); c.closePath(); c.fill();
-    // 本体（わずかに先細り）
-    c.fillStyle = '#181818';
-    c.beginPath();
-    c.moveTo(x0, y0); c.lineTo(x0 + tw, y0);
-    c.lineTo(x0 + tw - 0.8, y0 + th); c.lineTo(x0 + 0.8, y0 + th); c.closePath(); c.fill();
-    c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 0.35;
-    c.strokeRect(x0 + 1.1, y0 + 1.2, tw - 2.2, th - 3.2);
-    // 付け根の接続（ファスナー端から）
-    c.strokeStyle = 'rgba(20,20,20,.55)'; c.lineWidth = 1.1; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(anchor[0], anchor[1]); c.lineTo(x0 + tw * 0.5, y0 + 0.5); c.stroke();
+    if (vis.kind === 'nylon') {
+      const tw = 9.5, th = 12;
+      c.fillStyle = 'rgba(40,36,30,.18)';
+      c.beginPath();
+      c.moveTo(x0 + 1, y0 + 1); c.lineTo(x0 + tw + 1, y0 + 1);
+      c.lineTo(x0 + tw - 0.4, y0 + th + 1); c.lineTo(x0 + 1.4, y0 + th + 1); c.closePath(); c.fill();
+      c.fillStyle = vis.hex;
+      c.beginPath();
+      c.moveTo(x0, y0); c.lineTo(x0 + tw, y0);
+      c.lineTo(x0 + tw - 0.8, y0 + th); c.lineTo(x0 + 0.8, y0 + th); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 0.35;
+      c.strokeRect(x0 + 1.1, y0 + 1.2, tw - 2.2, th - 3.2);
+      c.strokeStyle = 'rgba(20,20,20,.55)'; c.lineWidth = 1.1; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(anchor[0], anchor[1]); c.lineTo(x0 + tw * 0.5, y0 + 0.5); c.stroke();
+    } else {
+      const cx = outX + 3.2, cy = y0 + 5;
+      c.fillStyle = 'rgba(40,36,30,.16)';
+      c.beginPath(); c.ellipse(cx + 0.5, cy + 0.5, 4.6, 3.2, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = vis.hex;
+      c.beginPath(); c.ellipse(cx, cy, 4.6, 3.2, 0, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 0.35; c.stroke();
+      c.fillStyle = 'rgba(255,255,255,.35)';
+      c.beginPath(); c.ellipse(cx - 1.1, cy - 0.9, 1.6, 0.95, 0, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = 'rgba(20,20,20,.45)'; c.lineWidth = 1.0; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(anchor[0], anchor[1]); c.lineTo(cx - 3.2, cy - 0.5); c.stroke();
+    }
     c.restore();
   };
 
@@ -3388,7 +3409,7 @@ function renderBoxPreview() {
       strokeSoft(FL, FR, BR, BL, 0.12, Rtop, 1.0);
       strokeSoft(FR, BR, BRb, FRb, 0.16, Rend, 1.2);
       drawZipAndPulls(ox, oy, false);
-      drawNylonHandle(ox, oy, true);
+      drawBoxSideTab(ox, oy, true);
     } else {
       put(F.back, FL, FR, FLb, null, Rfront, 2.4);
       put(F.top, FR, FL, BR, 'rgba(255,255,255,.06)', Rtop, 1.2);
@@ -3397,7 +3418,7 @@ function renderBoxPreview() {
       strokeSoft(FL, FR, BR, BL, 0.12, Rtop, 1.0);
       strokeSoft(FR, BR, BRb, FRb, 0.16, Rend, 1.2);
       drawZipAndPulls(ox, oy, true);
-      drawNylonHandle(ox, oy, false);
+      drawBoxSideTab(ox, oy, false);
     }
     c.save(); c.setTransform(K, 0, 0, K, 0, 0);
     c.fillStyle = '#6a6560'; c.font = '5.2px sans-serif'; c.textAlign = 'center';
@@ -4000,6 +4021,6 @@ $('saveReceiptImg').onclick = () => {
 window.addEventListener('resize', () => renderPreview());
 init();
 </script>
-<script src="viewer.js?v=202612151935_sidetaby"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=202612151945_boxsidetab"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>

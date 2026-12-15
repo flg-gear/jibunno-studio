@@ -461,7 +461,7 @@
     const hole = new T.Path(); rr(hole, -1.9, -tl + 3.5, 3.8, tl - 7, 1.6); sh.holes.push(hole);
     return new T.Mesh(new T.ExtrudeGeometry(sh, { depth: 2.4, bevelEnabled: true, bevelThickness: 0.4, bevelSize: 0.4, bevelSegments: 2 }), tpuMat);
   }
-  /* フラット側面の楕円TPUつまみ（縫い目から外へ飛び出す半楕円。色はパラコードつまみ連動） */
+  /* 側面の楕円TPUつまみ（縫い目から外へ飛び出す半楕円。色は側面つまみで独立選択） */
   function makeSideTabTpu3D(mat) {
     const sh = new T.Shape(), rx = 4.8, ry = 5.4;
     sh.moveTo(0, -ry);
@@ -948,13 +948,26 @@
     pouch.add(new T.Mesh(ribbon(b.zip, 0.25), tapeMat));
     // 止水：歯の帯は出さず、細い切れ目のみ
     pouch.add(new T.Mesh(ribbon(0.55, 0.55), new T.MeshStandardMaterial({ color: 0x1a0a0a, roughness: 0.85, side: T.DoubleSide })));
-    const tabMat = new T.MeshStandardMaterial({ color: 0x141414, roughness: 0.8 });
-    // ナイロンのプルタブ（幅10mm）：端の面の中央、ファスナーの終わり（縁）から外へ出る
-    [-1, 1].forEach((s) => {
-      const t = new T.Mesh(new T.BoxGeometry(11, 2.2, 10), tabMat);
-      t.position.set(s * (L / 2 + PUFF + 4.5), -1.5, zc); t.rotation.z = s * -0.45; t.castShadow = true; pouch.add(t);
+    // 側面つまみ：端の面の中央、ファスナーの終わり（縁）から外へ（ナイロン／TPU）
+    const sideVis = sideTabVis3d();
+    const sideTabMat = new T.MeshStandardMaterial({
+      color: sideVis.hex, roughness: sideVis.kind === 'tpu' ? 0.42 : 0.8,
+      transparent: sideVis.kind === 'tpu', opacity: sideVis.kind === 'tpu' ? 0.9 : 1,
     });
-    Object.assign(three, { boxMats: mats, boxKeys: keys, sliderMat, cordMat, tpuMat, tapeMat, front: null, back: null });
+    [-1, 1].forEach((s) => {
+      if (sideVis.kind === 'nylon') {
+        const t = new T.Mesh(new T.BoxGeometry(11, 2.2, 10), sideTabMat);
+        t.position.set(s * (L / 2 + PUFF + 4.5), -1.5, zc); t.rotation.z = s * -0.45; t.castShadow = true; pouch.add(t);
+      } else {
+        const t = makeSideTabTpu3D(sideTabMat);
+        t.position.set(s * (L / 2 + PUFF + 0.4), -1.5, zc);
+        t.rotation.order = 'YZX';
+        t.rotation.y = s > 0 ? 0 : Math.PI;
+        t.rotation.z = s * -0.35;
+        pouch.add(t);
+      }
+    });
+    Object.assign(three, { boxMats: mats, boxKeys: keys, sliderMat, cordMat, tpuMat, tapeMat, sideTabMat, front: null, back: null });
   }
 
   /* マルチトレー：シートの各部分（底・側面・四隅の耳）をそれぞれ立ち上げた位置に置く。テクスチャはシート全体1枚 */
@@ -1190,6 +1203,14 @@
       applyPartMat(three.cordMat, 'cord');
       if (three.tpuMat) applyPartMat(three.tpuMat, 'tpu', { roughness: 0.48 });
       applyPartMat(three.tapeMat, 'tape', { roughness: 0.72 });
+      if (three.sideTabMat) {
+        const vis = sideTabVis3d();
+        three.sideTabMat.color.set(vis.hex);
+        three.sideTabMat.roughness = vis.kind === 'tpu' ? 0.42 : 0.8;
+        three.sideTabMat.transparent = vis.kind === 'tpu';
+        three.sideTabMat.opacity = vis.kind === 'tpu' ? 0.9 : 1;
+        three.sideTabMat.needsUpdate = true;
+      }
       dimFabricMats(three.boxMats);
       return;
     }
