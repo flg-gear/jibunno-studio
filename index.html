@@ -2823,11 +2823,13 @@ function boxFaces(k, opt = {}) {
       c.fillStyle = '#161616'; c.fillRect(tx, h2 - 2, 10, 11);
       c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = 0.3; c.strokeRect(tx + 0.8, h2 - 1.2, 8.4, 9.4);
     }
-    // 縫い目（中央の横線）と、折り込みのシワ
-    c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 0.5;
-    c.beginPath(); c.moveTo(0, h2); c.lineTo(D, h2); c.stroke();
-    c.strokeStyle = 'rgba(0,0,0,.14)'; c.lineWidth = 0.4;
-    [[0, 0, 1], [D, 0, -1], [0, H, 1], [D, H, -1]].forEach(([x, y, d]) => { c.beginPath(); c.moveTo(x, y); c.lineTo(x + d * h2 * 0.9, h2); c.stroke(); });
+    // 縫い目（中央の横線）。折り込みのXシワはイラストでは角張って見えるので省略可
+    c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 0.45;
+    c.beginPath(); c.moveTo(1.5, h2); c.lineTo(D - 1.5, h2); c.stroke();
+    if (!opt.softEnds) {
+      c.strokeStyle = 'rgba(0,0,0,.12)'; c.lineWidth = 0.35;
+      [[0, 0, 1], [D, 0, -1], [0, H, 1], [D, H, -1]].forEach(([x, y, d]) => { c.beginPath(); c.moveTo(x, y); c.lineTo(x + d * h2 * 0.9, h2); c.stroke(); });
+    }
     return cv;
   };
   out.endR = end(true); out.endL = end(false);
@@ -3069,7 +3071,7 @@ function renderCanPreview() {
 function renderBoxPreview() {
   const p = state.product, K = 3, kf = 5;
   const { L, H, D } = boxDims();
-  const F = boxFaces(kf, { sliders: false, skipTopHardware: true });
+  const F = boxFaces(kf, { sliders: false, skipTopHardware: true, softEnds: true });
   const tape = p.parts.find((x) => x.key === 'tape').colors[state.colors.tape].hex;
   const slider = p.parts.find((x) => x.key === 'slider').colors[state.colors.slider].hex;
   const cordOn = !isPartNone('cord'), tpuOn = cordOn && !isPartNone('tpu');
@@ -3088,30 +3090,44 @@ function renderBoxPreview() {
   bg.addColorStop(0, '#f3f1eb'); bg.addColorStop(1, '#e5e2da');
   c.fillStyle = bg; c.fillRect(0, 0, preview.width, preview.height);
 
-  /* 角をわずかに膨らませた四辺形パス（硬い箱に見えないように） */
-  const softQuad = (p0, p1, p2, p3, bulge = 1.2) => {
-    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    const out = (a, b, amt) => {
-      const m = mid(a, b), nx = b[1] - a[1], ny = a[0] - b[0], len = Math.hypot(nx, ny) || 1;
-      return [m[0] + (nx / len) * amt, m[1] + (ny / len) * amt];
+  /* 角を丸めた四辺形（頂点を通らず、縫製ポーチの角丸に近づける） */
+  const roundQuad = (p0, p1, p2, p3, cornerR = 8, edgeBulge = 0) => {
+    const along = (a, b, dist) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+      const t = Math.min(Math.max(dist, 0), len * 0.42) / len;
+      return [a[0] + dx * t, a[1] + dy * t];
     };
-    const e01 = out(p0, p1, bulge), e12 = out(p1, p2, bulge), e23 = out(p2, p3, bulge), e30 = out(p3, p0, bulge);
+    const midOut = (a, b, amt) => {
+      if (!amt) return null;
+      const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      const nx = b[1] - a[1], ny = a[0] - b[0], len = Math.hypot(nx, ny) || 1;
+      return [mx + (nx / len) * amt, my + (ny / len) * amt];
+    };
+    const a01 = along(p0, p1, cornerR), a10 = along(p1, p0, cornerR);
+    const a12 = along(p1, p2, cornerR), a21 = along(p2, p1, cornerR);
+    const a23 = along(p2, p3, cornerR), a32 = along(p3, p2, cornerR);
+    const a30 = along(p3, p0, cornerR), a03 = along(p0, p3, cornerR);
+    const e01 = midOut(a01, a10, edgeBulge), e12 = midOut(a12, a21, edgeBulge);
+    const e23 = midOut(a23, a32, edgeBulge), e30 = midOut(a30, a03, edgeBulge);
     c.beginPath();
-    c.moveTo(p0[0], p0[1]);
-    c.quadraticCurveTo(e01[0], e01[1], p1[0], p1[1]);
-    c.quadraticCurveTo(e12[0], e12[1], p2[0], p2[1]);
-    c.quadraticCurveTo(e23[0], e23[1], p3[0], p3[1]);
-    c.quadraticCurveTo(e30[0], e30[1], p0[0], p0[1]);
+    c.moveTo(a03[0], a03[1]);
+    c.quadraticCurveTo(p0[0], p0[1], a01[0], a01[1]);
+    if (e01) c.quadraticCurveTo(e01[0], e01[1], a10[0], a10[1]); else c.lineTo(a10[0], a10[1]);
+    c.quadraticCurveTo(p1[0], p1[1], a12[0], a12[1]);
+    if (e12) c.quadraticCurveTo(e12[0], e12[1], a21[0], a21[1]); else c.lineTo(a21[0], a21[1]);
+    c.quadraticCurveTo(p2[0], p2[1], a23[0], a23[1]);
+    if (e23) c.quadraticCurveTo(e23[0], e23[1], a32[0], a32[1]); else c.lineTo(a32[0], a32[1]);
+    c.quadraticCurveTo(p3[0], p3[1], a30[0], a30[1]);
+    if (e30) c.quadraticCurveTo(e30[0], e30[1], a03[0], a03[1]); else c.lineTo(a03[0], a03[1]);
     c.closePath();
   };
-  const put = (img, p0, p1, p2, shade, bulge = 1.1) => {
-    // (0,0)->p0, (w,0)->p1, (0,h)->p2 の平行四辺形。第四頂点は p1+(p2-p0)
+  const put = (img, p0, p1, p2, shade, cornerR = 9, edgeBulge = 1.6) => {
     const p3c = [p1[0] + (p2[0] - p0[0]), p1[1] + (p2[1] - p0[1])];
     c.save();
     c.setTransform(K, 0, 0, K, 0, 0);
-    softQuad(p0, p1, p3c, p2, bulge);
+    roundQuad(p0, p1, p3c, p2, cornerR, edgeBulge);
     c.clip();
-    c.fillStyle = '#e9e6dc'; softQuad(p0, p1, p3c, p2, bulge); c.fill();
+    c.fillStyle = '#e9e6dc'; roundQuad(p0, p1, p3c, p2, cornerR, edgeBulge); c.fill();
     c.transform((p1[0] - p0[0]) / img.width, (p1[1] - p0[1]) / img.width, (p2[0] - p0[0]) / img.height, (p2[1] - p0[1]) / img.height, p0[0], p0[1]);
     if ('filter' in c) c.filter = 'saturate(0.9) contrast(0.95) sepia(0.06)';
     c.globalAlpha = 0.96;
@@ -3126,10 +3142,10 @@ function renderBoxPreview() {
     c.fillStyle = g; c.fillRect(0, 0, img.width, img.height);
     c.restore();
   };
-  const strokeSoft = (p0, p1, p2, p3, alpha = 0.2) => {
+  const strokeSoft = (p0, p1, p2, p3, alpha = 0.16, cornerR = 9, edgeBulge = 1.2) => {
     c.save(); c.setTransform(K, 0, 0, K, 0, 0);
-    softQuad(p0, p1, p2, p3, 1.0);
-    c.strokeStyle = `rgba(48,44,38,${alpha})`; c.lineWidth = 0.45; c.stroke();
+    roundQuad(p0, p1, p2, p3, cornerR, edgeBulge);
+    c.strokeStyle = `rgba(48,44,38,${alpha})`; c.lineWidth = 0.4; c.stroke();
     c.restore();
   };
   const topPt = (ox, oy, u, v, flip) => {
@@ -3218,21 +3234,24 @@ function renderBoxPreview() {
     c.fill();
     c.restore();
 
+    const Rfront = Math.min(14, L * 0.07, H * 0.12);
+    const Rend = Math.min(11, D * 0.18, H * 0.1);
+    const Rtop = Math.min(10, L * 0.05, D * 0.16);
     if (i === 0) {
-      put(F.front, FL, FR, FLb, null, 1.4);
-      put(F.top, BL, BR, FL, 'rgba(255,255,255,.06)', 0.9);
-      put(F.endR, FR, BR, FRb, 'rgba(0,0,0,.1)', 1.1);
-      strokeSoft(FL, FR, FRb, FLb, 0.16);
-      strokeSoft(FL, FR, BR, BL, 0.14);
-      strokeSoft(FR, BR, BRb, FRb, 0.2);
+      put(F.front, FL, FR, FLb, null, Rfront, 2.4);
+      put(F.top, BL, BR, FL, 'rgba(255,255,255,.06)', Rtop, 1.2);
+      put(F.endR, FR, BR, FRb, 'rgba(0,0,0,.09)', Rend, 1.5);
+      strokeSoft(FL, FR, FRb, FLb, 0.14, Rfront, 2.0);
+      strokeSoft(FL, FR, BR, BL, 0.12, Rtop, 1.0);
+      strokeSoft(FR, BR, BRb, FRb, 0.16, Rend, 1.2);
       drawZipAndPulls(ox, oy, false);
     } else {
-      put(F.back, FL, FR, FLb, null, 1.4);
-      put(F.top, FR, FL, BR, 'rgba(255,255,255,.06)', 0.9);
-      put(F.endL, FR, BR, FRb, 'rgba(0,0,0,.1)', 1.1);
-      strokeSoft(FL, FR, FRb, FLb, 0.16);
-      strokeSoft(FL, FR, BR, BL, 0.14);
-      strokeSoft(FR, BR, BRb, FRb, 0.2);
+      put(F.back, FL, FR, FLb, null, Rfront, 2.4);
+      put(F.top, FR, FL, BR, 'rgba(255,255,255,.06)', Rtop, 1.2);
+      put(F.endL, FR, BR, FRb, 'rgba(0,0,0,.09)', Rend, 1.5);
+      strokeSoft(FL, FR, FRb, FLb, 0.14, Rfront, 2.0);
+      strokeSoft(FL, FR, BR, BL, 0.12, Rtop, 1.0);
+      strokeSoft(FR, BR, BRb, FRb, 0.16, Rend, 1.2);
       drawZipAndPulls(ox, oy, true);
     }
     c.save(); c.setTransform(K, 0, 0, K, 0, 0);
