@@ -95,7 +95,7 @@
     $('threeNote').textContent = nightMode
       ? (hasGlowSelection()
         ? '夜間イメージ：蓄光素材が光って見えます。ドラッグで回転、ホイール・2本指で拡大できます。'
-        : '夜間イメージです。レッグ／TPU／パラコードで蓄光色を選ぶと光って見えます。')
+        : '夜間イメージです。レッグ／パラコードつまみ／側面つまみ／パラコードで蓄光色を選ぶと光って見えます。')
       : 'ドラッグで回転、ホイール・2本指で拡大できます。';
   }
   function applyDayNight() {
@@ -1226,11 +1226,9 @@
       applyPartMat(three.tapeMat, 'tape', { roughness: 0.72 });
       if (three.sideTabMat) {
         const vis = sideTabVis3d();
-        three.sideTabMat.color.set(vis.hex);
-        three.sideTabMat.roughness = vis.kind === 'tpu' ? 0.42 : 0.8;
+        applyPartMat(three.sideTabMat, 'sideTab', { roughness: vis.kind === 'tpu' ? 0.42 : 0.8 });
         three.sideTabMat.transparent = vis.kind === 'tpu';
         three.sideTabMat.opacity = vis.kind === 'tpu' ? 0.9 : 1;
-        three.sideTabMat.needsUpdate = true;
       }
       dimFabricMats(three.boxMats);
       return;
@@ -1246,11 +1244,9 @@
     if (three.tpuMat) applyPartMat(three.tpuMat, 'tpu', { roughness: 0.48 });
     if (three.sideTabMat) {
       const vis = sideTabVis3d();
-      three.sideTabMat.color.set(vis.hex);
-      three.sideTabMat.roughness = vis.kind === 'tpu' ? 0.42 : 0.8;
+      applyPartMat(three.sideTabMat, 'sideTab', { roughness: vis.kind === 'tpu' ? 0.42 : 0.8 });
       three.sideTabMat.transparent = vis.kind === 'tpu';
       three.sideTabMat.opacity = vis.kind === 'tpu' ? 0.9 : 1;
-      three.sideTabMat.needsUpdate = true;
     }
     dimFabricMats([three.front?.mat, three.back?.mat].filter(Boolean));
     if (nightMode) syncNightNote();
