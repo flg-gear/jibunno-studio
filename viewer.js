@@ -474,10 +474,21 @@
     g.translate(0, 0, -1.05); g.computeVertexNormals();
     const m = new T.Mesh(g, mat); m.castShadow = true; return m;
   }
-  /* ボックス用：ナイロン帯と同一向きの横長オーバル（X突き出し・Y薄・Z長） */
+  /* ボックス用：側面から外へ出る横向き半円（直径＝奥行きZ、膨らみ＝外向きX） */
   function makeBoxSideTabTpu3D(mat) {
-    const g = new T.SphereGeometry(1, 28, 18);
-    g.scale(5.5, 1.15, 5.0);
+    const sh = new T.Shape(), rx = 5.2, rz = 5.5;
+    sh.moveTo(0, -rz);
+    for (let i = 0; i <= 24; i++) {
+      const a = -Math.PI / 2 + Math.PI * (i / 24);
+      sh.lineTo(Math.max(0.05, Math.cos(a) * rx), Math.sin(a) * rz);
+    }
+    sh.lineTo(0, rz); sh.lineTo(0, -rz);
+    const g = new T.ExtrudeGeometry(sh, {
+      depth: 2.0, bevelEnabled: true, bevelThickness: 0.28, bevelSize: 0.28, bevelSegments: 2,
+    });
+    g.translate(0, 0, -1.0);
+    // 縦の半円 → 直径をZ（横）へ。縫い目に接する辺は x=0 のまま
+    g.rotateX(Math.PI / 2);
     g.computeVertexNormals();
     const m = new T.Mesh(g, mat); m.castShadow = true; return m;
   }
@@ -963,13 +974,17 @@
     });
     [-1, 1].forEach((s) => {
       if (sideVis.kind === 'nylon') {
+        // 横向き帯（Y薄・Z長・X突き出し）。傾きは控えめ
         const t = new T.Mesh(new T.BoxGeometry(11, 2.2, 10), sideTabMat);
-        t.position.set(s * (L / 2 + PUFF + 4.5), -1.5, zc); t.rotation.z = s * -0.45; t.castShadow = true; pouch.add(t);
-      } else {
-        // ナイロンと同じ位置・回転（横向き）。色と質感だけTPU
-        const t = makeBoxSideTabTpu3D(sideTabMat);
         t.position.set(s * (L / 2 + PUFF + 4.5), -1.5, zc);
-        t.rotation.z = s * -0.45;
+        t.rotation.z = s * -0.18;
+        t.castShadow = true; pouch.add(t);
+      } else {
+        // 端面から外へ横向き半円
+        const t = makeBoxSideTabTpu3D(sideTabMat);
+        t.position.set(s * (L / 2 + PUFF + 0.25), -1.5, zc);
+        if (s < 0) t.rotation.y = Math.PI;
+        t.rotation.z = s * -0.18;
         pouch.add(t);
       }
     });
