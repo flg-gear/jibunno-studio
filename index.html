@@ -446,18 +446,9 @@
       <h2><span class="num">3</span>仕上がりを確認する</h2>
       <div class="tabs" id="viewTabs">
         <button data-view="illust" class="active">イラスト</button>
-        <button data-view="photo">写真風</button>
         <button data-view="3d">3Dで回す</button>
       </div>
       <canvas id="preview"></canvas>
-      <div id="photoWrap" class="hidden">
-        <div class="tabs" style="margin-bottom:8px;">
-          <button data-photo-side="0" class="active">表面</button>
-          <button data-photo-side="1">裏面</button>
-        </div>
-        <canvas id="photoCanvas" style="width:100%;height:auto;display:block;border-radius:8px;background:#ddd;"></canvas>
-        <p class="small" id="photoNote" style="margin:6px 0 0;"></p>
-      </div>
       <div id="threeWrap" class="hidden" style="position:relative;width:100%;border-radius:8px;background:radial-gradient(circle at 50% 35%, #f4f3f0, #d9d7d1);">
         <div class="three-daynight" role="group" aria-label="3Dの昼夜">
           <button type="button" data-3d-light="day" class="active">昼</button>
@@ -3741,6 +3732,6 @@ $('saveReceiptImg').onclick = () => {
 window.addEventListener('resize', () => renderPreview());
 init();
 </script>
-<script src="viewer.js?v=202612151250_tpuhang"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=202612151300_nophoto"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>

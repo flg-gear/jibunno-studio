@@ -12,39 +12,26 @@
   let timer = null;
   let nightMode = false;
 
-  /* ---------- 表示切り替え ---------- */
+  /* ---------- 表示切り替え（イラスト／3D。写真風はUIから撤去） ---------- */
   function setMode(m) {
+    if (m === 'photo') m = 'illust';
     mode = m;
     document.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === m));
     $('preview').classList.toggle('hidden', m !== 'illust');
-    $('photoWrap').classList.toggle('hidden', m !== 'photo');
     $('threeWrap').classList.toggle('hidden', m !== '3d');
     $('threeNote').classList.toggle('hidden', m !== '3d');
-    if (m === 'photo') renderPhoto();
     if (m === '3d') start3D();
     else stop3D();
   }
   document.querySelectorAll('[data-view]').forEach((b) => { b.onclick = () => setMode(b.dataset.view); });
-  document.querySelectorAll('[data-photo-side]').forEach((b) => {
-    b.onclick = () => { photoSide = +b.dataset.photoSide; renderPhoto(); };
-  });
 
-  /* 商品が変わったら：写真風の素材がない商品は写真風タブを隠す。3Dは形を作り直す */
+  /* 商品が変わったら：3Dを作り直す（レッグは3D固定） */
   window.onProductChange = function () {
     if (state.product.fieldLeg) {
-      const pb = document.querySelector('[data-view="photo"]'); if (pb) pb.classList.add('hidden');
       if (mode !== '3d') setMode('3d'); else update3DTextures();
       return;
     }
-    const hasPhoto = !!state.product.photo;
-    const pb = document.querySelector('[data-view="photo"]'); if (pb) pb.classList.toggle('hidden', !hasPhoto);
-    if (!hasPhoto && mode === 'photo') setMode('illust');
-    const threeBtn = document.querySelector('[data-view="3d"]');
-    const has3D = true;
-    if (threeBtn) threeBtn.classList.toggle('hidden', !has3D);
-    if (!has3D && mode === '3d') setMode('illust');
-    const isBox = state.product.shape === 'box';
-    document.querySelectorAll('[data-photo-side]').forEach((x) => { x.textContent = isBox ? ['側面A側', '側面B側'][+x.dataset.photoSide] : ['表面', '裏面'][+x.dataset.photoSide]; });
+    if (mode === 'photo') setMode('illust');
     assetsPromise = null; photoSide = 0;
     if (mode === '3d') update3DTextures();
   };
@@ -52,9 +39,9 @@
   /* デザインが変わったら、表示中のビューだけ更新（間引きあり） */
   window.onDesignChange = function () {
     // Keep an already-created 3D scene current even while another preview tab is active.
-    if (mode !== 'photo' && !three) return;
+    if (!three) return;
     clearTimeout(timer);
-    timer = setTimeout(() => { if (mode === 'photo') renderPhoto(); if (three) update3DTextures(); }, 120);
+    timer = setTimeout(() => { if (three) update3DTextures(); }, 120);
   };
 
   /* 面の「見える範囲」（仕上がり線の内側）を画像にする */
