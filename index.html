@@ -3065,8 +3065,7 @@ function renderCanPreview() {
   c.fillText(`底面（直径 約${(bd / 10).toFixed(1)}cm）`, bcx, bcy + rr + 8);
   c.restore();
 }
-/* イラスト：手前（側面A・上面・右の端）と奥（側面B・上面・左の端）の2方向。
-   止水ファスナー／金属つまみ／パラコードは上面テクスチャに焼き込まず、画面座標で重ねて歪みを防ぐ。 */
+/* イラスト：手前（側面A）と奥（側面B）。柔らかい箱型＋止水／金属つまみ／短い引き手を画面座標で描く。 */
 function renderBoxPreview() {
   const p = state.product, K = 3, kf = 5;
   const { L, H, D } = boxDims();
@@ -3076,107 +3075,130 @@ function renderBoxPreview() {
   const cordOn = !isPartNone('cord'), tpuOn = cordOn && !isPartNone('tpu');
   const cord = cordOn ? p.parts.find((x) => x.key === 'cord').colors[state.colors.cord].hex : null;
   const tpuColor = tpuOn ? (partChoice('tpu').color?.hex || '#34312d') : null;
-  // 少し浅めのアイソメで上面の柄とファスナーが見やすく
-  const dx = D * 0.42, dy = -D * 0.28, pad = 14, label = 12, gap = 18;
-  const vw = L + dx + 10, vh = H - dy + label + 8;
+  // 浅いアイソメ＋引き手分の余白
+  const dx = D * 0.38, dy = -D * 0.26, pad = 16, label = 12, gap = 22, pullRoom = 28;
+  const vw = L + dx + 12, vh = H - dy + label + pullRoom;
   const vertical = (preview.parentElement.clientWidth || 600) < 560;
   const cols = vertical ? 1 : 2, rows = vertical ? 2 : 1;
   preview.width = (pad * 2 + cols * vw + (cols - 1) * gap) * K;
   preview.height = (pad * 2 + rows * vh + (rows - 1) * gap) * K;
   const c = pctx;
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, preview.width, preview.height);
-  // 薄い背景
-  c.fillStyle = '#eceae4'; c.fillRect(0, 0, preview.width, preview.height);
+  const bg = c.createLinearGradient(0, 0, 0, preview.height);
+  bg.addColorStop(0, '#f3f1eb'); bg.addColorStop(1, '#e5e2da');
+  c.fillStyle = bg; c.fillRect(0, 0, preview.width, preview.height);
 
-  const put = (img, p0, p1, p2, shade) => {
+  /* 角をわずかに膨らませた四辺形パス（硬い箱に見えないように） */
+  const softQuad = (p0, p1, p2, p3, bulge = 1.2) => {
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const out = (a, b, amt) => {
+      const m = mid(a, b), nx = b[1] - a[1], ny = a[0] - b[0], len = Math.hypot(nx, ny) || 1;
+      return [m[0] + (nx / len) * amt, m[1] + (ny / len) * amt];
+    };
+    const e01 = out(p0, p1, bulge), e12 = out(p1, p2, bulge), e23 = out(p2, p3, bulge), e30 = out(p3, p0, bulge);
+    c.beginPath();
+    c.moveTo(p0[0], p0[1]);
+    c.quadraticCurveTo(e01[0], e01[1], p1[0], p1[1]);
+    c.quadraticCurveTo(e12[0], e12[1], p2[0], p2[1]);
+    c.quadraticCurveTo(e23[0], e23[1], p3[0], p3[1]);
+    c.quadraticCurveTo(e30[0], e30[1], p0[0], p0[1]);
+    c.closePath();
+  };
+  const put = (img, p0, p1, p2, shade, bulge = 1.1) => {
+    // (0,0)->p0, (w,0)->p1, (0,h)->p2 の平行四辺形。第四頂点は p1+(p2-p0)
+    const p3c = [p1[0] + (p2[0] - p0[0]), p1[1] + (p2[1] - p0[1])];
     c.save();
     c.setTransform(K, 0, 0, K, 0, 0);
-    c.beginPath();
-    c.moveTo(p0[0], p0[1]); c.lineTo(p1[0], p1[1]);
-    c.lineTo(p1[0] + (p2[0] - p0[0]), p1[1] + (p2[1] - p0[1])); c.lineTo(p2[0], p2[1]);
-    c.closePath(); c.clip();
+    softQuad(p0, p1, p3c, p2, bulge);
+    c.clip();
+    c.fillStyle = '#e9e6dc'; softQuad(p0, p1, p3c, p2, bulge); c.fill();
     c.transform((p1[0] - p0[0]) / img.width, (p1[1] - p0[1]) / img.width, (p2[0] - p0[0]) / img.height, (p2[1] - p0[1]) / img.height, p0[0], p0[1]);
-    if ('filter' in c) c.filter = 'saturate(0.88) contrast(0.94) sepia(0.08)';
+    if ('filter' in c) c.filter = 'saturate(0.9) contrast(0.95) sepia(0.06)';
+    c.globalAlpha = 0.96;
     c.drawImage(img, 0, 0);
-    c.filter = 'none';
-    c.globalCompositeOperation = 'overlay'; c.globalAlpha = 0.14;
+    c.globalAlpha = 1; c.filter = 'none';
+    c.globalCompositeOperation = 'overlay'; c.globalAlpha = 0.16;
     c.fillStyle = c.createPattern(noiseCanvas(), 'repeat'); c.fillRect(0, 0, img.width, img.height);
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
     if (shade) { c.fillStyle = shade; c.fillRect(0, 0, img.width, img.height); }
-    const g = c.createLinearGradient(0, 0, 0, img.height);
-    g.addColorStop(0, 'rgba(255,255,255,.08)'); g.addColorStop(1, 'rgba(0,0,0,.07)');
+    const g = c.createLinearGradient(0, 0, img.width * 0.2, img.height);
+    g.addColorStop(0, 'rgba(255,255,255,.1)'); g.addColorStop(0.55, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(40,34,28,.1)');
     c.fillStyle = g; c.fillRect(0, 0, img.width, img.height);
     c.restore();
   };
-  const strokeFace = (pts, alpha = 0.28) => {
+  const strokeSoft = (p0, p1, p2, p3, alpha = 0.2) => {
     c.save(); c.setTransform(K, 0, 0, K, 0, 0);
-    c.beginPath();
-    pts.forEach((q, i) => { if (!i) c.moveTo(q[0], q[1]); else c.lineTo(q[0], q[1]); });
-    c.closePath();
-    c.strokeStyle = `rgba(40,36,30,${alpha})`; c.lineWidth = 0.55; c.stroke();
+    softQuad(p0, p1, p2, p3, 1.0);
+    c.strokeStyle = `rgba(48,44,38,${alpha})`; c.lineWidth = 0.45; c.stroke();
     c.restore();
   };
-  /* 上面上の点（u:長さ0..1, v:奥0→手前1）を画面座標へ */
   const topPt = (ox, oy, u, v, flip) => {
     if (!flip) {
       const x0 = ox + dx * (1 - v), y0 = oy + dy * (1 - v);
       return [x0 + L * u, y0];
     }
-    // 側面B：上面は180°（手前が奥側テクスチャ）
     const x0 = ox + L * (1 - u) + dx * v, y0 = oy + dy * v;
     return [x0, y0];
   };
   const drawZipAndPulls = (ox, oy, flip) => {
     c.save(); c.setTransform(K, 0, 0, K, 0, 0);
-    // テクスチャの奥→手前。側面Bは上面マッピングが反転するので v を反転
     const zyTex = (p.box.topF[1] - p.box.topF[0] + p.box.zip / 2) / D;
     const zy = flip ? 1 - zyTex : zyTex;
-    const zipHalf = (p.box.zip / D) * 0.5;
-    // 止水テープ帯（画面座標の細い帯）
-    const a0 = topPt(ox, oy, 0.02, zy - zipHalf, flip);
-    const a1 = topPt(ox, oy, 0.98, zy - zipHalf, flip);
-    const a2 = topPt(ox, oy, 0.98, zy + zipHalf, flip);
-    const a3 = topPt(ox, oy, 0.02, zy + zipHalf, flip);
+    const zipHalf = (p.box.zip / D) * 0.48;
+    const a0 = topPt(ox, oy, 0.015, zy - zipHalf, flip);
+    const a1 = topPt(ox, oy, 0.985, zy - zipHalf, flip);
+    const a2 = topPt(ox, oy, 0.985, zy + zipHalf, flip);
+    const a3 = topPt(ox, oy, 0.015, zy + zipHalf, flip);
     c.beginPath(); c.moveTo(...a0); c.lineTo(...a1); c.lineTo(...a2); c.lineTo(...a3); c.closePath();
     c.fillStyle = tape; c.fill();
-    c.fillStyle = 'rgba(255,255,255,.22)';
+    c.fillStyle = 'rgba(255,255,255,.2)';
     c.beginPath(); c.moveTo(...a0); c.lineTo(...a1);
-    c.lineTo(a1[0] * 0.15 + a2[0] * 0.85, a1[1] * 0.15 + a2[1] * 0.85);
-    c.lineTo(a0[0] * 0.15 + a3[0] * 0.85, a0[1] * 0.15 + a3[1] * 0.85); c.closePath(); c.fill();
-    c.strokeStyle = 'rgba(0,0,0,.4)'; c.lineWidth = 0.4;
-    c.beginPath(); c.moveTo(...topPt(ox, oy, 0.04, zy, flip)); c.lineTo(...topPt(ox, oy, 0.96, zy, flip)); c.stroke();
-    // 糸色の縫い目（テープ両脇）
-    c.setLineDash([2.0, 1.0]); c.strokeStyle = threadColor(); c.lineWidth = 0.38;
-    [zy - zipHalf * 0.55, zy + zipHalf * 0.55].forEach((v) => {
-      c.beginPath(); c.moveTo(...topPt(ox, oy, 0.05, v, flip)); c.lineTo(...topPt(ox, oy, 0.95, v, flip)); c.stroke();
+    c.lineTo(a1[0] * 0.2 + a2[0] * 0.8, a1[1] * 0.2 + a2[1] * 0.8);
+    c.lineTo(a0[0] * 0.2 + a3[0] * 0.8, a0[1] * 0.2 + a3[1] * 0.8); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(0,0,0,.38)'; c.lineWidth = 0.35;
+    c.beginPath(); c.moveTo(...topPt(ox, oy, 0.03, zy, flip)); c.lineTo(...topPt(ox, oy, 0.97, zy, flip)); c.stroke();
+    c.setLineDash([1.9, 1.05]); c.strokeStyle = threadColor(); c.lineWidth = 0.36;
+    [zy - zipHalf * 0.52, zy + zipHalf * 0.52].forEach((v) => {
+      c.beginPath(); c.moveTo(...topPt(ox, oy, 0.04, v, flip)); c.lineTo(...topPt(ox, oy, 0.96, v, flip)); c.stroke();
     });
     c.setLineDash([]);
 
-    // 向かい合わせスライダー＋金属つまみ（歪まない画面座標）
     [-1, 1].forEach((d) => {
-      const u = 0.3 + d * 4.2 / L;
+      const u = 0.32 + d * 3.8 / L;
       const [sx, sy] = topPt(ox, oy, u, zy, flip);
       const nose = flip ? d : -d;
       const eye = drawAquaguardSlider2D(c, sx, sy, nose, slider);
-      if (!cordOn || flip) return; // 引き手は側面A側ビューだけ（手前に垂らす）
+      if (!cordOn) return;
+      if (flip) {
+        // 側面B：奥の引き手は短くチラ見せ（手前へ少しだけ）
+        const tipX = sx + d * 1.2, tipY = sy + 4.5;
+        c.strokeStyle = cord; c.lineWidth = 1.05; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(eye.x, eye.y); c.quadraticCurveTo(sx + d * 0.6, sy + 2.2, tipX, tipY); c.stroke();
+        return;
+      }
+      // 側面A：上面の手前へ短く垂らす（正面に長く貼り付かせない）
       const hang = d;
-      const tipX = sx + hang * 3.2;
-      const tipY = oy + H * 0.06 + 11;
-      const tl = 9, tw = 4.3;
-      c.strokeStyle = cord; c.lineWidth = 1.2; c.lineCap = 'round'; c.lineJoin = 'round';
-      c.beginPath(); c.moveTo(eye.x - 0.5, eye.y);
-      c.bezierCurveTo(eye.x + hang * 0.4, eye.y + 5, tipX - 0.45, tipY - 1.5, tipX - 0.4, tipY); c.stroke();
-      c.beginPath(); c.moveTo(eye.x + 0.5, eye.y);
-      c.bezierCurveTo(eye.x + hang * 1.0, eye.y + 5, tipX + 0.45, tipY - 1.5, tipX + 0.4, tipY); c.stroke();
+      const tipX = eye.x + hang * 1.8;
+      const tipY = eye.y + 14;
+      const tl = 8.5, tw = 4.2;
+      // 影
+      c.strokeStyle = 'rgba(40,36,30,.12)'; c.lineWidth = 1.6; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(eye.x, eye.y + 0.6);
+      c.bezierCurveTo(eye.x + hang * 0.3, eye.y + 6, tipX, tipY - 2, tipX + 0.4, tipY + 1); c.stroke();
+      c.strokeStyle = cord; c.lineWidth = 1.15; c.lineJoin = 'round';
+      c.beginPath(); c.moveTo(eye.x - 0.45, eye.y);
+      c.bezierCurveTo(eye.x + hang * 0.25, eye.y + 5.5, tipX - 0.4, tipY - 1.2, tipX - 0.35, tipY); c.stroke();
+      c.beginPath(); c.moveTo(eye.x + 0.45, eye.y);
+      c.bezierCurveTo(eye.x + hang * 0.85, eye.y + 5.5, tipX + 0.4, tipY - 1.2, tipX + 0.35, tipY); c.stroke();
       if (tpuOn) {
-        c.save(); c.translate(tipX, tipY + tl / 2); c.rotate(-hang * 0.12);
+        c.save(); c.translate(tipX, tipY + tl / 2); c.rotate(-hang * 0.1);
         drawTpuFrame2D(c, 0, -tl / 2, tw, tl, tpuColor);
         c.restore();
-        c.fillStyle = cord; c.beginPath(); c.ellipse(tipX, tipY + tl + 1.2, 1.55, 1.3, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = cord; c.beginPath(); c.ellipse(tipX, tipY + tl + 1.1, 1.45, 1.2, 0, 0, Math.PI * 2); c.fill();
       } else {
-        c.beginPath(); c.moveTo(tipX - 0.4, tipY);
-        c.bezierCurveTo(tipX - 2.1, tipY + 6.2, tipX + 2.1, tipY + 6.2, tipX + 0.4, tipY); c.stroke();
-        c.fillStyle = cord; c.beginPath(); c.ellipse(tipX, tipY + 6.4, 1.65, 1.35, 0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.moveTo(tipX - 0.35, tipY);
+        c.bezierCurveTo(tipX - 1.9, tipY + 5.2, tipX + 1.9, tipY + 5.2, tipX + 0.35, tipY); c.stroke();
+        c.fillStyle = cord; c.beginPath(); c.ellipse(tipX, tipY + 5.4, 1.5, 1.25, 0, 0, Math.PI * 2); c.fill();
       }
     });
     c.restore();
@@ -3184,39 +3206,38 @@ function renderBoxPreview() {
 
   [0, 1].forEach((i) => {
     const col = vertical ? 0 : i, row = vertical ? i : 0;
-    const ox = pad + col * (vw + gap) + 2, oy = pad + row * (vh + gap) - dy;
+    const ox = pad + col * (vw + gap) + 2, oy = pad + row * (vh + gap) - dy + 4;
     const FL = [ox, oy], FR = [ox + L, oy], BL = [ox + dx, oy + dy], BR = [ox + L + dx, oy + dy];
     const FRb = [ox + L, oy + H], FLb = [ox, oy + H];
     const BRb = [ox + L + dx, oy + H + dy];
-    // 接地影
+    // 柔らかい接地影
     c.save(); c.setTransform(K, 0, 0, K, 0, 0);
-    c.fillStyle = 'rgba(40,36,30,.16)';
+    c.fillStyle = 'rgba(40,36,30,.14)';
     c.beginPath();
-    c.moveTo(ox + 3, oy + H + 2); c.lineTo(ox + L + 2, oy + H + 2);
-    c.lineTo(ox + L + dx + 3, oy + H + dy + 3); c.lineTo(ox + dx + 1, oy + H + dy + 3);
-    c.closePath(); c.fill();
+    c.ellipse(ox + (L + dx) / 2, oy + H + dy * 0.35 + 3.5, (L + dx) * 0.42, 3.2, 0, 0, Math.PI * 2);
+    c.fill();
     c.restore();
 
     if (i === 0) {
-      put(F.front, FL, FR, FLb);
-      put(F.top, BL, BR, FL, 'rgba(255,255,255,.05)');
-      put(F.endR, FR, BR, FRb, 'rgba(0,0,0,.12)');
-      strokeFace([FL, FR, FRb, FLb], 0.22);
-      strokeFace([FL, FR, BR, BL], 0.2);
-      strokeFace([FR, BR, BRb, FRb], 0.26);
+      put(F.front, FL, FR, FLb, null, 1.4);
+      put(F.top, BL, BR, FL, 'rgba(255,255,255,.06)', 0.9);
+      put(F.endR, FR, BR, FRb, 'rgba(0,0,0,.1)', 1.1);
+      strokeSoft(FL, FR, FRb, FLb, 0.16);
+      strokeSoft(FL, FR, BR, BL, 0.14);
+      strokeSoft(FR, BR, BRb, FRb, 0.2);
       drawZipAndPulls(ox, oy, false);
     } else {
-      put(F.back, FL, FR, FLb);
-      put(F.top, FR, FL, BR, 'rgba(255,255,255,.05)');
-      put(F.endL, FR, BR, FRb, 'rgba(0,0,0,.12)');
-      strokeFace([FL, FR, FRb, FLb], 0.22);
-      strokeFace([FL, FR, BR, BL], 0.2);
-      strokeFace([FR, BR, BRb, FRb], 0.26);
+      put(F.back, FL, FR, FLb, null, 1.4);
+      put(F.top, FR, FL, BR, 'rgba(255,255,255,.06)', 0.9);
+      put(F.endL, FR, BR, FRb, 'rgba(0,0,0,.1)', 1.1);
+      strokeSoft(FL, FR, FRb, FLb, 0.16);
+      strokeSoft(FL, FR, BR, BL, 0.14);
+      strokeSoft(FR, BR, BRb, FRb, 0.2);
       drawZipAndPulls(ox, oy, true);
     }
     c.save(); c.setTransform(K, 0, 0, K, 0, 0);
-    c.fillStyle = '#5a5650'; c.font = '5.2px sans-serif'; c.textAlign = 'center';
-    c.fillText(i === 0 ? '側面A側から' : '側面B側から', ox + (L + dx) / 2, oy + H + 10);
+    c.fillStyle = '#6a6560'; c.font = '5.2px sans-serif'; c.textAlign = 'center';
+    c.fillText(i === 0 ? '側面A側から' : '側面B側から', ox + (L + dx) / 2, oy + H + 11);
     c.restore();
   });
 }
