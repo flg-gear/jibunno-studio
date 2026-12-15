@@ -959,9 +959,11 @@
         const t = new T.Mesh(new T.BoxGeometry(11, 2.2, 10), sideTabMat);
         t.position.set(s * (L / 2 + PUFF + 4.5), -1.5, zc); t.rotation.z = s * -0.45; t.castShadow = true; pouch.add(t);
       } else {
+        // ボックスはファスナー終端から外へ横向き（楕円の長軸＝奥行き方向）
         const t = makeSideTabTpu3D(sideTabMat);
         t.position.set(s * (L / 2 + PUFF + 0.4), -1.5, zc);
-        t.rotation.order = 'YZX';
+        t.rotation.order = 'XYZ';
+        t.rotation.x = Math.PI / 2;
         t.rotation.y = s > 0 ? 0 : Math.PI;
         t.rotation.z = s * -0.35;
         pouch.add(t);
