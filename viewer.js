@@ -1092,13 +1092,15 @@
       color: sideVis.hex, roughness: sideVis.kind === 'tpu' ? 0.42 : 0.8,
       transparent: sideVis.kind === 'tpu', opacity: sideVis.kind === 'tpu' ? 0.9 : 1,
     });
+    // 側面つまみはファスナー下の側面縫い目（上端より少し下）
+    const sideTabY = Hh / 2 - 5.5;
     [-1, 1].forEach((s) => {
       if (sideVis.kind === 'nylon') {
         const t = new T.Mesh(new T.BoxGeometry(10, 5, 1.6), sideTabMat);
-        t.position.set(s * (W / 2 + 3), Hh / 2 - 1, 0); t.castShadow = true; pouch.add(t);
+        t.position.set(s * (W / 2 + 3), sideTabY, 0); t.castShadow = true; pouch.add(t);
       } else {
         const t = makeSideTabTpu3D(sideTabMat);
-        t.position.set(s * (W / 2 + 0.15), Hh / 2 - 1, 0);
+        t.position.set(s * (W / 2 + 0.15), sideTabY, 0);
         t.rotation.y = s > 0 ? 0 : Math.PI;
         pouch.add(t);
       }

@@ -2640,8 +2640,8 @@ function renderPreview() {
     g2.addColorStop(0.95, 'rgba(0,0,0,0)'); g2.addColorStop(1, 'rgba(0,0,0,.16)');
     c.fillStyle = g2; c.fillRect(ox, top, f.w, bodyH);
     c.restore();
-    // 両端の側面つまみ（ナイロンテープ／楕円TPU）
-    drawSideTab2D(c, ox, top + 2.5, f.w);
+    // 両端の側面つまみ（ファスナー下の側面縫い目）
+    drawSideTab2D(c, ox, oy + 1.2, f.w);
     // 止水ファスナーテープ（歯は隠し、中央は細い切れ目）
     drawAquaguardTape2D(c, ox + 2, top, f.w - 4, zt, tape);
     // ファスナーを縫い付けた縫い目（生地の端から7mm＝テープの上に出る）。この帯は面の座標 y=f.y-zt〜f.y
@@ -2752,23 +2752,23 @@ function drawTpuFrame2D(c, cx, t0, tw, tl, color) {
   c.fillStyle = color; c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 0.4;
   c.beginPath(); c.roundRect(cx - tw / 2, t0, tw, tl, 2.2); c.roundRect(cx - 1.6, t0 + 3, 3.2, tl - 6, 1.4); c.fill('evenodd'); c.stroke();
 }
-/* フラット側面つまみ：ナイロン＝10mm幅ループ、TPU＝半透明の楕円（色はパラコードつまみ連動） */
-function drawSideTab2D(c, ox, top, fw) {
+/* フラット側面つまみ：ナイロン＝10mm幅ループ、TPU＝楕円（色は側面つまみで独立選択） */
+function drawSideTab2D(c, ox, y, fw) {
   const vis = sideTabVisual();
   if (vis.kind === 'nylon') {
     c.fillStyle = vis.hex;
-    c.fillRect(ox - 6, top, 8, 4.5); c.fillRect(ox + fw - 2, top, 8, 4.5);
+    c.fillRect(ox - 6, y, 8, 4.5); c.fillRect(ox + fw - 2, y, 8, 4.5);
     c.fillStyle = 'rgba(255,255,255,.12)';
-    c.fillRect(ox - 6, top, 8, 0.6); c.fillRect(ox + fw - 2, top, 8, 0.6);
+    c.fillRect(ox - 6, y, 8, 0.6); c.fillRect(ox + fw - 2, y, 8, 0.6);
     return;
   }
   // 楕円TPU（縫い目から外へ飛び出す）
   [[ox - 1, -1], [ox + fw + 1, 1]].forEach(([cx, dir]) => {
     c.fillStyle = vis.hex;
-    c.beginPath(); c.ellipse(cx + dir * 3.2, top + 2.4, 4.2, 2.6, 0, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(cx + dir * 3.2, y + 2.4, 4.2, 2.6, 0, 0, Math.PI * 2); c.fill();
     c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 0.35; c.stroke();
     c.fillStyle = 'rgba(255,255,255,.35)';
-    c.beginPath(); c.ellipse(cx + dir * 2.4, top + 1.6, 1.6, 0.9, 0, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(cx + dir * 2.4, y + 1.6, 1.6, 0.9, 0, 0, Math.PI * 2); c.fill();
   });
 }
 function drawstringFinishMm() {
@@ -4000,6 +4000,6 @@ $('saveReceiptImg').onclick = () => {
 window.addEventListener('resize', () => renderPreview());
 init();
 </script>
-<script src="viewer.js?v=202612151905_sidetab2"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=202612151935_sidetaby"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>
