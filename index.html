@@ -229,7 +229,7 @@
 #studio.ridge-mode{grid-template-columns:minmax(0,740px);justify-content:center}
 #studio.ridge-mode>div:last-child,#studio.ridge-mode #draftCard,#studio.ridge-mode #designCard,
 #studio.ridge-mode #productGrid~*,#ridgeEditor[hidden],#ridgeEditor #gpxStyles,#ridgeEditor #gpxColors,
-#ridgeEditor .gpxFields,#ridgeEditor .gpxFields+p,#ridgeEditor #gpxUse{display:none!important}
+#ridgeEditor .gpxFields,#ridgeEditor .gpxFields+p,#ridgeEditor #gpxPeakEdit,#ridgeEditor #gpxUse{display:none!important}
 #studio.ridge-mode>div:first-child,#studio.ridge-mode #productCard{min-width:0;grid-template-columns:minmax(0,1fr)}
 #ridgeEditor{scroll-margin-top:64px;min-width:0}
 #ridgeEditor #ridgeOpen,#ridgeEditor #gpxPick{background:#143e34;color:white;width:100%;font-size:16px;margin:10px 0}
@@ -384,7 +384,7 @@
       <p style="margin-bottom:6px">模型の色</p>
       <div id="ridgeColors" role="group" aria-label="模型の色" style="display:flex;flex-wrap:wrap;gap:6px"></div>
       <p>2,490円（税込・送料込み）</p>
-      <p class="small">登山記録から地形と軌跡を立体にします。範囲を調整し、模型を回して確認してから入稿してください。登山記録は下書きに保存されません。</p>
+      <p class="small">登山記録から地形と軌跡を立体にします。範囲を調整し、模型を回して確認してから入稿してください。最高標高などの数値は模型には刻印されません。登山記録は下書きに保存されません。</p>
     </section>
     <section class="card" id="designCard">
       <h2><span class="num">2</span>画像と文字を配置する</h2>
@@ -436,6 +436,20 @@
             <label><input type="checkbox" id="gpxTrack" checked>軌跡</label>
           </div>
           <p class="small">日付は日本時間。距離はGPS点からの概算です。Cの山並みは標高の変化を重ねたイラストです。</p>
+          <div id="gpxPeakEdit" style="margin:10px 0">
+            <label for="gpxPeak">図案に表示する最高標高（m）</label>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px">
+              <button type="button" id="gpxPeakSign" aria-label="最高標高の正負を切り替える" style="min-width:44px">±</button>
+              <input type="text" id="gpxPeak" inputmode="numeric" autocomplete="off" aria-describedby="gpxPeakHint gpxPeakError" style="font-size:16px;min-width:0;flex:1 1 90px;height:44px">
+              <button type="button" id="gpxPeakReset">記録値に戻す</button>
+            </div>
+            <p class="small" id="gpxPeakHint">配置済みの図案を変更するには、修正後にもう一度配置してください。地形と標高グラフは変わりません。</p>
+            <p class="small" id="gpxPeakError" role="alert" style="color:#9a3412" hidden>−500〜9000 mの整数を入力してください。</p>
+          </div>
+          <div id="gpxPeakPending" hidden style="margin:8px 0">
+            <p class="small" role="status" id="gpxPeakNotice"></p>
+            <button type="button" id="gpxPeakUndo">配置済みの表示に戻す</button>
+          </div>
           <button type="button" id="gpxUse"></button>
           <button type="button" id="gpxReset">軌跡を閉じる</button>
           <p class="small" id="gpxResult" role="status"></p>
@@ -1691,7 +1705,7 @@ function syncTrailChoices(){
 }
 function selectBag(i){bagIndex=i;renderAll();$('gpxUse').textContent=trailFaceName()+'にこのデザインを配置'}
 $('bagFront').onclick=()=>selectBag(0);$('bagBack').onclick=()=>selectBag(1);
-$('trailSame').onclick=()=>{if(bagMode()&&confirm('裏面を表と同じ柄に戻しますか？')){delete state.layers.sheet.second;renderAll()}};
+$('trailSame').onclick=()=>{if(bagMode()&&confirm('裏面を表と同じ柄に戻しますか？')){delete state.layers.sheet.second;routeStudio.inheritBackPeak();renderAll()}};
 $('trailChange').onclick=()=>{$('gpxStudio').open=true;$('gpxStudio').scrollIntoView({block:'center'})};
 for(const [id,wide] of [['trailCenter',false],['trailWide',true]])$(id).onclick=()=>{
  const L=curLayer();if(L.trail&&curSide().key==='side'){L.wide=wide;renderAll()}
@@ -2809,9 +2823,11 @@ function runChecks() {
     const white = whiteRatio(s, L);
     if (white > 0.4) out.push(['warn', `${s.label}：真っ白な部分が多めです（約${Math.round(white * 100)}%）。白はインクが乗らず、半透明の生地の色になります。白い被写体はくっきり出ません`]);
   });
+  const peakWarning=routeStudio.peakBlock();
+  if(peakWarning)out.unshift(['bad',peakWarning]);
   if (p.cookerError) out.unshift(['bad', `寸法：${p.cookerError}`]);
   $('checks').innerHTML = out.map(([k, t]) => `<div class="check ${k}">${t}</div>`).join('');
-  const ready = !p.cookerError && p.sides.every((s) => s.optional || (state.layers[s.key] && state.layers[s.key].img) || textsOf(s.key).some((t) => String(t.text).trim()));
+  const ready = !peakWarning && !p.cookerError && p.sides.every((s) => s.optional || (state.layers[s.key] && state.layers[s.key].img) || textsOf(s.key).some((t) => String(t.text).trim()));
   $('submitBtn').disabled = !(ready && $('agreeRights').checked && $('agreeTerms').checked && $('agreeCancel').checked);
 }
 function textChecks(s, out) {
@@ -4322,6 +4338,7 @@ function download(dataUrl, name) {
 }
 
 $('submitBtn').onclick = async () => {
+  if(routeStudio.peakBlock())return;
   const p = state.product, btn = $('submitBtn');
   if (p.parts.some((x) => x.key === 'tpu') && !state.tpuStockVerified && !isPartNone('tpu')) { $('submitStatus').textContent = 'パラコードつまみの在庫を確認できていません。公開スタジオで在庫確認を完了してから入稿してください。'; return; }
   const email = $('email').value.trim();
@@ -4329,6 +4346,7 @@ $('submitBtn').onclick = async () => {
   btn.disabled = true; $('submitStatus').textContent = '入稿データを作成しています…';
   await new Promise((r) => setTimeout(r, 30));
   await ensureFonts();
+  if(routeStudio.peakBlock()){$('submitStatus').textContent=routeStudio.peakBlock();runChecks();return;}
   const receipt = makeReceipt();
   const files = p.fieldLeg ? [] : p.sheets
     ? p.sheets.map((sh) => ({ side: sh.label, name: `${receipt}_${sh.name}.jpg`, data: exportSheet(sh) }))
@@ -4409,6 +4427,81 @@ const routeStudio = (() => {
   let data=null, style=0, color=0, request=0, side=null;
 
   const panel=$('gpxStudio'), status=$('gpxStatus'), result=$('gpxResult');
+  const peak=$('gpxPeak'),showPeak=$('gpxMax');
+  let placing=null,peakRevision=0,activeFace=null;
+  let peakFaces=new WeakMap();
+  function currentFace(){
+    let faces=peakFaces.get(state.layers);
+    if(!faces){faces=new Map();peakFaces.set(state.layers,faces);}
+    const key=curSide().key+(bagMode()&&bagIndex?':back':'');
+    if(!faces.has(key))faces.set(key,{});
+    return faces.get(key);
+  }
+  function inheritBackPeak(){
+    const faces=peakFaces.get(state.layers);
+    if(!faces)return;
+    const front=faces.get('sheet');
+    const value=front?.img===state.layers.sheet?.img?front?.applied:null;
+    faces.set('sheet:back',value?{img:front.img,applied:value,edit:value}:{});
+  }
+  function peakSnapshot(){return {value:peak.value,checked:showPeak.checked};}
+  function loadPeak(v){peak.value=v.value;showPeak.checked=v.checked;}
+  function placedPeak(){
+    const layer=state.layers[curSide().key],face=currentFace();
+    const img=bagMode()&&bagIndex?layer?.second?.img||layer?.img:layer?.img;
+    return img&&img===face.img?face.applied:null;
+  }
+  function peakBlock(){
+    if(!data||panel.hidden||ridgeOnly)return '';
+    const faces=peakFaces.get(state.layers);
+    if(!faces)return '';
+    const pending=[];
+    function check(key,img,label){
+      const face=faces.get(key);
+      if(!face)return;
+      if(placing===face){pending.push(label+'の図案を配置しています。完了までお待ちください。');return;}
+      if(!img||img!==face.img||!face.applied)return;
+      const edit=face===activeFace?peakSnapshot():face.edit;
+      if(edit&&face.applied.text!==peakValue(edit))pending.push(label+'の最高標高の変更は未反映です。'+label+'を開き、もう一度配置するか、配置済みの表示に戻してください。');
+    }
+    for(const s of state.product.sides){
+      const layer=state.layers[s.key];
+      check(s.key,layer?.img,bagMode()?'表面':s.label);
+      if(bagMode())check(s.key+':back',layer?.second?.img||layer?.img,'裏面');
+    }
+    return pending.join(' ');
+  }
+  $('gpxPeakUndo').onclick=()=>{const v=placedPeak();if(v){loadPeak(v);editPeak();}};
+  function peakValue(edit=peakSnapshot()){
+    if(!edit.checked)return '';
+    const text=edit.value.normalize('NFKC').replace(/^−/,'-').trim();
+    const n=Number(text);
+    return /^-?\d+$/.test(text)&&n>=-500&&n<=9000 ? String(n) : null;
+  }
+  function peakInvalid(){return !!data&&!panel.hidden&&!ridgeOnly&&peakValue()===null;}
+  function syncPlacement(){
+    $('gpxUse').disabled=!!placing||!$('demNote').hidden||peakInvalid();
+    const message=peakBlock(),applied=placedPeak();
+    $('gpxPeakPending').hidden=!message;
+    $('gpxPeakNotice').textContent=message;
+    $('gpxPeakUndo').hidden=!applied||!!placing||applied.text===peakValue();
+  }
+  function restorePeak(){
+    const recorded=data?.max;
+    peak.value=recorded==null?'':String(Math.round(recorded));
+    showPeak.checked=recorded!=null;
+    $('gpxPeakReset').disabled=recorded==null;
+  }
+  function editPeak(){
+    peakRevision++;refresh();runChecks();
+  }
+  $('gpxPeakSign').onclick=()=>{
+    const text=peak.value.trim();
+    peak.value=/^[-−－]/.test(text)?text.slice(1):'-'+text;
+    editPeak();peak.focus();
+  };
+  $('gpxPeakReset').onclick=()=>{restorePeak();editPeak();};
+  peak.oninput=showPeak.oninput=editPeak;
   function parse(xml) {
     if (/<!DOCTYPE|<!ENTITY/i.test(xml)) throw Error('DOCTYPEを含まないGPXをお選びください。');
     const doc=new DOMParser().parseFromString(xml,'application/xml');
@@ -4698,7 +4791,7 @@ const routeStudio = (() => {
     clearTimeout(demDelay);
     if(demJob)demJob.abort();
     demJob=null;
-    $('demNote').hidden=true;$('gpxUse').disabled=false;
+    $('demNote').hidden=true;syncPlacement();
     $('demStart').disabled=false;
     $('demInfo').textContent='';
   }
@@ -4790,7 +4883,7 @@ const routeStudio = (() => {
         renderTerrain(m,d.terrain?.angle??0);
         window.dispatchEvent(new CustomEvent('ridge-reset'));
         m.box={...box};d.terrain=m;
-        note.hidden=true;$('gpxUse').disabled=false;ready();
+        note.hidden=true;syncPlacement();ready();
       }catch(err){
         if(demJob===job)start.hidden=false;
         if(demJob===job)info.textContent=job.signal.aborted?'時間がかかっています。通信状態を確認して再試行してください。':err.message;
@@ -4835,7 +4928,7 @@ const routeStudio = (() => {
       else{c.strokeStyle=accent;c.lineWidth=6;c.stroke();}
     }
     const date=$('gpxDate').checked?d.date:'',km=$('gpxKm').checked?d.total.toFixed(2):'';
-    const high=$('gpxMax').checked&&d.max!==null?Math.round(d.max)+' M':'';
+    const peakText=peakValue(),high=peakText?peakText+' M':'';
     const path=$('gpxTrack').checked;
     if(kind===4)return paintTerrain(c,d,ink,accent,date,km,high,path,forPrint);
     let cx=600,cy=400,w=780,h=525,stroke=ink;
@@ -4928,7 +5021,10 @@ const routeStudio = (() => {
     $('gpxTrack').disabled=ridgeOnly||three||style===0;
     if($('gpxTrack').disabled)$('gpxTrack').checked=true;
     $('gpxDate').disabled=!data.date;
-    $('gpxMax').disabled=data.max===null;
+    $('gpxPeakEdit').hidden=!showPeak.checked;
+    $('gpxPeakError').hidden=!peakInvalid();
+    peak.setAttribute('aria-invalid',String(peakInvalid()));
+    syncPlacement();
     for(const [i,b] of [...$('gpxStyles').children].entries()){
       b.disabled=(i===2&&data.heights.length<2)||(i===3&&!data.full);
       b.setAttribute('aria-pressed',i===style);
@@ -4990,7 +5086,14 @@ const routeStudio = (() => {
   };
   function sync(){
     panel.hidden=!ridgeOnly&&!['flat','tray','box','drawstring','can','stackSack'].includes(state.product?.shape);
-    if(side!==curSide()){window.dispatchEvent(new CustomEvent('ridge-reset'));stopTerrain();side=curSide();refresh();}
+    const face=currentFace();
+    if(activeFace!==face||side!==curSide()){
+      if(activeFace&&data)activeFace.edit=peakSnapshot();
+      activeFace=face;
+      if(data){if(face.edit)loadPeak(face.edit);else restorePeak();}
+      peakRevision++;
+      window.dispatchEvent(new CustomEvent('ridge-reset'));stopTerrain();side=curSide();refresh();}
+    else if(data)syncPlacement();
   }
   styles.forEach((label,i)=>{
     const b=document.createElement('button');b.type='button';
@@ -5008,7 +5111,7 @@ const routeStudio = (() => {
     const dot=document.createElement('span');dot.style.background=bg;
     b.append(dot,label);b.onclick=()=>{color=i;refresh();};$('gpxColors').append(b);
   });
-  for(const id of ['Date','Km','Max','Track','Angle','Height'])$('gpx'+id).oninput=refresh;
+  for(const id of ['Date','Km','Track','Angle','Height'])$('gpx'+id).oninput=refresh;
   let terrainFrame=0;
   function showTerrainAngle(v){
     $('terrainAngle').value=v;
@@ -5034,6 +5137,7 @@ const routeStudio = (() => {
   function reset(){
     window.dispatchEvent(new CustomEvent('ridge-reset'));
     closeRidge();stopTerrain();request++;data=null;$('gpxEdit').hidden=true;status.textContent='';
+    peakFaces=new WeakMap();activeFace=currentFace();restorePeak();runChecks();
     panel.querySelectorAll('canvas').forEach(cv=>cv.width=1);
   }
   $('gpxReset').onclick=reset;
@@ -5043,25 +5147,26 @@ const routeStudio = (() => {
     try{
       status.textContent='軌跡を読み込み中…';
       const result=await readTrail(f);if(id!==request)return;
-      data=result;style=0;color=0;
+      data=result;style=0;color=0;restorePeak();
       status.textContent=data.total.toFixed(2)+' km　'+(data.max===null?'標高なし':'記録上の最高 '+Math.round(data.max)+' m')+(data.full?'':'　標高の欠測があるためDは使えません。Eは利用できます。');
       $('gpxEdit').hidden=false;refresh();$('gpxStyles').children[4].click();
     }catch(err){if(id!==request)return;reset();status.textContent=err.message;}
   };
   $('gpxUse').onclick=async()=>{
-    if(!data||panel.hidden||ridgeOnly||!$('demNote').hidden)return;
+    if(!data||panel.hidden||ridgeOnly||placing||peakInvalid()||!$('demNote').hidden)return;
+    const revision=peakRevision;
     faceTerrain();
     const target=curSide(),prior=state.layers[target.key],id=request;
     const face=bagMode()?bagIndex:null,faceName=trailFaceName(),ridge=trailProfile(data);
     if(prior?.img&&!confirm(faceName+'の画像を置き換えます。文字とロゴは残ります。'))return;
-    const cv=document.createElement('canvas'),button=$('gpxUse');
-    button.disabled=true;
+    const cv=document.createElement('canvas');
+    placing=currentFace();syncPlacement();runChecks();
     try{
       paint(cv,style,color,17,true);const fabric=palettes[color][1];
       const blob=await new Promise(resolve=>cv.toBlob(resolve,'image/png'));
       if(!blob)throw Error();
       const img=await decodeImage(blob);
-      if(id!==request||target!==curSide()||state.layers[target.key]!==prior){URL.revokeObjectURL(img.src);return;}
+      if(id!==request||revision!==peakRevision||target!==curSide()||state.layers[target.key]!==prior){URL.revokeObjectURL(img.src);return;}
       const L=layerFor(target.key);
       if(face===1)L.second={img,blob,trail:fabric};
       else{
@@ -5069,10 +5174,12 @@ const routeStudio = (() => {
        Object.assign(L,{img,blob,ridge,name:'FLG-trail.png',rot:0,origBlob:null,bgColor:''});
        setTrail(L,target,fabric);
       }
+      placing.img=img;placing.applied={...peakSnapshot(),text:peakValue()};
+      if(bagMode()&&!L.second)inheritBackPeak();
       state.focus='image';renderAll();scheduleSave();
       result.textContent=faceName+'に配置しました。仕上がりをご確認ください。';
     }catch(err){result.textContent='配置できませんでした。画像サイズを確認してください。';}
-    finally{button.disabled=false;cv.width=1;}
+    finally{placing=null;syncPlacement();runChecks();cv.width=1;}
   };
   function changeMode(){
     stopTerrain();closeRidge();sync();
@@ -5081,7 +5188,7 @@ const routeStudio = (() => {
     if(ridgeOnly){$('gpxTrack').checked=true;$('gpxStyles').children[4].click();}
     else refresh();
   }
-  return {sync,changeMode};
+  return {sync,changeMode,peakBlock,inheritBackPeak};
 })();
 
 init();

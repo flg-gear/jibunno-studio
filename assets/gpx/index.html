@@ -86,7 +86,16 @@ footer{border-top:1px solid #b9c2b8;padding:24px 0 40px}#notice{color:#973518}bu
 <div id="explain" class="note"></div>
 <div id="custom"><b>配色</b><div class="options" id="colors"><button>深緑</button><button>生成り</button><button>夕焼け</button></div>
 <div id="rotate" hidden><label>見る角度<input id="gpxAngle" type="range" min="-180" max="180" value="-35"></label><label>標高差の強調<input id="gpxHeight" type="range" min="1" max="8" value="3"></label></div>
-<b>表示する項目</b><div class="fields"><label><input id="gpxDate" type="checkbox" checked>日付</label><label><input id="gpxKm" type="checkbox" checked>距離</label><label><input id="gpxMax" type="checkbox" checked>最高標高</label><label><input id="gpxTrack" type="checkbox" checked>軌跡</label></div></div>
+<b>表示する項目</b><div class="fields"><label><input id="gpxDate" type="checkbox" checked>日付</label><label><input id="gpxKm" type="checkbox" checked>距離</label><label><input id="gpxMax" type="checkbox" checked>最高標高</label><label><input id="gpxTrack" type="checkbox" checked>軌跡</label></div>
+<div id="maxEdit" hidden>
+<label for="maxMetres"><b>図案に表示する最高標高（m）</b></label>
+<div class="fields" style="align-items:center">
+<input id="maxMetres" type="text" inputmode="numeric" autocomplete="off" aria-describedby="maxHelp maxError" style="font-size:16px;width:7em;min-height:44px;padding:6px 10px;border:1px solid #70877a;border-radius:8px">
+<button type="button" id="maxSign" aria-label="最高標高の正負を切り替える" style="min-height:44px">±</button>
+<button type="button" id="maxRestore">記録値に戻す</button></div>
+<div id="maxError" role="alert" style="color:#973518"></div>
+<div class="note" id="maxHelp">−500〜9000 mの整数。地形や標高グラフは変わりません。</div>
+</div></div>
 <a class="cta" href="#gallery">商品を選ぶ ↓</a></div></div>
 <p class="note">記録ファイルの原本は端末内で処理します。保存画像から行動範囲が推測できることがあります。距離はGPS点間の概算、日付は日本時間です。Eは通信が必要です。地形と軌跡は観賞用です。</p></section>
 <div id="gallery"><section><span class="tag">02　 /　 YOUR GEAR</span><h2>この柄で何を作る？</h2>
@@ -407,12 +416,31 @@ const $=id=>document.getElementById(id),state={product:{shape:'flat',finish:{x:0
     c.fillText(date,65,58,572);
     c.textAlign='right';c.fillText([km&&km+' KM',high&&'MAX '+high].filter(Boolean).join('   /   '),1135,58,470);
   }
-  let demJob=null,demDelay,terrainPending=false,terrainRevision=0;
+  let demJob=null,demDelay,terrainPending=false,artRevision=0;
+  function displayedMax(){
+    if(!$('gpxMax').checked)return null;
+    if(j!==2)return Math.round(data.max);
+    const raw=$('maxMetres').value.trim().replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[－−]/g,'-');
+    const m=Number(raw);
+    return /^-?[0-9]+$/.test(raw)&&m>=-500&&m<=9000?m:null;
+  }
+  function maxInvalid(){
+    return j===2&&$('gpxMax').checked&&displayedMax()===null;
+  }
+  function updateActions(){
+    const blocked=terrainPending||maxInvalid();
+    for(const b of document.querySelectorAll('#save,#keepDesign,[data-item]'))b.disabled=blocked;
+  }
+  function restoreMax(){
+    artRevision++;
+    $('gpxMax').checked=data.max!==null;
+    $('maxMetres').value=j===2&&data.max!==null?Math.round(data.max):'';
+  }
   function setTerrainPending(pending){
     if(terrainPending===pending)return;
     terrainPending=pending;
-    if(pending)terrainRevision++;
-    for(const b of document.querySelectorAll('#save,#keepDesign,[data-item]'))b.disabled=pending;
+    if(pending)artRevision++;
+    updateActions();
     $('demCancel').textContent=pending?'変更を取り消す':'閉じる';
   }
   function cancelFetch(){
@@ -439,7 +467,7 @@ const $=id=>document.getElementById(id),state={product:{shape:'flat',finish:{x:0
     catch(e){info.textContent=e.message;return;}
     const picker=document.createElement('div');picker.id='demCrop';
     picker.innerHTML=`<strong>印刷する範囲</strong>
-      <p>枠を小さくして、残したい山まで指で移動。日付・距離・最高標高は全行程の記録です。</p>
+      <p>枠を小さくして、残したい山まで指で移動。日付・距離・最高標高の記録値は全行程のものです。</p>
       <canvas width="640" height="640" tabindex="0" aria-label="軌跡と印刷範囲。タップ、ドラッグ、矢印キーで移動" style="display:block;width:100%;max-width:310px;height:auto;aspect-ratio:1;margin:auto;touch-action:none;cursor:move;border-radius:8px"></canvas>
       <label style="display:block;margin-top:10px">枠の大きさ　<output></output>
       <input type="range" min="0" max="1000" value="1000" style="display:block;width:100%;height:36px;padding:0;margin:0;accent-color:#166255"></label>
@@ -563,7 +591,7 @@ const $=id=>document.getElementById(id),state={product:{shape:'flat',finish:{x:0
       else{c.strokeStyle=accent;c.lineWidth=6;c.stroke();}
     }
     const date=$('gpxDate').checked?d.date:'',km=$('gpxKm').checked?d.total.toFixed(2):'';
-    const high=$('gpxMax').checked&&d.max!==null?Math.round(d.max)+' M':'';
+    const peak=displayedMax(),high=peak===null?'':peak+' M';
     const path=$('gpxTrack').checked;
     if(kind===4)return paintTerrain(c,d,ink,accent,date,km,high,path,forPrint);
     let cx=600,cy=400,w=780,h=525,stroke=ink;
@@ -698,7 +726,13 @@ function refresh(){
  $('terrainRotation').hidden=style!==4;
  $('custom').hidden=style===4&&j!==2;$('rotate').hidden=style!==3;
  $('gpxTrack').disabled=style===0||style===3;if($('gpxTrack').disabled)$('gpxTrack').checked=true;
- $('gpxMax').disabled=data.max===null;$('gpxDate').disabled=!data.date;$('gpxDate').parentElement.style.display=j===2?'':'none';
+ $('maxEdit').hidden=j!==2||!$('gpxMax').checked;
+ $('maxRestore').textContent=data.max===null?'表示しない':'記録値に戻す';
+ const invalid=maxInvalid();
+ $('maxMetres').setAttribute('aria-invalid',String(invalid));
+ $('maxError').textContent=invalid?'−500〜9000の整数を入力するか、最高標高のチェックを外してください。':'';
+ updateActions();
+ $('gpxDate').disabled=!data.date;$('gpxDate').parentElement.style.display=j===2?'':'none';
  $('explain').textContent=['軌跡の形を主役に。丸印は出発点と到着点です。','距離と最高標高を読みやすく。標高記録があればグラフも描きます。','歩いた順の標高グラフを、山並みとして重ねました。','歩いた線を標高に合わせて立ち上げた図です。側面は実際の山肌ではありません。','標高データから描いた周囲の山肌と登山軌跡。自分の記録でも作れます。'][style];
  $('summary').textContent=(j===2?'自分の記録':'見本 0'+(j+1))+'　/　'+data.total.toFixed(2)+' km'+(data.max===null?'':'　/　記録上の最高 '+Math.round(data.max)+' m');
  [...$('looks').children].forEach((b,i)=>{
@@ -715,7 +749,7 @@ function refresh(){
  document.documentElement.style.setProperty('--fabric',style===4&&j!==2?'#f7f0de':palettes[color][1]);
 }
 $('editRange').onclick=()=>$('looks').children[4].click();
-function select(i){uploadId++;stopTerrain();j=example=i;data=samples[i];$('notice').textContent='';refresh();gallery()}
+function select(i){uploadId++;stopTerrain();j=example=i;data=samples[i];restoreMax();$('notice').textContent='';refresh();gallery()}
 $('swap').onclick=()=>{if(j===2){example=1-example;refresh();gallery()}else select(1-example)};
 ['A 軌跡','B 登山記録','C 山並み','D 立体軌跡','E 立体地形'].forEach((label,i)=>{
  const b=document.createElement('button');b.append(document.createElement('canvas'),label);$('looks').append(b);
@@ -734,18 +768,25 @@ for(let i=0;i<3;i++){
  $('colors').children[i].onclick=()=>{color=i;refresh()};
  if(i<2)$('routes').children[i].onclick=()=>{select(i)};
 }
-$('custom').oninput=refresh;
+$('custom').oninput=()=>{artRevision++;refresh()};
+$('maxSign').onclick=()=>{
+ const el=$('maxMetres'),raw=el.value.trim();
+ el.value=/^[-－−]/.test(raw)?raw.slice(1):'-'+raw;
+ el.dispatchEvent(new Event('input',{bubbles:true}));el.focus();
+};
+$('maxRestore').onclick=()=>{restoreMax();refresh()};
+$('maxMetres').onchange=()=>{const m=displayedMax();if(m!==null)$('maxMetres').value=m};
 $('open').onclick=()=>$('upload').click();
 $('upload').onchange=async e=>{
  let f=e.target.files[0];if(!f)return;stopTerrain();e.target.value='';const id=++uploadId;
  try{
  const result=await readTrail(f);if(id!==uploadId)return;
- data=result;j=2;style=data.full?3:0;color=0;$('notice').textContent=data.full?'':'標高に欠測があるため立体軌跡は使えません。';refresh();
+ data=result;j=2;restoreMax();style=data.full?3:0;color=0;$('notice').textContent=data.full?'':'標高に欠測があるため立体軌跡は使えません。';refresh();
  $('looks').children[4].click();
  }catch(err){if(id!==uploadId)return;$('notice').textContent=err.message}
 };
 $('save').onclick=()=>{
- if(terrainPending)return;
+ if(terrainPending||maxInvalid())return;
  const cv=document.createElement('canvas');draw(cv,style,color,16);
  const a=document.createElement('a');a.download='FLG-'+('ABCDE'[style])+'.png';a.href=cv.toDataURL();a.click();cv.width=1;
 };
@@ -753,7 +794,7 @@ refresh();gallery();
 
 let pinned=null;
 function trailArtwork(){
- if(terrainPending||(style===4&&!data.terrain))throw Error();
+ if(terrainPending||maxInvalid()||(style===4&&!data.terrain))throw Error();
  const cv=document.createElement('canvas');
  try{
   draw(cv,style,color,17,true);
@@ -785,8 +826,8 @@ async function compactArt(a){
 }
 document.querySelectorAll('[data-item]').forEach(b=>b.onclick=async()=>{
  if(location.protocol==='file:'){trailError('テスト用URLから開いてください。');return}
- if(terrainPending||b.disabled)return;
- const revision=terrainRevision;
+ if(terrainPending||maxInvalid()||b.disabled)return;
+ const revision=artRevision;
  b.disabled=true;
  try{
   const item=b.dataset.item,id=crypto.randomUUID(),current=trailArtwork();
@@ -796,12 +837,12 @@ document.querySelectorAll('[data-item]').forEach(b=>b.onclick=async()=>{
   try{send(first,second)}catch(e){
    if(e.name!=='QuotaExceededError')throw e;
    const a=await compactArt(first),other=second?await compactArt(second):null;
-   if(revision!==terrainRevision)return;
+   if(revision!==artRevision)return;
    send(a,other);
   }
   location.assign('../../?item='+item+'&gpxDesign='+id);
  }catch{trailError('図案を引き継げませんでした。端末の空き容量と画像の読み込みを確認してください。')}
- finally{b.disabled=terrainPending}
+ finally{b.disabled=terrainPending||maxInvalid()}
 });
 
 </script></html>
