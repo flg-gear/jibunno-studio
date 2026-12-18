@@ -1,9 +1,9 @@
-import {validColor} from './ridge-colors.mjs?v=96direct2';
+import {validColor} from './ridge-colors.mjs?v=96route1';
 // RGB24 is a digital height field. No GPX, customer filename, or location metadata.
-import {meshGrid} from './ridge-export.mjs?v=96direct2';
+import {meshGrid} from './ridge-export.mjs?v=96route1';
 const N=241, COUNT=118080, SCALE=100000;
 export async function ridgePayload({stl,meta},receipt){
-  if(!validColor(meta?.color)||!/^JB-\d{4}-[A-Z2-9]{4}$/.test(receipt)||meta?.model!=='RIDGE-96-C'||meta.routeIncluded!==true||
+  if(!validColor(meta?.color)||!/^JB-\d{4}-[A-Z2-9]{4}$/.test(receipt)||meta?.model!=='RIDGE-96-C'||typeof meta.routeIncluded!=='boolean'||meta.routeReliefMax!==(meta.routeIncluded?1.1:0)||
     meta.width!==96||meta.depth!==96||meta.reliefFactor!==2||meta.unit!=='mm'||meta.triangles!==COUNT||
     stl.size!==84+50*COUNT)throw Error('RIDGE 96・起伏Cの入稿情報を確認してください。');
   const bytes=new DataView(await stl.arrayBuffer());
@@ -16,7 +16,7 @@ export async function ridgePayload({stl,meta},receipt){
     if(bytes.getFloat32(off,true)!==Math.fround(pts[a*3])||bytes.getFloat32(off+4,true)!==Math.fround(pts[a*3+1]))reject();
     const z=Math.round(bytes.getFloat32(off+8,true)*SCALE);
     if(a>=heights.length){if(z!==0)reject();continue}
-    if(!Number.isFinite(z)||z<200000||z>3110000||(heights[a]&&heights[a]!==z))reject();
+    if(!Number.isFinite(z)||z<200000||z>(meta.routeIncluded?3110000:3000000)||(heights[a]&&heights[a]!==z))reject();
     heights[a]=z; max=Math.max(max,z);
   }
   if(!Number.isFinite(meta.height)||Math.abs(meta.height-max/SCALE)>.00002||max<=200000)reject();
@@ -24,9 +24,9 @@ export async function ridgePayload({stl,meta},receipt){
   const ctx=canvas.getContext('2d'),img=ctx.createImageData(N,N);
   heights.forEach((z,i)=>img.data.set([z>>>16,(z>>>8)&255,z&255,255],i*4));
   ctx.putImageData(img,0,0);
-  return {receipt,productId:'169956002',productName:'TRAIL GRAPH RIDGE 96 C',color:meta.color,
+  return {receipt,productId:'169956002',productName:'TRAIL GRAPH RIDGE 96 C',color:meta.color,routeIncluded:meta.routeIncluded,
     memo:'PLA+、高さPNGは加工せず原本を復元用に使用。',
-    checks:['RIDGE-v1 RGB24 241×241 0.00001mm','96×96×'+max/SCALE+' mm','軌跡あり'],
+    checks:['RIDGE-v1 RGB24 241×241 0.00001mm','96×96×'+max/SCALE+' mm',meta.routeIncluded?'軌跡あり':'軌跡なし'],
     files:[{name:receipt+'_RIDGE96C_v1.png',data:canvas.toDataURL('image/png')}]};
 }
 export async function sendProduction(input,receipt,endpoint){

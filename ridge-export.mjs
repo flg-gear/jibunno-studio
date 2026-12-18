@@ -20,7 +20,7 @@ export function meshGrid(n){
  pts.push(0,0,0);
  return {pts,indices};
 }
-export function makeExport(positions,indices,width,level){
+export function makeExport(positions,indices,width,level,routeIncluded=true){
  const factor=[1,1.6,2,2.4][level];
  if(![96,144,192].includes(width)||!factor||indices.length%3)throw Error('Invalid model');
  const name='RIDGE-'+width+'-'+'ABCD'[level];
@@ -42,23 +42,26 @@ export function makeExport(positions,indices,width,level){
   for(const p of [a,b,c]){put(xyz[p]);put(xyz[p+1]);put(xyz[p+2])}
   off+=2;
  }
- const info={model:name,unit:'mm',width,depth:width,height:+height.toFixed(5),reliefFactor:factor,baseThickness:2,routeReliefMax:1.1,triangles:count};
+ const info={model:name,unit:'mm',width,depth:width,height:+height.toFixed(5),reliefFactor:factor,baseThickness:2,routeIncluded,routeReliefMax:routeIncluded?1.1:0,triangles:count};
  return {name,data,info};
 }
 
 // One height field for the direct order and the interactive model.
-export function ridgeGeometry({n,heights,tracks}){
+export function ridgeGeometry({n,heights,tracks,routeIncluded=true}){
+ let mask;
+ if(routeIncluded){
  const map=document.createElement('canvas');map.width=map.height=n;
  const ctx=map.getContext('2d');ctx.lineWidth=3.75;ctx.lineJoin=ctx.lineCap='round';
  for(const seg of tracks){ctx.beginPath();for(const [x,y] of seg)ctx.lineTo(x+.5,y+.5);ctx.stroke()}
- const mask=ctx.getImageData(0,0,n,n).data;
+ mask=ctx.getImageData(0,0,n,n).data;
+ }
  const lo=Math.min(...heights),range=Math.max(...heights)-lo;
- const eligibleTrack=tracks.some(seg=>seg.length>1&&seg.some(([x,y])=>x!==seg[0][0]||y!==seg[0][1]))&&mask.some((v,i)=>i%4===3&&v>0);
+ const eligibleTrack=tracks.some(seg=>seg.length>1&&seg.some(([x,y])=>x!==seg[0][0]||y!==seg[0][1]))&&(!routeIncluded||mask.some((v,i)=>i%4===3&&v>0));
  const {pts,indices}=meshGrid(n);
  function shape(vertices,width,factor){
    let max=0;
    heights.forEach((h,a)=>{
-    const z=2+(range>0?14*factor*width/96*(h-lo)/range:0)+1.1*mask[a*4+3]/255;
+    const z=2+(range>0?14*factor*width/96*(h-lo)/range:0)+(routeIncluded?1.1*mask[a*4+3]/255:0);
     vertices[a*3+2]=z*96/width;max=Math.max(max,z);
    });
    return max;
