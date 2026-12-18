@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ジブンノ・シリーズ デザインスタジオ</title>
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.min.mjs" } }</script>
+<script type="importmap">{ "imports": { "three": "./assets/three/build/three.module.js", "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.min.mjs" } }</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&family=Noto+Serif+JP:wght@700&family=Zen+Maru+Gothic:wght@700&family=Yusei+Magic&family=Dela+Gothic+One&family=Oswald:wght@600&family=Caveat:wght@700&family=Montserrat:wght@700;800&display=swap">
@@ -219,6 +219,13 @@
   .swatch.sm { width: 26px; height: 26px; }
   input[type=color] { width: 30px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: none; }
   .save-status { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+#trailChoices{padding:12px;background:#f1f5f1;border:1px solid #d1dfd8;border-radius:12px;margin:10px 0}
+#trailChoices[hidden],#trailChoices [hidden]{display:none!important}
+#trailChoices button{min-height:44px;font-size:14px;padding:8px 12px;border-radius:8px;margin:3px}
+#trailChoices button[aria-pressed=true]{background:#103e35;color:white}
+#trailSwatches{display:flex;gap:10px;margin:8px 0}
+#trailSwatches figure{margin:0;flex:1;text-align:center;font-size:12px}
+#trailSwatches img{display:block;width:100%;height:74px;object-fit:contain}
 #gpxStudio{border:1px solid #cadbd6;border-radius:14px;margin:12px 0;padding:12px;background:#f5f9f6;color:#123d38}
 #gpxStudio [hidden],#gpxStudio[hidden]{display:none!important}
 #gpxStudio summary{font-weight:700;cursor:pointer;font-size:15px}
@@ -359,6 +366,19 @@
     <section class="card" id="designCard">
       <h2><span class="num">2</span>画像と文字を配置する</h2>
       <div class="tabs" id="sideTabs"></div>
+      <div id="trailChoices" hidden>
+        <div id="bagFaces" hidden><button type="button" id="bagFront">表面</button><button type="button" id="bagBack">裏面</button></div>
+        <div id="trailSizing" hidden>
+          <label for="trailSize"><span id="trailSizeLabel"></span> <output id="trailPercent" for="trailSize"></output></label>
+          <input type="range" min="25" max="150" value="100" id="trailSize" style="width:100%;height:44px;margin:0;accent-color:#103e35">
+          <button type="button" id="trailSizeReset">100%に戻す</button>
+          <p class="small" id="trailSizeNote" hidden>100%を超えると、柄が縫い目や折り目にかかったり、端で切れたりすることがあります。</p>
+        </div>
+        <div id="trailFormats" hidden><strong>側面のデザイン</strong><div><button type="button" id="trailCenter">中央</button><button type="button" id="trailWide">横長</button></div><p id="formatNote" class="small"></p><canvas id="trailBand" style="width:100%;display:block;height:auto" aria-label="側面を広げた印刷範囲"></canvas></div>
+        <div id="trailSwatches"></div>
+        <button type="button" id="trailChange"></button>
+        <button type="button" id="trailSame">裏面を表と同じ柄に戻す</button>
+      </div>
       <details id="gpxStudio" hidden>
         <summary><img alt="TRAIL GRAPH" style="width:104px;vertical-align:middle;margin-right:6px" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3MjAgMjE2IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlRSQUlMIEdSQVBIIj4KPHRpdGxlPlRSQUlMIEdSQVBIPC90aXRsZT4KPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDkzYzJjIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgo8cGF0aCBzdHJva2Utd2lkdGg9IjciIGQ9Ik0xMiAyMDdRMyAyMDcgOCAxOTdDMjYgMTU1IDYxIDEzNSA5OSAxMTlDMTM5IDEwMiAxNTggNTAgMTkxIDIyUTIxNyAtMyAyMzkgMTdDMjYyIDM3IDI2MyA0NiAyOTQgNDJDMzMwIDM3IDM0NSAxNDggMzU1IDE5NFEzNTkgMjA3IDM0NiAyMDdaIi8+CjxnIHN0cm9rZS13aWR0aD0iMiI+CjxwYXRoIGQ9Ik0zOCAyMDZDNDggMTU3IDExMyAxNTkgMTQ3IDEwOVMyMDIgMTMgMjM3IDQ2UTI1MiA2MSAyNzUgNjBRMjk4IDU5IDMwNyA2NiIvPgo8cGF0aCBkPSJNNjcgMTg4QzU3IDE4NSA2OSAxNjUgMTA1IDE1NUMxNzggMTM1IDE3NSAzOCAyMjIgNzBRMjQzIDg2IDI2NyA4NSIvPgo8cGF0aCBkPSJNMzIyIDEwMVEzMzkgMTE5IDM0OCAxNjNNMTU3IDIwN0MxNzYgMTc3IDIzMCAyMTMgMjYxIDE1M1MzMjUgMTY5IDM1MyAxNzFNMjA3IDIwN1EyNDcgMjA3IDI2OCAxODJUMzA3IDE3OVEzMjYgMTk3IDM1MyAxOTUiLz4KPC9nPgo8cGF0aCBzdHJva2Utd2lkdGg9IjgiIGQ9Ik05NiAyMDZDMTA2IDE0NCAyMTYgMTc3IDIzMCAxNTBDMjQyIDEyNyAxOTcgMTQyIDIwMiAxMjBDMjA2IDk5IDI1NSAxMTUgMjcwIDkyIi8+CjwvZz4KPGNpcmNsZSBjeD0iMjcwIiBjeT0iOTIiIHI9IjEyIiBmaWxsPSIjZGI1YTBhIi8+CjxnIGZpbGw9IiMwOTNjMmMiIGZpbGwtcnVsZT0iZXZlbm9kZCI+CjxwYXRoIGQ9Ik0zNjUgMjhINDI2VjQ0SDQwNVYxMDBIMzg2VjQ0SDM2NVoiLz4KPHBhdGggaWQ9InIiIGQ9Ik00MzMgMTAwVjI4SDQ2N0M1MDEgMjggNTA2IDY0IDQ4NSA3NEw1MDIgMTAwSDQ3OUw0NjUgNzhINDUyVjEwMFpNNDUyIDQ0VjYzSDQ2NUM0ODAgNjMgNDgwIDQ0IDQ2NSA0NFoiLz4KPHBhdGggaWQ9ImEiIGQ9Ik01MDIgMTAwTDUzMSAyOEg1NTJMNTgxIDEwMEg1NjBMNTU1IDg3SDUyN0w1MjIgMTAwWk01MzIgNzJINTUwTDU0MSA0OFoiLz4KPHBhdGggZD0iTTU4NyAyOEg2MDZWMTAwSDU4N1pNNjE4IDI4SDYzN1Y4NEg2NzFWMTAwSDYxOFoiLz4KPHBhdGggZD0iTTQzMSAxMjNMNDIwIDEzNkMzOTcgMTE4IDM3NCAxMzkgMzg2IDE2MFEzOTQgMTc0IDQxMyAxNjdWMTU3SDM5OVYxNDNINDMxVjE3NkM0MDcgMTk1IDM2NCAxODkgMzY0IDE1MEMzNjQgMTE1IDQwMyAxMDAgNDMxIDEyM1oiLz4KPHVzZSBocmVmPSIjciIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNyA4NikiLz48dXNlIGhyZWY9IiNhIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2IDg2KSIvPgo8cGF0aCBkPSJNNTkyIDE4NlYxMTRINjIzQzY2MiAxMTQgNjYxIDE2NiA2MjMgMTY2SDYxMVYxODZaTTYxMSAxMzBWMTUwSDYyMkM2MzcgMTUwIDYzNyAxMzAgNjIyIDEzMFoiLz4KPHBhdGggZD0iTTY1NiAxMTRINjc0VjE0MUg2OTZWMTE0SDcxNFYxODZINjk2VjE1OEg2NzRWMTg2SDY1NloiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xIDApIi8+CjwvZz48L3N2Zz4K"> <small>GPX・FITから作る</small></summary>
         <p class="small">YAMAP・ヤマレコ・Garminの .gpx またはGarminの .fit を選択（10MB以内）。ZIPは先に展開してください。原本は端末内で処理します。Eは確認後に国土地理院から地形を取得します。軌跡から場所が分かる場合があります。</p>
@@ -1400,6 +1420,7 @@ function applyStackSackHeight(H) {
   H=Math.max(p.staffSack.min,Math.min(p.staffSack.max,Math.round(+H||p.staffSack.def)));
   state.stackHeight=H;
   const s=p.sides[0], cutH=H+CAN.fold+CAN.seam;
+  if(state.layers.side?.trail)state.layers.side.cy+=(cutH-s.h)/2;
   s.h=cutH; s.cut.poly=[[0,0],[s.w,0],[s.w,cutH],[0,cutH]];
   p.finish={x:7,y:CAN.fold,w:s.w-14,h:H,r:0}; s.finish=p.finish;
   p.sides[1].finish={x:7,y:7,w:p.sides[1].w-14,h:p.sides[1].h-14,r:28};
@@ -1445,7 +1466,7 @@ function applyCooker(partial = {}, rescale = true) {
   if (rescale) p.sides.forEach((s, i) => {
     const [w0, h0] = before[i]; if (!w0 || (w0 === s.w && h0 === s.h)) return;
     const kx = s.w / w0, ky = s.h / h0, L = state.layers[s.key];
-    if (L && L.img) { L.cx *= kx; L.cy *= ky; L.scale *= Math.max(kx, ky); }
+    if (L && L.img) { L.cx *= kx; L.cy *= ky; if(!L.trail)L.scale *= Math.max(kx, ky); }
     textsOf(s.key).forEach((t) => { t.x *= kx; t.y *= ky; });
   });
   COOKER_FIELDS.forEach((f) => {
@@ -1561,8 +1582,69 @@ function updateFieldLegWeight(syncSlider = false) {
 /* 商品IDから商品の番号を探す（BASEで登録し直す前の古いIDでも見つかる） */
 function productIndex(id) { return PRODUCTS.findIndex((p) => p.id === id || (p.oldIds || []).includes(id)); }
 
+let bagIndex=0;
+function bagMode(){return state.product?.shape==='drawstring'&&!!state.layers.sheet?.trail}
+function trailFaceName(){return bagMode()?(bagIndex?'裏面':'表面'):curSide().label}
+function trailSizeKey(back){return back?'trailBackSize':'trailSize'}
+function trailPercent(L,back){return L[trailSizeKey(back)]??100}
+function resizeTrail(value){
+ const L=curLayer();
+ if(!L?.trail)return;
+ L[trailSizeKey(bagMode()&&bagIndex)]=value;
+ renderAll();scheduleSave();
+}
+$('trailSize').oninput=e=>resizeTrail(+e.target.value);
+$('trailSizeReset').onclick=()=>resizeTrail(100);
+function syncTrailChoices(){
+ const p=state.product,bag=bagMode(),multi=['flat','can','stackSack'].includes(p.shape);
+ const wrap=$('trailChoices'),L=state.layers[curSide().key];
+ wrap.hidden=!(L?.trail||bag||(multi&&p.sides.some(s=>state.layers[s.key]?.trail)));
+ $('pickBtn').textContent=bag?trailFaceName()+'の画像を選ぶ':'画像を選ぶ';
+ $('clearBtn').textContent=bag?'両面の画像を外す':'画像を外す';
+ if(wrap.hidden)return;
+ $('trailSizing').hidden=!L?.trail;
+ $('trailSwatches').hidden=!bag&&!multi;
+ if(L?.trail){
+  const pct=trailPercent(L,bag&&bagIndex);
+  $('trailSizeLabel').textContent=(bag||multi?trailFaceName()+'の':'')+'画像サイズ';
+  $('trailSize').value=pct;
+  $('trailSize').setAttribute('aria-valuetext',pct+'%');
+  $('trailPercent').textContent=pct+'%';
+  $('trailSizeNote').hidden=pct<=100;
+ }
+ const wide=curSide().key==='side'&&!!L?.trail;
+ $('bagFaces').hidden=!bag;$('trailFormats').hidden=!wide;
+ $('bagFront').setAttribute('aria-pressed',!bagIndex);$('bagBack').setAttribute('aria-pressed',!!bagIndex);
+ $('trailSame').hidden=!bag||!L?.second;
+ $('trailChange').textContent=trailFaceName()+'の柄をGPX・FITから作る';
+ if(wide){
+  const side=curSide(),cv=$('trailBand'),k=760/side.w;
+  cv.width=760;cv.height=Math.ceil(k*side.h);
+  const c=cv.getContext('2d');c.setTransform(k,0,0,k,0,0);c.save();c.beginPath();shapePath(c,cutShape(side));c.clip();drawSide(c,side.key);c.restore();
+  $('trailWide').setAttribute('aria-pressed',!!L.wide);$('trailCenter').setAttribute('aria-pressed',!L.wide);
+  $('formatNote').textContent=L.ridge?.length?'横長では、標高の変化を胴まわりに沿って描きます。':'横長では同じ柄を側面に並べます。';
+ }
+ const root=$('trailSwatches'),arts=bag?[L,L.second||L]:p.sides.map(s=>state.layers[s.key]);
+ const key=JSON.stringify(arts.map(x=>x?.img?.src));
+ if(root.dataset.key!==key||root.dataset.product!==p.id){
+  root.dataset.key=key;root.dataset.product=p.id;root.replaceChildren();
+  arts.forEach((a,i)=>{
+   const f=document.createElement('figure'),caption=document.createElement('figcaption');
+   caption.textContent=(bag?['表面','裏面'][i]:p.sides[i].label)+(a?.img?'':'（画像なし）');
+   if(a?.img){const img=new Image();img.alt=caption.textContent;img.src=a.img.src;f.append(img)}
+   f.append(caption);root.append(f);
+  });
+ }
+}
+function selectBag(i){bagIndex=i;renderAll();$('gpxUse').textContent=trailFaceName()+'にこのデザインを配置'}
+$('bagFront').onclick=()=>selectBag(0);$('bagBack').onclick=()=>selectBag(1);
+$('trailSame').onclick=()=>{if(bagMode()&&confirm('裏面を表と同じ柄に戻しますか？')){delete state.layers.sheet.second;renderAll()}};
+$('trailChange').onclick=()=>{$('gpxStudio').open=true;$('gpxStudio').scrollIntoView({block:'center'})};
+for(const [id,wide] of [['trailCenter',false],['trailWide',true]])$(id).onclick=()=>{
+ const L=curLayer();if(L.trail&&curSide().key==='side'){L.wide=wide;renderAll()}
+};
 function selectProduct(i) {
-  $('trailTip')?.remove(); // gpx
+  wideArtCache=null;bagIndex=0; $('trailTip')?.remove(); // gpx
   state.product = PRODUCTS[i];
   state.side = 0; state.layers = {}; state.logos = {}; state.texts = {}; state.sel = null; state.focus = 'image'; state.colors = {};
   state.stackHeight = state.product.staffSack ? state.product.staffSack.def : null;
@@ -1753,6 +1835,7 @@ async function toJpegFromHeic(file) {
   return new File([out], (file.name || 'photo').replace(/\.hei[cf]$/i, '') + '.jpg', { type: 'image/jpeg' });
 }
 async function loadFile(file) {
+  const face=bagMode()?bagIndex:null,priorBag=state.layers.sheet,draft=state.draftId;
   if (!file) return;
   const key = curSide().key;
   let blob = file, img = null;
@@ -1774,10 +1857,21 @@ async function loadFile(file) {
     return;
   }
   setLoadStatus('');
+  if(face!==null){
+    if(draft!==state.draftId||state.layers.sheet!==priorBag||!bagMode()){URL.revokeObjectURL(img.src);return}
+    const art={img,blob,trail:priorBag.trail,name:file.name};
+    if(face)priorBag.second=art;
+    else{
+     priorBag.second??={img:priorBag.img,blob:priorBag.blob,trail:priorBag.trail};
+     Object.assign(priorBag,art,{origBlob:null});
+    }
+    renderAll();return;
+  }
   const side = state.product.sides.findIndex((x) => x.key === key);
   if (side >= 0) state.side = side;          // 変換中に面を切り替えても、選んだ面に入れる
   const L = layerFor(key);
-  L.img = img; L.blob = blob; L.origBlob = null; L.bgColor = ''; L.name = blob.name || file.name; L.rot = 0;
+  delete L.ridge;delete L.wide;delete L.second;delete L.trailSize;delete L.trailBackSize;
+  L.trail=null; L.img = img; L.blob = blob; L.origBlob = null; L.bgColor = ''; L.name = blob.name || file.name; L.rot = 0;
   fill(L);
   renderAll();
 }
@@ -1905,6 +1999,9 @@ wrap.addEventListener('drop', (e) => { e.preventDefault(); loadFile(e.dataTransf
 
 /* ---------- 配置計算（単位：mm） ---------- */
 function rotatedSize(L) {
+  if(L.trail && trailSide(L)){
+    const s=trailSide(L);return L.rot%180===0?[s.w*12,s.h*12]:[s.h*12,s.w*12];
+  }
   const w = L.img.naturalWidth, h = L.img.naturalHeight;
   return (L.rot % 180 === 0) ? [w, h] : [h, w];
 }
@@ -1946,7 +2043,7 @@ $('rotBtn').onclick = () => {
 };
 $('clearBtn').onclick = () => {
   const L = state.layers[curSide().key]; if (!L || !L.img) return;
-  if (!confirm('この面の画像を外します（文字・ロゴは残ります）。よろしいですか？')) return;
+  if (!confirm((bagMode()?'両面':'この面')+'の画像を外します（文字・ロゴは残ります）。よろしいですか？')) return;
   state.layers[curSide().key] = null; renderAll(); scheduleSave();
 };
 $('clearTexts').onclick = () => {
@@ -1957,19 +2054,147 @@ $('clearTexts').onclick = () => {
 $('copyBtn').onclick = () => {
   const src = curLayer(), logo = curLogo();
   const other = state.product.sides[(state.side + 1) % state.product.sides.length];
-  if (src.img) state.layers[other.key] = { ...src };
+  if (src.img) {state.layers[other.key] = { ...src };if(src.trail)setTrail(state.layers[other.key],other,src.trail);}
   if (logo.img) state.logos[other.key] = { ...logo };
   state.texts[other.key] = textsOf(curSide().key).map((t) => ({ ...t, id: t.id + 'c' + Date.now().toString(36) }));
   renderAll(); scheduleSave();
 };
 
 /* 画像／ロゴをレイヤー設定どおりに描く（ctx座標の単位はmm） */
+// TRAIL GRAPH: 原図は1枚。各面の座標はmm。画面・3D・入稿で同じ計算を使う。
+function trailFrames(p,s){
+ const f=s.finish||p.finish, list=[];
+ function fitAt(x,y,w,h,deg=0){
+  const k=Math.min(w/3,h/2);
+  if(!(k>0))throw Error('印刷面の寸法を確認してください');
+  list.push({x,y,w:k*3,h:k*2,deg});
+ }
+ if(p.shape==='box'){
+  const b=p.box;
+  for(const [a,deg] of [[b.front,0],[b.back,180]])
+   fitAt((b.x0+b.x1)/2,(a[0]+a[1])/2,b.x1-b.x0-10,a[1]-a[0]-10,deg);
+ }else if(p.shape==='drawstring'){
+  const top=CAN.fold+CAN.channel+5, end=s.w-CAN.seam-5;
+  for(const y of [s.h/4,3*s.h/4])fitAt((top+end)/2,y,s.h/2-2*(CAN.seam+4),end-top,-90);
+ }else if(p.shape==='tray'){
+  const a=s.w-2*p.tray.T-12,b=s.h-2*p.tray.T-12;
+  fitAt(s.w/2,s.h/2,Math.max(a,b),Math.min(a,b),b>a?-90:0);
+ }else if(p.shape==='flat'){
+  fitAt(f.x+f.w/2,f.y+f.h/2,f.w-12,f.h-10);
+ }else if(s.key==='bottom'){
+  // 円形の底には対角線まで収める。
+  const w=s.cut.circle?(s.w-2*CAN.seam-8)*3/Math.sqrt(13):f.w-28;
+  fitAt(s.w/2,s.h/2,w,f.h-18);
+ }else if(s.sector){
+  // クッカーの扇形の中心線上で、上下の弧・両端の縫い目に触れない最大幅を探す。
+  const {cx,cy,rhoT,rhoB,half}=s.sector;
+  const outer=rhoT-CAN.channel-5,inner=rhoB+5;
+  let lo=0,hi=Math.min(s.w*.33,1.5*(outer-inner));
+  for(let n=0;n<24;n++){
+   const w=(lo+hi)/2;
+   if(Math.hypot(w/2,inner+w/1.5)<=outer && Math.atan2(w/2+4,inner)<half)lo=w;else hi=w;
+  }
+  const top=Math.sqrt(outer*outer-lo*lo/4);
+  fitAt(cx,cy-(top+inner)/2,lo,top-inner);
+ }else{
+  const top=CAN.fold+CAN.channel+5,end=s.h-CAN.seam-5;
+  fitAt(s.w/2,(top+end)/2,p.staffSack?226:s.w*.33,end-top);
+ }
+ return list;
+}
+function trailSide(L){return state.product.sides.find(s=>state.layers[s.key]===L)}
+function setTrail(L,s,bg){
+ L.trail=bg;L.cx=s.w/2;L.cy=s.h/2;L.scale=1/12;L.rot=0;
+}
+function drawWideProfile(ctx,L,s){
+ const p=state.product,top=CAN.fold, H=s.h-top-CAN.seam;
+ const map=p.staffSack?((u,v)=>[CAN.seam+(s.w-2*CAN.seam)*u,top+H*v]):canDims().map;
+ const ink=L.trail.toLowerCase()==='#103b39'?'#94d4bf':'#123b38';
+ const ridge=L.ridge;
+ ctx.save();
+ // 標高グラフの裾を扇形・台形の型紙に沿わせる。
+ ctx.fillStyle=ink;
+ for(const [offset,alpha] of [[0,.12],[.075,.15],[.15,.2]]){
+  ctx.globalAlpha=alpha;ctx.beginPath();
+  ridge.forEach(([x,z],i)=>{
+   const point=map(.025+.95*x,.78-.48*z+offset);
+   if(i)ctx.lineTo(...point);else ctx.moveTo(...point);
+  });
+  for(let i=100;i>=0;i--)ctx.lineTo(...map(.025+.95*i/100,.97));
+  ctx.closePath();ctx.fill();
+ }
+ ctx.restore();
+ ctx.save();ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle=ink;ctx.fillStyle=ink;
+ for(const [offset,alpha] of [[0,.74],[.075,.45],[.15,.33]]){
+  ctx.globalAlpha=alpha;ctx.lineWidth=.42;ctx.beginPath();
+  ridge.forEach(([x,z],i)=>{
+   const q=map(.025+.95*x,.78-.48*z+offset);
+   if(!i)ctx.moveTo(...q);else ctx.lineTo(...q);
+  });
+  ctx.stroke();
+ }
+ ctx.restore();
+}
+// 横長の背景と原図の地色をつなぐ。印刷原図自体は変更しない。
+let wideArtCache=null;
+function wideArt(L){
+ if(wideArtCache?.img===L.img && wideArtCache.bg===L.trail)return wideArtCache.cv;
+ const img=L.img,cv=mkCanvas(img.naturalWidth,img.naturalHeight);
+ const c=cv.getContext('2d',{willReadFrequently:true});
+ c.drawImage(img,0,0);
+ const rgb=[1,3,5].map(n=>parseInt(L.trail.slice(n,n+2),16));
+ // 帯状に処理し、端末上での一時メモリを抑える。
+ for(let y=0;y<cv.height;y+=96){
+  const block=c.getImageData(0,y,cv.width,Math.min(96,cv.height-y)),px=block.data;
+  for(let i=0;i<px.length;i+=4){
+   const delta=Math.max(Math.abs(px[i]-rgb[0]),Math.abs(px[i+1]-rgb[1]),Math.abs(px[i+2]-rgb[2]));
+   if(delta<22)px[i+3]=Math.max(0,delta-4)*255/18;
+  }
+  c.putImageData(block,0,y);
+ }
+ wideArtCache={img,bg:L.trail,cv};return cv;
+}
+function drawTrail(ctx,L,s){
+ const zoom=L.scale*12;
+ ctx.scale(zoom,zoom);ctx.translate(-s.w/2,-s.h/2);
+ ctx.fillStyle=L.trail;ctx.fillRect(0,0,s.w,s.h);
+ const wide=L.wide&&s.key==='side';
+ if(wide&&L.ridge?.length)drawWideProfile(ctx,L,s);
+ const frames=trailFrames(state.product,s);
+ if(wide&&!L.ridge?.length){
+  // 標高のない記録では架空の山を作らず、同じ図案を帯状に配置。
+  const a=frames[0],map=state.product.staffSack?((u,v)=>[s.w*u,CAN.fold+(s.h-CAN.fold-CAN.seam)*v]):canDims().map;
+  for(const u of [.19,.81]){
+   const [x,y]=map(u,.56),deg=s.sector?(2*u-1)*s.sector.half*180/Math.PI:0;
+   const w=Math.min(a.w*.64,s.w*.18,s.sector?s.sector.rhoB*s.sector.half*.4:Infinity);
+   frames.push({x,y,w,h:w/1.5,deg});
+  }
+ }
+ for(const [i,a] of frames.entries()){
+  const source=i===1&&state.product.shape==='drawstring'&&L.second?L.second:L;
+  if(source!==L){ctx.fillStyle=source.trail;ctx.fillRect(0,s.h/2,s.w,s.h/2)}
+  if(wide&&i===0){a.w*=.94;a.h*=.94}
+
+  const split=['drawstring','box'].includes(state.product.shape);
+  ctx.save();
+  if(split){
+   ctx.beginPath();ctx.rect(0,a.y<s.h/2?0:s.h/2,s.w,s.h/2);ctx.clip();
+  }
+  ctx.translate(a.x,a.y);ctx.rotate(a.deg*Math.PI/180);
+  const ratio=trailPercent(L,i===1&&state.product.shape==='drawstring')/100;
+  ctx.scale(ratio,ratio);
+  const scale=Math.min(a.w/source.img.naturalWidth,a.h/source.img.naturalHeight);
+  const w=source.img.naturalWidth*scale,h=source.img.naturalHeight*scale;
+  ctx.drawImage(wide&&L.ridge?.length?wideArt(L):source.img,-w/2,-h/2,w,h);ctx.restore();
+ }
+}
 function drawLayer(ctx, L, opacity) {
   if (!L || !L.img) return;
   ctx.save();
   if (opacity != null && opacity < 1) ctx.globalAlpha = opacity;
   ctx.translate(L.cx, L.cy);
   ctx.rotate(L.rot * Math.PI / 180);
+  if(L.trail && trailSide(L)){drawTrail(ctx,L,trailSide(L));ctx.restore();return;}
   ctx.scale(L.scale, L.scale);
   if (L.bgColor) {
     ctx.fillStyle = L.bgColor;
@@ -2517,7 +2742,10 @@ function runChecks() {
     const L = state.layers[s.key];
     textChecks(s, out);
     if (!L || !L.img) { out.push([textsOf(s.key).length || s.optional ? 'ok' : '', textsOf(s.key).length ? `${s.label}：画像なし（文字のみ・生地の色が地色になります）` : s.optional ? `${s.label}：画像なし（入れない場合は生地の色のままです）` : `${s.label}：画像か文字を入れてください`]); return; }
-    const dpi = 25.4 / L.scale;   // 1mmあたりの元画像ピクセル数 → dpi
+    const dpi = L.trail ? Math.min(...trailFrames(p,s).map((a,i)=>{
+      const back=i===1&&p.shape==='drawstring',img=back&&L.second?L.second.img:L.img;
+      return 25.4*Math.max(img.naturalWidth/a.w,img.naturalHeight/a.h)/(12*L.scale*trailPercent(L,back)/100);
+    })) : 25.4/L.scale;
     if (dpi >= 250) out.push(['ok', `${s.label}：解像度 OK（約${Math.round(dpi)}dpi）`]);
     else if (dpi >= 150) out.push(['warn', `${s.label}：解像度がやや不足しています（約${Math.round(dpi)}dpi）。少しぼやけて印刷される可能性があります`]);
     else out.push(['bad', `${s.label}：解像度が不足しています（約${Math.round(dpi)}dpi）。拡大しすぎか、画像が小さすぎます`]);
@@ -2868,7 +3096,7 @@ function renderDrawstringPreview() {
   const cordOn=!isPartNone('cord'), tpuOn=cordOn&&!isPartNone('tpu');
   const x=pad,y=pad,cord=cordOn?p.parts.find(q=>q.key==='cord').colors[state.colors.cord].hex:null,tpu=tpuOn?(p.parts.find(q=>q.key==='tpu').colors[state.colors.tpu]?.hex||'#888'):null,thread=p.parts.find(q=>q.key==='thread').colors[state.colors.thread].hex;
   const px=2,full=mkCanvas(s.w*px,s.h*px),fc=full.getContext('2d');fc.fillStyle='#e9e6dc';fc.fillRect(0,0,full.width,full.height);fc.setTransform(px,0,0,px,0,0);drawSide(fc,s.key);
-  const panel=mkCanvas(panelW*px,panelH*px),pc=panel.getContext('2d');pc.translate(panel.width,0);pc.rotate(Math.PI/2);pc.drawImage(full,0,0,full.width,Math.round(panelW*px),0,0,full.width,Math.round(panelW*px));
+  const panel=mkCanvas(panelW*px,panelH*px),pc=panel.getContext('2d');pc.translate(panel.width,0);pc.rotate(Math.PI/2);pc.drawImage(full,0,bagMode()&&bagIndex?Math.round(panelW*px):0,full.width,Math.round(panelW*px),0,0,full.width,Math.round(panelW*px));
   const rx=x+w-2,by=y+h;
   c.save();c.shadowColor='rgba(0,0,0,.2)';c.shadowBlur=8;c.shadowOffsetY=4;c.fillStyle='rgba(0,0,0,.1)';c.beginPath();c.ellipse(x+w/2+3,by,w*.51,4,0,0,Math.PI*2);c.fill();c.restore();
   // 動画の実物に合わせ、胴は平らな長方形。底角だけごく小さく丸め、面取りはしない。
@@ -2882,6 +3110,7 @@ function renderDrawstringPreview() {
   c.strokeStyle='rgba(255,255,255,.65)';c.lineWidth=.8;c.beginPath();c.moveTo(x+2,y+13);c.lineTo(x+w-2,y+13);c.stroke();
   c.setLineDash([1.2,1.1]);c.strokeStyle=thread;c.lineWidth=.7;c.beginPath();c.moveTo(x+2,y+top+8);c.lineTo(x+w-2,y+top+8);c.stroke();c.setLineDash([]);
   if (cordOn) {
+    c.save();if(bagMode()&&bagIndex){c.translate(x*2+w,0);c.scale(-1,1)}
     // クッカーケースMと同じ：出口→コードロック（円筒＋ボタン）→TPU枠→結び目
     const ex=x+4,ey=y+top+5;c.strokeStyle=cord;c.lineWidth=1.8;c.lineCap='round';
     c.beginPath();c.moveTo(ex,ey-4);c.bezierCurveTo(x-8,ey-7,x-13,ey+1,x-8,ey+6);c.lineTo(x-5,ey+9);c.stroke();
@@ -2897,8 +3126,9 @@ function renderDrawstringPreview() {
       c.strokeStyle=cord;c.lineWidth=1.45;c.beginPath();c.moveTo(cx-1.4,ly+2);c.bezierCurveTo(cx-3,ly+10,cx+3,ly+10,cx+1.4,ly+2);c.stroke();
     }
   }
+  if(cordOn)c.restore();
   c.strokeStyle='rgba(45,40,34,.42)';c.lineWidth=.65;body();c.stroke();
-  c.fillStyle='#555';c.font='5px sans-serif';c.textAlign='center';c.fillText(`完成イメージ（${p.name}）`,x+w/2,y+h+10);c.textAlign='start';
+  c.fillStyle='#555';c.font='5px sans-serif';c.textAlign='center';c.fillText(`完成イメージ（${p.name}${bagMode()?"・"+trailFaceName():""}）`,x+w/2,y+h+10);c.textAlign='start';
 }
 
 /* ---------- ボックスポーチ：シートから各面の画像を作る ---------- */
@@ -3513,7 +3743,7 @@ function renderBoxPreview() {
 function renderAll(withChecks = true) {
   const gpxTip=$('trailTip');
   if(gpxTip&&gpxTip.dataset.draft!==state.draftId)gpxTip.remove();
-  routeStudio.sync();
+  routeStudio.sync();syncTrailChoices();
   renderEditor(); renderPreview();
   if (withChecks) { syncZoomSlider(); runChecks(); syncTextPanel(); }
   if (window.onDesignChange) window.onDesignChange();
@@ -3523,7 +3753,7 @@ function renderStackSackPreview() {
   const p=state.product,K=2.2,W=370,Hc=360,pad=12,b=p.sides[1],H=state.stackHeight||190;
   preview.width=(W+pad*2)*K;preview.height=(Hc+pad*2+190)*K;
   const c=pctx;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,preview.width,preview.height);c.setTransform(K,0,0,K,0,0);
-  const cx=pad+W/2,cy=pad+Hc/2+8,scale=.78,yaw=-.48,pitch=.18,cyaw=Math.cos(yaw),syaw=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  const cx=pad+W/2,cy=pad+Hc/2+8,scale=.78,yaw=state.layers.side?.trail?Math.PI-.32:-.48,pitch=.18,cyaw=Math.cos(yaw),syaw=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
   const outline=b.cut.poly.map(([x,z])=>[x-b.w/2,z-b.h/2]);
   // 3D表示と同じ、プラパーツ側の中央を縫い合わせ位置にする。
   const edgeIndex=outline.reduce((best,a,i)=>{const d=outline[(i+1)%outline.length],score=(a[1]+d[1])/2;return a[0]*d[0]<=0&&score>best.score?{i,score}:best;},{i:0,score:-Infinity}).i;
@@ -3576,6 +3806,7 @@ function renderStackSackPreview() {
   for(const f of faces){if(f.depth<0)continue;const a=project(f.a[0],topY-10,f.a[1]),d=project(f.d[0],topY-10,f.d[1]);c.beginPath();c.moveTo(...a);c.lineTo(...d);c.stroke();}
   c.setLineDash([]);c.restore();
   // 縫い目の縦ラインは、プラパーツ側の中央から下へ続く。
+  if(!state.layers.side?.trail){
   const seamTop=project(seam[0],topY-11,seam[1]+3),seamBottom=project(seam[0],bottomY+7,seam[1]+3);
   c.save();c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=1.6;c.beginPath();c.moveTo(...seamTop);c.lineTo(...seamBottom);c.stroke();c.strokeStyle=threadHex;c.lineWidth=.8;c.setLineDash([2,2]);c.beginPath();c.moveTo(...seamTop);c.lineTo(...seamBottom);c.stroke();c.setLineDash([]);c.restore();
   // IMG_8076：テープ出口→低背ロック＋ウェビング引き手→TPU枠→結び目（「なし」なら描かない）
@@ -3596,6 +3827,7 @@ function renderStackSackPreview() {
       c.beginPath();c.moveTo(-1.4,14);c.bezierCurveTo(-3,22,3,22,1.4,14);c.stroke();
     }
     c.restore();
+  }
   }
   c.fillStyle='#282723';c.font='12px sans-serif';c.textAlign='center';c.fillText(`完成イメージ（高さ${state.stackHeight}mm）`,cx,pad+Hc+12);
   const miniY=pad+Hc+42,miniW=164,miniH=142,miniScale=.4;
@@ -3708,7 +3940,7 @@ async function saveDraft(extra = {}) {
   const layers = {}, logos = {};
   state.product.sides.forEach((s) => {
     const L = state.layers[s.key];
-    if (L && L.img) layers[s.key] = { blob: L.blob, origBlob: L.origBlob || null, bgColor: L.bgColor || '', name: L.name, scale: L.scale, cx: L.cx, cy: L.cy, rot: L.rot };
+    if (L && L.img) layers[s.key] = { trailSize:L.trailSize,trailBackSize:L.trailBackSize,ridge:L.ridge,wide:L.wide,second:L.second?{blob:L.second.blob,trail:L.second.trail}:null,trail:L.trail, blob: L.blob, origBlob: L.origBlob || null, bgColor: L.bgColor || '', name: L.name, scale: L.scale, cx: L.cx, cy: L.cy, rot: L.rot };
     const G = state.logos[s.key];
     if (G && G.img) logos[s.key] = { blob: G.blob, origBlob: G.origBlob || null, name: G.name, scale: G.scale, cx: G.cx, cy: G.cy, rot: G.rot, opacity: G.opacity == null ? 1 : G.opacity };
   });
@@ -3850,7 +4082,7 @@ async function restoreDraft(id) {
     }
     for (const [key, v] of Object.entries(d.layers || {})) {
       const img = await loadImageFromBlob(v.blob);
-      state.layers[key] = { img, blob: v.blob, origBlob: v.origBlob || null, bgColor: v.bgColor || '', name: v.name, scale: v.scale, cx: v.cx, cy: v.cy, rot: v.rot };
+      state.layers[key] = { trailSize:v.trailSize,trailBackSize:v.trailBackSize,ridge:v.ridge,wide:v.wide,second:v.second?{...v.second,img:await loadImageFromBlob(v.second.blob)}:null,trail:v.trail, img, blob: v.blob, origBlob: v.origBlob || null, bgColor: v.bgColor || '', name: v.name, scale: v.scale, cx: v.cx, cy: v.cy, rot: v.rot };
     }
     state.logos = {};
     for (const [key, v] of Object.entries(d.logos || {})) {
@@ -4404,9 +4636,19 @@ const routeStudio = (() => {
       }
     };
   }
+  function trailProfile(d){
+    // 標高の変化だけを距離の順に縮約。位置・日時の再送はしない。
+    if(d.heights.length<2||!d.total||!(d.max>d.min))return [];
+    const stride=Math.max(1,Math.ceil(d.heights.length/480));
+    const out=[];
+    d.heights.forEach((h,i)=>{
+      if(i%stride&&i!==d.heights.length-1)return;
+      out.push([+(d.distances[i]/d.total).toFixed(5),+((h-d.min)/(d.max-d.min)).toFixed(4)]);
+    });
+    return out;
+  }
   function paint(cv,kind,col,ppm){
-    const d=data,p=state.product,s=curSide(),tray=p.shape==='tray',T=p.tray?.T;
-    const box=tray?{x:T,y:T,w:s.w-2*T,h:s.h-2*T}:p.finish;
+    const d=data,s={w:180,h:120},box={x:0,y:0,...s};
     cv.width=Math.ceil(s.w*ppm);cv.height=Math.ceil(s.h*ppm);
     const c=cv.getContext('2d'),[,bg,ink,accent,...mountains]=palettes[col];
     c.scale(cv.width/s.w,cv.height/s.h);
@@ -4528,10 +4770,10 @@ const routeStudio = (() => {
     }
     [...$('gpxColors').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===color));
     paint($('gpxPreview'),style,color,3.2);
-    $('gpxUse').textContent=curSide().label+'にこのデザインを配置';
+    $('gpxUse').textContent=trailFaceName()+'にこのデザインを配置';
   }
   function sync(){
-    panel.hidden=!['flat','tray'].includes(state.product?.shape);
+    panel.hidden=!['flat','tray','box','drawstring','can','stackSack'].includes(state.product?.shape);
     if(side!==curSide()){stopTerrain();side=curSide();refresh();}
   }
   styles.forEach((label,i)=>{
@@ -4570,19 +4812,25 @@ const routeStudio = (() => {
   $('gpxUse').onclick=async()=>{
     if(!data||panel.hidden)return;
     const target=curSide(),prior=state.layers[target.key],id=request;
-    if(prior?.img&&!confirm(target.label+'の画像を置き換えます。文字とロゴは残ります。'))return;
+    const face=bagMode()?bagIndex:null,faceName=trailFaceName(),ridge=trailProfile(data);
+    if(prior?.img&&!confirm(faceName+'の画像を置き換えます。文字とロゴは残ります。'))return;
     const cv=document.createElement('canvas'),button=$('gpxUse');
     button.disabled=true;
     try{
-      paint(cv,style,color,EXPORT_DPI/25.4);
+      paint(cv,style,color,17);const fabric=palettes[color][1];
       const blob=await new Promise(resolve=>cv.toBlob(resolve,'image/png'));
       if(!blob)throw Error();
       const img=await decodeImage(blob);
       if(id!==request||target!==curSide()||state.layers[target.key]!==prior){URL.revokeObjectURL(img.src);return;}
       const L=layerFor(target.key);
-      Object.assign(L,{img,blob,name:'FLG-trail.png',rot:0,origBlob:null,bgColor:''});
-      state.focus='image';fill(L);renderAll();scheduleSave();
-      result.textContent=target.label+'に配置しました。仕上がりをご確認ください。';
+      if(face===1)L.second={img,blob,trail:fabric};
+      else{
+       if(face===0)L.second??={img:L.img,blob:L.blob,trail:L.trail};
+       Object.assign(L,{img,blob,ridge,name:'FLG-trail.png',rot:0,origBlob:null,bgColor:''});
+       setTrail(L,target,fabric);
+      }
+      state.focus='image';renderAll();scheduleSave();
+      result.textContent=faceName+'に配置しました。仕上がりをご確認ください。';
     }catch(err){result.textContent='配置できませんでした。画像サイズを確認してください。';}
     finally{button.disabled=false;cv.width=1;}
   };
@@ -4600,28 +4848,39 @@ async function receiveTrail(){
   if(!v||v.id!==id)throw Error();
   sessionStorage.removeItem(key);
   const target=curSide(),draft=state.draftId,L=curLayer();
-  if(!(v.until>Date.now())||v.item!==state.product.id||!['168876309','168876400'].includes(v.item)||!/^data:image\/png;base64,/.test(v.png))throw Error();
-  const blob=await (await fetch(v.png)).blob(),img=await decodeImage(blob);
-  if(target!==curSide()||draft!==state.draftId||curLayer()!==L||L.img){URL.revokeObjectURL(img.src);throw Error()}
-  Object.assign(L,{img,blob,name:'FLG-trail.png',rot:0,origBlob:null,bgColor:''});
-  const pouch=v.item==='168876309';
-  if(pouch){
-   const back=layerFor('back');
-   Object.assign(back,{img,blob,name:L.name,rot:0,origBlob:null,bgColor:''});
+  if(!(v.until>Date.now())||v.item!==state.product.id||state.product.fieldLeg||state.product.previewOnly||
+     !(v.layout===2?/^#[a-f0-9]{6}$/i.test(v.bg):['168876309','168876400'].includes(v.item))||
+     !/^data:image\/(png|jpeg);base64,/.test(v.png))throw Error();
+  const p=state.product,pouch=p.shape==='flat',auto=v.layout===2;
+  async function decodeArt(a){
+   if(!/^data:image\/(png|jpeg);base64,/.test(a.png)||auto&&!/^#[a-f0-9]{6}$/i.test(a.bg))throw Error();
+   const blob=await (await fetch(a.png)).blob(),img=await decodeImage(blob);
+   const ridge=Array.isArray(a.ridge)&&a.ridge.length<=482&&a.ridge.every(q=>Array.isArray(q)&&q.length===2&&q.every(n=>Number.isFinite(n)&&n>=0&&n<=1))?a.ridge:[];
+   return {img,blob,trail:a.bg,ridge,name:'FLG-trail.png',rot:0,origBlob:null,bgColor:''};
   }
-  state.focus='image';fill(L);
-  if(pouch)Object.assign(layerFor('back'),{cx:L.cx,cy:L.cy,scale:L.scale});
+  const first=await decodeArt(v),second=v.second?await decodeArt(v.second):null;
+  const sides=pouch||p.staffSack||(second&&p.shape==='can')?p.sides:[target];
+  if(target!==curSide()||draft!==state.draftId||curLayer()!==L||sides.some(s=>state.layers[s.key]?.img))throw Error();
+  for(const [i,s] of sides.entries()){
+   const art=i&&second?second:first,layer=layerFor(s.key);
+   Object.assign(layer,art);
+   if(auto)setTrail(layer,s,art.trail);else fill(layer);
+  }
+  if(second&&p.shape==='drawstring')L.second=second;
+  state.focus='image';
   renderAll();scheduleSave();
   setLoadStatus('図案を配置しました。縫い目や折り目と文字の位置をご確認ください。');
   const card=$('preview').closest('section');
   const tip=document.createElement('div');tip.id='trailTip';tip.dataset.draft=draft;tip.setAttribute('role','status');
   tip.style.cssText='scroll-margin-top:76px;padding:12px;border-radius:10px;background:#edf3ed;color:#103e35;font-size:14px;line-height:1.6;margin-bottom:10px';
-  tip.textContent=pouch?'TRAIL GRAPH ｜ ポーチの両面に配置しました。下でファスナーや紐の色を選べます。':'TRAIL GRAPH ｜ トレーの底面中央に配置しました。下でプラホックと糸の色を選べます。';
+  const note={flat:'ポーチの両面に配置しました。裏面だけ写真に変更できます。',tray:'トレーの底面中央に配置しました。',box:'底面を避け、両側面に向きを揃えて配置しました。',drawstring:'紐の通し口を避けて両面に配置しました。',can:'ケースの側面に配置しました。底面は別の画像も選べます。',stackSack:'紐の反対側と底面に配置しました。'};
+  const placement=second?(pouch||p.shape==='drawstring'?'表と裏に別々の柄を配置しました。':'側面と底面に別々の柄を配置しました。'):note[p.shape];
+  tip.textContent='TRAIL GRAPH ｜ '+placement+(p.cooker||p.gusset||p.staffSack?' 寸法を変えると図案も自動で合わせ直します。':'');
   card.prepend(tip);
-  if(pouch){
-   const edit=document.createElement('button');edit.type='button';edit.textContent='裏面だけ変更する';
+  if(['flat','can','drawstring','stackSack'].includes(p.shape)){
+   const edit=document.createElement('button');edit.type='button';edit.textContent=pouch||p.shape==='drawstring'?'裏面だけ変更する':'側面の横長設定・底面の編集';
    edit.style.cssText='display:block;margin-top:8px;min-height:44px';
-   edit.onclick=()=>{const tabs=$('sideTabs');tabs.querySelectorAll('button')[1].click();tabs.scrollIntoView({block:'center'});tip.remove()};
+   edit.onclick=()=>{const tabs=$('sideTabs');if(pouch)tabs.querySelectorAll('button')[1].click();if(p.shape==='drawstring')selectBag(1);tabs.scrollIntoView({block:'center'});tip.remove()};
    tip.append(edit);
   }
   requestAnimationFrame(()=>tip.scrollIntoView({block:'start'}));
@@ -4630,6 +4889,6 @@ async function receiveTrail(){
 receiveTrail();
 
 </script>
-<script src="viewer.js?v=202612160812_sidetabglow"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=20261218g15"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 </body>
 </html>

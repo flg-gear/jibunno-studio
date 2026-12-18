@@ -1,5 +1,5 @@
 <!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="登山のGPX・FITから軌跡や立体地形を描き、DCFポーチやマルチトレーに。2つの山行と5つの図案を試せます。"><title>TRAIL GRAPH｜歩いた山を、道具に。｜FLG ジブンノ・シリーズ</title>
+<meta name="description" content="GPX・FITから5種類の図案を作成。ポーチや巾着、ケース、トレーなど16種類の型紙に合わせて配置します。"><title>TRAIL GRAPH｜歩いた山を、道具に。｜FLG ジブンノ・シリーズ</title>
 <style>
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#faf8f1;color:#113937;font:16px/1.85 -apple-system,'Hiragino Sans',sans-serif}
 body,button{letter-spacing:.025em}a{color:inherit}button,a{touch-action:manipulation}button{min-height:44px;font:inherit;font-size:14px;cursor:pointer;background:transparent;border:1px solid #b1bcb4;color:inherit;border-radius:8px;padding:8px 14px}button[aria-pressed=true],.cta{background:#123e39;color:white;border-color:#123e39}
@@ -39,10 +39,23 @@ footer{border-top:1px solid #b9c2b8;padding:24px 0 40px}#notice{color:#973518}bu
 .live{align-items:end;gap:4%}.live .make{background:#103e35;border:none;color:#fff;font-weight:700;width:100%;border-radius:10px;padding:14px 0;font-size:clamp(13px,2vw,18px);margin:12px 0 6px}.live small{font-size:12px;letter-spacing:0}.live figcaption{font-size:clamp(11px,2vw,16px)}
 .tgTools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:14px;gap:8px}.tgTools button{border:0;text-decoration:underline;background:none;padding:0;font-size:13px}#transferError{color:#9d3611}.controls .cta{margin-top:16px}
 @media(min-width:761px){.step{grid-template-columns:repeat(4,1fr)}}
+
+.gearTitle{margin:36px 0 6px}.gearGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:12px}
+.gearGrid article{display:flex;align-items:center;gap:12px;background:#fffdf7;padding:14px 10px;border:1px solid #103e3526;border-radius:14px}
+.gearGrid article img{width:23%;aspect-ratio:1;object-fit:contain;mix-blend-mode:multiply}
+.gearGrid small{display:block;margin:4px 0 10px;font-size:12px;line-height:1.6}
+.gearGrid article div div{display:flex;flex-wrap:wrap;gap:6px}
+.gearGrid button{min-height:44px;padding:6px 12px;border:1px solid #103e35;color:#103e35;border-radius:9px;background:transparent;font-size:14px;font-weight:bold}
+.gearGrid button:hover,.gearGrid button:focus-visible{background:#103e35;color:white}
+#pairDesign{background:#fffdf7;padding:18px;border:1px solid #153f3530;border-radius:14px;margin:16px 0 24px}
+#pairDesign p{margin:8px 0}#pairDesign button{background:#103e35;color:white;border:0;border-radius:8px;padding:10px 14px;min-height:44px;font-weight:bold}
+#pairDesign button[hidden],#twoDesigns[hidden]{display:none}
+#pairDesign .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+#pairDesign figure{margin:0;text-align:center;font-size:13px}#pairDesign img{width:100%;display:block}
 </style>
 <header><div class="row"><span class="brand">FLG</span><small>JIBUNNO SERIES</small></div><a href="#guide">作り方を見る ↓</a></header>
 <div class="hero"><section><div><img class="tgLogo" alt="TRAIL GRAPH" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3MjAgMjE2IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlRSQUlMIEdSQVBIIj4KPHRpdGxlPlRSQUlMIEdSQVBIPC90aXRsZT4KPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmOWVjIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgo8cGF0aCBzdHJva2Utd2lkdGg9IjciIGQ9Ik0xMiAyMDdRMyAyMDcgOCAxOTdDMjYgMTU1IDYxIDEzNSA5OSAxMTlDMTM5IDEwMiAxNTggNTAgMTkxIDIyUTIxNyAtMyAyMzkgMTdDMjYyIDM3IDI2MyA0NiAyOTQgNDJDMzMwIDM3IDM0NSAxNDggMzU1IDE5NFEzNTkgMjA3IDM0NiAyMDdaIi8+CjxnIHN0cm9rZS13aWR0aD0iMiI+CjxwYXRoIGQ9Ik0zOCAyMDZDNDggMTU3IDExMyAxNTkgMTQ3IDEwOVMyMDIgMTMgMjM3IDQ2UTI1MiA2MSAyNzUgNjBRMjk4IDU5IDMwNyA2NiIvPgo8cGF0aCBkPSJNNjcgMTg4QzU3IDE4NSA2OSAxNjUgMTA1IDE1NUMxNzggMTM1IDE3NSAzOCAyMjIgNzBRMjQzIDg2IDI2NyA4NSIvPgo8cGF0aCBkPSJNMzIyIDEwMVEzMzkgMTE5IDM0OCAxNjNNMTU3IDIwN0MxNzYgMTc3IDIzMCAyMTMgMjYxIDE1M1MzMjUgMTY5IDM1MyAxNzFNMjA3IDIwN1EyNDcgMjA3IDI2OCAxODJUMzA3IDE3OVEzMjYgMTk3IDM1MyAxOTUiLz4KPC9nPgo8cGF0aCBzdHJva2Utd2lkdGg9IjgiIGQ9Ik05NiAyMDZDMTA2IDE0NCAyMTYgMTc3IDIzMCAxNTBDMjQyIDEyNyAxOTcgMTQyIDIwMiAxMjBDMjA2IDk5IDI1NSAxMTUgMjcwIDkyIi8+CjwvZz4KPGNpcmNsZSBjeD0iMjcwIiBjeT0iOTIiIHI9IjEyIiBmaWxsPSIjZmY5NzNkIi8+CjxnIGZpbGw9IiNmZmY5ZWMiIGZpbGwtcnVsZT0iZXZlbm9kZCI+CjxwYXRoIGQ9Ik0zNjUgMjhINDI2VjQ0SDQwNVYxMDBIMzg2VjQ0SDM2NVoiLz4KPHBhdGggaWQ9InIiIGQ9Ik00MzMgMTAwVjI4SDQ2N0M1MDEgMjggNTA2IDY0IDQ4NSA3NEw1MDIgMTAwSDQ3OUw0NjUgNzhINDUyVjEwMFpNNDUyIDQ0VjYzSDQ2NUM0ODAgNjMgNDgwIDQ0IDQ2NSA0NFoiLz4KPHBhdGggaWQ9ImEiIGQ9Ik01MDIgMTAwTDUzMSAyOEg1NTJMNTgxIDEwMEg1NjBMNTU1IDg3SDUyN0w1MjIgMTAwWk01MzIgNzJINTUwTDU0MSA0OFoiLz4KPHBhdGggZD0iTTU4NyAyOEg2MDZWMTAwSDU4N1pNNjE4IDI4SDYzN1Y4NEg2NzFWMTAwSDYxOFoiLz4KPHBhdGggZD0iTTQzMSAxMjNMNDIwIDEzNkMzOTcgMTE4IDM3NCAxMzkgMzg2IDE2MFEzOTQgMTc0IDQxMyAxNjdWMTU3SDM5OVYxNDNINDMxVjE3NkM0MDcgMTk1IDM2NCAxODkgMzY0IDE1MEMzNjQgMTE1IDQwMyAxMDAgNDMxIDEyM1oiLz4KPHVzZSBocmVmPSIjciIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNyA4NikiLz48dXNlIGhyZWY9IiNhIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2IDg2KSIvPgo8cGF0aCBkPSJNNTkyIDE4NlYxMTRINjIzQzY2MiAxMTQgNjYxIDE2NiA2MjMgMTY2SDYxMVYxODZaTTYxMSAxMzBWMTUwSDYyMkM2MzcgMTUwIDYzNyAxMzAgNjIyIDEzMFoiLz4KPHBhdGggZD0iTTY1NiAxMTRINjc0VjE0MUg2OTZWMTE0SDcxNFYxODZINjk2VjE1OEg2NzRWMTg2SDY1NloiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xIDApIi8+CjwvZz48L3N2Zz4K"><h1>歩いた山を、<br>道具に。</h1>
-<p>スマホに残した軌跡を、ポーチやトレーにプリント。歩いた日の記憶を、次の山へ。</p>
+<p>スマホに残した軌跡を、ポーチや巾着、ケースなどにプリント。歩いた日の記憶を、次の山へ。</p>
 <a href="#try" class="cta">自分の軌跡で試す　↓</a></div>
 <figure><img id="relief" alt="国土地理院の標高から描いた山並みと、朱色で重ねた登山軌跡"><figcaption><span id="caption"></span><button id="swap">別の山を見る →</button></figcaption>
 <div style="font-size:11px;color:#c5dcd2;margin-top:6px">国土地理院の標高タイルを加工。高さは1.3倍、等高線は100m間隔。</div></figure></section></div>
@@ -58,7 +71,7 @@ footer{border-top:1px solid #b9c2b8;padding:24px 0 40px}#notice{color:#973518}bu
 <p>このページの「＋ 自分のGPX・FIT」から .gpx または .fit（10MB以内）を選んでください。自宅付近など、見せたくない区間が含まれていないかご確認ください。</p></div>
 <div class="options" id="routes"><button>見本 01</button><button>見本 02</button><button id="open">＋ 自分のGPX・FIT</button></div>
 <input id="upload" type="file" hidden><div id="notice" role="status"></div>
-<div class="lab"><div class="stage"><canvas id="main" aria-label="選択中の図案"></canvas><div id="summary" class="note"></div><a href="#gallery" style="font-size:14px">この柄をポーチとトレーで見る ↓</a></div>
+<div class="lab"><div class="stage"><canvas id="main" aria-label="選択中の図案"></canvas><div id="summary" class="note"></div><a href="#gallery" style="font-size:14px">この柄で作る道具を選ぶ ↓</a></div>
 <div class="controls"><b>図案を選ぶ</b><div id="looks" class="options"></div><div id="demNote" hidden style="margin:12px 0;padding:14px;border:1px solid #a1bcb5;border-radius:12px;background:#f0f6f3;color:#103735;font-size:14px">
 <strong>E　立体地形をつくる</strong>
 <p>国土地理院に地図の区画番号を送るため、登山エリアが伝わります。記録ファイルの原本や記録日時は送りません。対象は日本国内の標高データがある範囲です。</p>
@@ -74,11 +87,20 @@ footer{border-top:1px solid #b9c2b8;padding:24px 0 40px}#notice{color:#973518}bu
 <p class="note">記録ファイルの原本は端末内で処理します。Eの地形取得時のみ、確認後に国土地理院へ地図区画を送信します。保存画像から行動範囲が推測できることがあります。距離はGPS点間の概算、日付は日本時間です。Eは通信が必要です。地形と軌跡は観賞用です。</p></section>
 <div id="gallery"><section><span class="tag">02　 /　 YOUR GEAR</span><h2>この柄で何を作る？</h2>
 <p>商品を選ぶと、図案を配置した状態でデザインスタジオが開きます。画像の保存は不要です。</p>
-<div class="split live"><figure><div class="pouch"><canvas id="pouch"></canvas></div><figcaption>A4 フラットポーチ</figcaption><button class="make" data-item="168876309">ポーチで作る →</button><small>表裏に同じ柄を配置</small></figure>
+<div id="pairDesign">
+<strong>表と裏、側面と底面を別の柄に</strong>
+<p class="note">フラットポーチ・巾着・各種ケース・自立スタッフサックに対応。1枚目を残して、もう一度柄や山行を選べます。</p>
+<button id="keepDesign" type="button">この柄を表面・側面に残す</button>
+<div id="twoDesigns" hidden><div class="duo"><figure><img id="firstArt" alt="1枚目"><figcaption>表面 ／ 側面</figcaption></figure><figure><img id="nextArt" alt="2枚目"><figcaption>裏面 ／ 底面</figcaption></figure></div>
+<a href="#try">2枚目の柄を選ぶ ↑</a>　<button id="unpin" type="button">1枚に戻す</button>
+<p class="note">この2枚で作る商品を下から選んでください。ボックスポーチとトレーには、今選んでいる2枚目だけを使います。</p></div>
+<p class="note">ケースとスタッフサックの側面は、スタジオで「中央」「横長」を切り替えられます。</p></div>
+<div class="split live"><figure><div class="pouch"><canvas id="pouch"></canvas></div><figcaption>A4 フラットポーチ</figcaption><button class="make" data-item="168876309">ポーチで作る →</button><small>表と裏の柄を選択可能</small></figure>
 <figure><div class="tray"><canvas id="tray"></canvas></div><figcaption>A4 マルチトレー</figcaption><button class="make" data-item="168876400">トレーで作る →</button><small>底面中央に配置</small></figure></div>
 <p class="note">簡易プレビューです。生地の透け方、縫製や折り返しの位置は実物と異なります。</p>
+<h3 class="gearTitle">ほかのサイズ・道具で作る</h3><p class="note">写真は形の見本です。商品を選ぶと、今の柄を型紙に合わせて配置します。</p><div class="gearGrid"><article><img loading="lazy" src="../thumbs/flat_a3.jpg" alt=""><div><strong>フラットポーチ</strong><small>表と裏に同じ柄</small><div><button type="button" data-item="169470016" aria-label="フラットポーチ A3で作る">A3 →</button></div></div></article><article><img loading="lazy" src="../thumbs/tray_a3.jpg" alt=""><div><strong>マルチトレー</strong><small>底面の長辺に合わせて配置</small><div><button type="button" data-item="168876444" aria-label="マルチトレー A3で作る">A3 →</button></div></div></article><article><img loading="lazy" src="../thumbs/box.jpg" alt=""><div><strong>ボックスポーチ</strong><small>底を避け、両側面に向きを揃えて配置</small><div><button type="button" data-item="168876366" aria-label="ボックスポーチ A4で作る">A4 →</button><button type="button" data-item="169572411" aria-label="ボックスポーチ A3で作る">A3 →</button><button type="button" data-item="168896224" aria-label="ボックスポーチ A4 マチ可変で作る">A4 マチ可変 →</button></div></div></article><article><img loading="lazy" src="../thumbs/drawstring.jpg" alt=""><div><strong>巾着</strong><small>表と裏の柄を選択可能</small><div><button type="button" data-item="A4DRAWSTRING" aria-label="巾着 A4で作る">A4 →</button><button type="button" data-item="169454507" aria-label="巾着 A3で作る">A3 →</button></div></div></article><article><img loading="lazy" src="../thumbs/can110.jpg" alt=""><div><strong>缶・カップケース</strong><small>胴の中央に配置。底面は自由に編集</small><div><button type="button" data-item="168905103" aria-label="缶・カップケース OD110で作る">OD110 →</button><button type="button" data-item="168905136" aria-label="缶・カップケース OD250で作る">OD250 →</button><button type="button" data-item="168905184" aria-label="缶・カップケース Ti400で作る">Ti400 →</button><button type="button" data-item="168905201" aria-label="缶・カップケース Ti570で作る">Ti570 →</button></div></div></article><article><img loading="lazy" src="../thumbs/cooker_m.jpg" alt=""><div><strong>クッカーケース</strong><small>直径・高さに合わせて側面に配置</small><div><button type="button" data-item="169148879" aria-label="クッカーケース Mで作る">M →</button><button type="button" data-item="169149502" aria-label="クッカーケース Lで作る">L →</button></div></div></article><article><img loading="lazy" src="../thumbs/stack35.jpg" alt=""><div><strong>自立スタッフサック</strong><small>高さに合わせて側面と底面に配置</small><div><button type="button" data-item="STACK35" aria-label="自立スタッフサック STACK35で作る">STACK35 →</button></div></div></article></div>
 <p id="transferError" role="alert"></p>
-<p class="note">ポーチの裏面は写真にも変更できます。スタジオでは下書きが端末に保存されます。</p>
+<p class="note">フラットポーチの裏面は写真にも変更できます。スタジオでは下書きが端末に保存されます。</p>
 <div class="tgTools"><a href="#try">↑ 柄を選び直す</a><button id="save">図案だけPNGで保存 ↓</button></div>
 <h3 style="margin-top:38px">素材感と仕立ての見本</h3><p class="note">下のAI生成画像はA〜Cの作例です。上のプレビューとは別に切り替えられます。</p>
 <div id="products" class="options"><button>A　軌跡</button><button>B　登山記録</button><button>C　山並み</button></div>
@@ -86,7 +108,7 @@ footer{border-top:1px solid #b9c2b8;padding:24px 0 40px}#notice{color:#973518}bu
 <div class="split"><div><h3>DCFフラットポーチ</h3><p>A4-FRAME　約20 × 14 cm<br>歩いた軌跡を表に。裏には、山頂で撮った一枚を。</p></div><div><h3>DCFマルチトレー</h3><p>A4-FRAME　底面約19 × 13 cm<br>四隅を留めて、テントの中で鍵や小物を置く場所に。</p></div></div>
 <div class="note" id="productnote"></div></section></div>
 <section id="guide"><span class="tag">03　 /　 HOW TO</span><h2>登山記録を、手元に。</h2>
-<div class="step"><div><strong>01</strong><h3>記録を選ぶ</h3><a href="#get-gpx">GPX・FITの入手方法を見る ↑</a></div><div><strong>02</strong><h3>柄をつくる</h3>軌跡や立体地形から好きな図案を選び、色や表示項目を調整します。</div><div><strong>03</strong><h3>商品を選ぶ</h3>ポーチかトレーをタップ。選んだ柄を自動で配置します。</div><div><strong>04</strong><h3>仕上げて入稿</h3>パーツの色と仕上がりを確認して入稿し、受付番号を使ってショップで注文します。</div></div>
+<div class="step"><div><strong>01</strong><h3>記録を選ぶ</h3><a href="#get-gpx">GPX・FITの入手方法を見る ↑</a></div><div><strong>02</strong><h3>柄をつくる</h3>軌跡や立体地形から好きな図案を選び、色や表示項目を調整します。</div><div><strong>03</strong><h3>商品を選ぶ</h3>商品とサイズを選ぶと、形に合わせて柄を自動で配置します。</div><div><strong>04</strong><h3>仕上げて入稿</h3>パーツの色と仕上がりを確認して入稿し、受付番号を使ってショップで注文します。</div></div>
 <a class="cta" href="#try">図案を作ってみる　↑</a></section>
 <footer class="note">FLG　/　ジブンノ・シリーズ　　ご注文の前にスタジオで仕上がりをご確認ください。<br>地形図は<a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院の標高タイル（DEM10B）</a>を加工して作成。軌跡は登山記録から投影したイメージで、登山用地図には使えません。</footer>
 <script>
@@ -380,9 +402,19 @@ const $=id=>document.getElementById(id),state={product:{shape:'flat',finish:{x:0
       }
     };
   }
+  function trailProfile(d){
+    // 標高の変化だけを距離の順に縮約。位置・日時の再送はしない。
+    if(d.heights.length<2||!d.total||!(d.max>d.min))return [];
+    const stride=Math.max(1,Math.ceil(d.heights.length/480));
+    const out=[];
+    d.heights.forEach((h,i)=>{
+      if(i%stride&&i!==d.heights.length-1)return;
+      out.push([+(d.distances[i]/d.total).toFixed(5),+((h-d.min)/(d.max-d.min)).toFixed(4)]);
+    });
+    return out;
+  }
   function paint(cv,kind,col,ppm){
-    const d=data,p=state.product,s=curSide(),tray=p.shape==='tray',T=p.tray?.T;
-    const box=tray?{x:T,y:T,w:s.w-2*T,h:s.h-2*T}:p.finish;
+    const d=data,s={w:180,h:120},box={x:0,y:0,...s};
     cv.width=Math.ceil(s.w*ppm);cv.height=Math.ceil(s.h*ppm);
     const c=cv.getContext('2d'),[,bg,ink,accent,...mountains]=palettes[col];
     c.scale(cv.width/s.w,cv.height/s.h);
@@ -518,6 +550,7 @@ function refresh(){
  });
  if(j===2&&style===4)$('explain').textContent='国土地理院の標高タイルを加工。高さ1.3倍、等高線100m間隔。'+(data.terrain.partial?'欠測部分は空白です。':'');
  draw($('main'),style,color,6);
+ if(!$('twoDesigns').hidden)$('nextArt').src=$('main').toDataURL();
  for(const id of ['pouch','tray']){
    const cv=$(id);cv.width=1080;cv.height=720;cv.getContext('2d').drawImage($('main'),0,0);
  }
@@ -554,21 +587,54 @@ $('save').onclick=()=>{
 };
 imgs.forEach(im=>im.onload=refresh);refresh();gallery();
 
-document.querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>{
- if(location.protocol==='file:'){$('transferError').textContent='単体プレビューでは商品への引き継ぎは使えません。テスト用URLから開いてください。';return}
- const cv=document.createElement('canvas'),out=document.createElement('canvas');
+let pinned=null;
+function trailArtwork(){
+ if(style===4&&j!==2&&!imgs[example].naturalWidth)throw Error();
+ const cv=document.createElement('canvas');
  try{
-  if(style===4&&j!==2&&!imgs[example].naturalWidth)throw Error();
-  const item=b.dataset.item,tray=item==='168876400',id=crypto.randomUUID();
-  draw(cv,style,color,14);
-  out.width=(tray?279:216)*13;out.height=(tray?216:140)*13;
-  const c=out.getContext('2d'),w=(tray?180:188)*13,h=w*2/3;
-  c.fillStyle=document.documentElement.style.getPropertyValue('--fabric');c.fillRect(0,0,out.width,out.height);
-  c.drawImage(cv,(out.width-w)/2,(out.height-h)/2+(tray?0:65),w,h);
-  sessionStorage.setItem('flg.trail',JSON.stringify({id,item,until:Date.now()+300000,png:out.toDataURL()}));
+  draw(cv,style,color,17);
+  const bg=document.documentElement.style.getPropertyValue('--fabric').trim();
+  return {png:cv.toDataURL(),bg,ridge:trailProfile(data)};
+ }finally{cv.width=1}
+}
+function trailError(message){
+ const e=$('transferError');e.textContent=message;e.scrollIntoView({block:'center'});
+}
+$('keepDesign').onclick=()=>{
+ try{
+  pinned=trailArtwork();
+  $('firstArt').src=pinned.png;$('nextArt').src=$('main').toDataURL();
+  $('keepDesign').hidden=true;$('twoDesigns').hidden=false;
+  $('transferError').textContent='';
+  $('try').scrollIntoView({block:'start'});
+ }catch{trailError('図案の読み込み後にもう一度お試しください。')}
+};
+$('unpin').onclick=()=>{
+ pinned=null;$('twoDesigns').hidden=true;$('keepDesign').hidden=false;
+ $('firstArt').removeAttribute('src');$('nextArt').removeAttribute('src');
+};
+async function compactArt(a){
+ const img=new Image();img.src=a.png;await img.decode();
+ const cv=document.createElement('canvas');cv.width=img.naturalWidth;cv.height=img.naturalHeight;
+ try{cv.getContext('2d').drawImage(img,0,0);return {...a,png:cv.toDataURL('image/jpeg',.96)}}
+ finally{cv.width=1}
+}
+document.querySelectorAll('[data-item]').forEach(b=>b.onclick=async()=>{
+ if(location.protocol==='file:'){trailError('テスト用URLから開いてください。');return}
+ if(b.disabled)return;
+ b.disabled=true;
+ try{
+  const item=b.dataset.item,id=crypto.randomUUID(),current=trailArtwork();
+  const pair=pinned&&!['168876400','168876444','168876366','169572411','168896224'].includes(item);
+  const first=pair?pinned:current,second=pair?current:null;
+  const send=(art,other)=>sessionStorage.setItem('flg.trail',JSON.stringify({id,item,until:Date.now()+300000,layout:2,...art,second:other}));
+  try{send(first,second)}catch(e){
+   if(e.name!=='QuotaExceededError')throw e;
+   send(await compactArt(first),second?await compactArt(second):null);
+  }
   location.assign('../../?item='+item+'&gpxDesign='+id);
- }catch{$('transferError').textContent='図案の読み込み後に再度お試しください。引き継げない場合はPNGを保存し、スタジオで画像を選んでください。'}
- finally{cv.width=out.width=1}
+ }catch{trailError('図案を引き継げませんでした。端末の空き容量と画像の読み込みを確認してください。')}
+ finally{b.disabled=false}
 });
 
 </script></html>

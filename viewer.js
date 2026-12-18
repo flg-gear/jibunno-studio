@@ -4,8 +4,8 @@
   'use strict';
   const PHOTO_PX_PER_MM = 6;
   const ASSET_VER = '4';   // 素材を作り直したら上げる（キャッシュ対策）
-  const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-  const ROOM_ENV_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js';
+  const THREE_URL = './assets/three/build/three.module.js';
+  const ROOM_ENV_URL = './assets/three/examples/jsm/environments/RoomEnvironment.js';
 
   let mode = 'illust';
   let photoSide = 0;
