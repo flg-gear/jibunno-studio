@@ -1,3 +1,4 @@
+import {meshGrid,makeExport} from './ridge-export.mjs';
 import * as T from 'three';
 export function mountRidge(host,{n,heights,tracks}){
  const root=host.attachShadow({mode:'open'});
@@ -8,7 +9,15 @@ export function mountRidge(host,{n,heights,tracks}){
  button{font:inherit;color:inherit;background:transparent;border:1px solid #aac1b9;border-radius:10px;padding:8px 0}
  button[aria-pressed=true]{color:white;background:#123e38;border-color:#123e38}
  output{display:block;font-weight:bold;font-size:15px}small{display:block;margin-top:8px;color:#50665d}
- </style><canvas aria-label="山の模型をドラッグで回転"></canvas><small>ドラッグで回転　／　サイズを選択</small><nav aria-label="一辺の長さ（mm）" style="grid-template-columns:repeat(3,1fr)"></nav><small>起伏の強さ</small><nav aria-label="起伏の強さ"></nav><output aria-live="polite"></output><small>各サイズのAを基準に起伏を調整。画面では模型を同じ幅で表示します。BASEは上下の保護材・外装込みで40 mm以内が条件です。発送方法は実測後に確定します。</small><small>国土地理院の標高タイルを加工</small>`;
+ </style><canvas aria-label="山の模型をドラッグで回転"></canvas><small>ドラッグで回転　／　サイズを選択</small><nav aria-label="一辺の長さ（mm）" style="grid-template-columns:repeat(3,1fr)"></nav><small>起伏の強さ</small><nav aria-label="起伏の強さ"></nav><output aria-live="polite"></output> <button type="button" id="ridgePrepare" style="width:100%;font-weight:bold;padding:12px">この地形で入稿へ</button>
+ <small id="ridgeHint" aria-live="polite"></small><small>各サイズのAを基準に起伏を調整。画面では模型を同じ幅で表示します。</small><small>国土地理院の標高タイルを加工</small>
+ <section><p><strong>RIDGE 96　起伏 C　オリーブ</strong><br>軌跡も地形と同じオリーブ色で盛り上げます。ほかのサイズと起伏は見本です。</p>
+ <p>元のGPX・FIT、緯度経度、日時は添付しません。形状から場所を推測できるため、範囲を確認してください。</p>
+</section>
+ <details><summary>製作用データを端末に保存</summary>
+ <small>STLに地形と歩いた軌跡を立体で記録します。元のGPX・FIT、緯度経度、日時は添付しませんが、形状から場所を推測できます。共有する前に範囲を確認してください。</small>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px"><button type="button" data-file="stl">STLを保存</button><button type="button" data-file="json">仕様JSONを保存</button></div>
+ <small role="status">保存操作で送信・注文は行われません。</small></details>`;
  const canvas=root.querySelector('canvas'),renderer=new T.WebGLRenderer({canvas,antialias:true});
  renderer.setSize(1200,960,false);
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-82,82,65.6,-65.6,.1,500);
@@ -20,23 +29,9 @@ export function mountRidge(host,{n,heights,tracks}){
  for(const seg of tracks){ctx.beginPath();for(const [x,y] of seg)ctx.lineTo(x+.5,y+.5);ctx.stroke()}
  const mask=ctx.getImageData(0,0,n,n).data;
  const lo=Math.min(...heights),range=Math.max(...heights)-lo;
- const geom=new T.BufferGeometry(),pts=[],indices=[],colors=[],edge=[];
- const land=new T.Color(0x456d60),trail=new T.Color(0xffab48);
- for(let a=0;a<n*n;a++){
-  const i=a%n,j=Math.floor(a/n);
-  pts.push(i*96/(n-1)-48,48-j*96/(n-1),0);
-  colors.push(...land.clone().lerp(trail,mask[a*4+3]/255).toArray());
-  if(i<n-1&&j<n-1)indices.push(a,a+n,a+1,a+1,a+n,a+n+1);
- }
- for(let i=0;i<n-1;i++)edge.push(i);
- for(let i=0;i<n-1;i++)edge.push(n-1+i*n);
- for(let i=0;i<n-1;i++)edge.push(n*n-1-i);
- for(let i=0;i<n-1;i++)edge.push(n*(n-1-i));
- edge.forEach((a,i)=>{
-  const j=(i+1)%edge.length,b=edge[j],k=n*n;
-  pts.push(pts[a*3],pts[a*3+1],0);colors.push(...land.toArray());
-  indices.push(a,b,k+i,b,k+j,k+i);
- });
+ const geom=new T.BufferGeometry(),{pts,indices}=meshGrid(n),colors=[];
+ const land=new T.Color(0x686e45),trail=new T.Color(0x686e45);
+ for(let a=0;a<pts.length/3;a++)colors.push(...(a<n*n?land.clone().lerp(trail,mask[a*4+3]/255):land).toArray());
  const pos=new T.Float32BufferAttribute(pts,3);
  geom.setAttribute('position',pos);geom.setAttribute('color',new T.Float32BufferAttribute(colors,3));geom.setIndex(indices);
  const mat=new T.MeshStandardMaterial({vertexColors:true,flatShading:true});
@@ -52,6 +47,8 @@ export function mountRidge(host,{n,heights,tracks}){
   if(!canvas.hasPointerCapture(e.pointerId))return;
   yaw-=e.movementX*.012;pitch=Math.max(.12,Math.min(1.5,pitch+e.movementY*.01));draw();
  };
+ const prepare=root.querySelector('#ridgePrepare'),hint=root.querySelector('#ridgeHint');
+ const eligibleTrack=tracks.some(seg=>seg.length>1&&seg.some(([x,y])=>x!==seg[0][0]||y!==seg[0][1]))&&mask.some((v,i)=>i%4===3&&v>0);
  const [sizes,nav]=root.querySelectorAll('nav');
  let width=96,selected;
  for(const size of [96,144,192]){
@@ -66,7 +63,15 @@ export function mountRidge(host,{n,heights,tracks}){
   const btn=document.createElement('button');btn.type='button';
   btn.innerHTML='<b>'+'ABCD'[i]+'</b><br>×'+factor.toFixed(1);nav.append(btn);
   btn.onclick=()=>{
+   window.dispatchEvent(new CustomEvent('ridge-reset'));
    selected=btn;
+   const open=window.RIDGE_ORDER_ENABLED===true;
+   prepare.textContent=open?'この地形で入稿へ':'入稿受付は準備中です';
+   prepare.disabled=!open||!eligibleTrack||width!==96||i!==2;
+   prepare.style.background=prepare.disabled?'#e3e7e5':'#123e38';
+   prepare.style.color=prepare.disabled?'#59635f':'white';
+   hint.textContent=!open?'現在は立体プレビューのみご利用いただけます。':!eligibleTrack?'軌跡のある範囲を選んでください。':prepare.disabled?'この設定は見本です。入稿には96 mm・Cを選んでください。':'次に内容を確認します。ここでは送信・注文されません。';
+   status.textContent='保存操作で送信・注文は行われません。';
    for(const b of nav.children)b.setAttribute('aria-pressed',String(btn===b));
    let max=0;
    heights.forEach((h,a)=>{
@@ -74,10 +79,33 @@ export function mountRidge(host,{n,heights,tracks}){
     pos.setZ(a,z*96/width);max=Math.max(max,z);
    });
    pos.needsUpdate=true;geom.computeBoundingSphere();draw();
-   const mm=Math.ceil(max*10-1e-8)/10;
-   root.querySelector('output').textContent='模型高さ '+mm.toFixed(1)+' mm　'+(mm>=40?'Yahoo!フリマ向け':'梱包に使える厚さ '+(40-mm).toFixed(1)+' mm');
+   const mm=Math.round(max*10)/10;
+   root.querySelector('output').textContent='模型の高さ　約'+mm.toFixed(1)+' mm';
   };
  });
+ prepare.onclick=()=>{
+  if(width!==96||selected!==nav.children[2]||!eligibleTrack||!host.isConnected||prepare.disabled)return;
+  try{
+   const {data,info}=makeExport(pos.array,indices,width,2);
+   const stl=new Blob([data],{type:'model/stl'});
+   const meta={...info,color:'オリーブ',material:'PLA+',routeIncluded:true};
+   host.closest('dialog')?.close();
+   window.dispatchEvent(new CustomEvent('ridge-ready',{detail:{stl,meta}}));
+  }catch{hint.textContent='形状を作成できませんでした。印刷範囲を確認してください。'}
+ };
+ const status=root.querySelector('[role=status]');
+ for(const button of root.querySelectorAll('[data-file]'))button.onclick=()=>{
+  try{
+   const {name,data,info}=makeExport(pos.array,indices,width,Array.from(nav.children).indexOf(selected));
+   const ext=button.dataset.file;
+   const file=ext==='stl'?new Blob([data],{type:'model/stl'}):new Blob([JSON.stringify(info,null,2)],{type:'application/json'});
+   const link=document.createElement('a');
+   link.href=URL.createObjectURL(file);link.download=name+'.'+ext;
+   root.append(link);link.click();link.remove();
+   setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+   status.textContent=link.download+' の保存を要求しました。もう一方も同じ設定で保存してください。注文は行われません。';
+  }catch{status.textContent='データを作成できませんでした。範囲と標高を確認してください。'}
+ };
  host._dispose=()=>{geom.dispose();mat.dispose();renderer.dispose();renderer.forceContextLoss();root.replaceChildren()};
  selected=nav.children[2];sizes.children[0].click();
 }
