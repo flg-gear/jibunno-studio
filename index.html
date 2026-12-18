@@ -226,6 +226,13 @@
 #trailSwatches{display:flex;gap:10px;margin:8px 0}
 #trailSwatches figure{margin:0;flex:1;text-align:center;font-size:12px}
 #trailSwatches img{display:block;width:100%;height:74px;object-fit:contain}
+#studio.ridge-mode{grid-template-columns:minmax(0,740px);justify-content:center}
+#studio.ridge-mode>div:last-child,#studio.ridge-mode #draftCard,#studio.ridge-mode #designCard,
+#studio.ridge-mode #productGrid~*,#ridgeEditor[hidden],#ridgeEditor #gpxStyles,#ridgeEditor #gpxColors,
+#ridgeEditor .gpxFields,#ridgeEditor .gpxFields+p,#ridgeEditor #gpxUse{display:none!important}
+#studio.ridge-mode>div:first-child,#studio.ridge-mode #productCard{min-width:0;grid-template-columns:minmax(0,1fr)}
+#ridgeEditor{scroll-margin-top:64px;min-width:0}
+#ridgeEditor #ridgeOpen,#ridgeEditor #gpxPick{background:#143e34;color:white;width:100%;font-size:16px;margin:10px 0}
 #gpxStudio{border:1px solid #cadbd6;border-radius:14px;margin:12px 0;padding:12px;background:#f5f9f6;color:#123d38}
 #gpxStudio [hidden],#gpxStudio[hidden]{display:none!important}
 #gpxStudio summary{font-weight:700;cursor:pointer;font-size:15px}
@@ -301,7 +308,7 @@
       <p class="small" style="margin:6px 0 0;">サービス改善のため、選んだ商品・パーツ色・画像や文字の有無など<strong>編集の概要だけ</strong>を匿名で記録することがあります（写真・ロゴ画像・メールアドレス・ご要望の本文は送りません）。</p>
     </section>
 
-    <section class="card">
+    <section class="card" id="productCard">
       <h2><span class="num">1</span>商品を選ぶ</h2>
       <select id="product" aria-hidden="true" tabindex="-1"></select>
       <div class="product-grid" id="productGrid" role="listbox" aria-label="商品一覧"></div>
@@ -371,6 +378,12 @@
       <div class="material" id="materialInfo"></div>
     </section>
 
+    <section class="card" id="ridgeEditor" hidden>
+      <h2><span class="num">2</span>RIDGE 96 を作る</h2>
+      <strong>オリーブ ｜ 96 mm角 ｜ 起伏 C</strong>
+      <p>2,490円（税込・送料込み）</p>
+      <p class="small">登山記録から地形と軌跡を立体にします。範囲を調整し、模型を回して確認してから入稿してください。登山記録は下書きに保存されません。</p>
+    </section>
     <section class="card" id="designCard">
       <h2><span class="num">2</span>画像と文字を配置する</h2>
       <div class="tabs" id="sideTabs"></div>
@@ -389,16 +402,15 @@
       </div>
       <details id="gpxStudio" hidden>
         <summary><img alt="TRAIL GRAPH" style="width:104px;vertical-align:middle;margin-right:6px" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3MjAgMjE2IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlRSQUlMIEdSQVBIIj4KPHRpdGxlPlRSQUlMIEdSQVBIPC90aXRsZT4KPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDkzYzJjIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgo8cGF0aCBzdHJva2Utd2lkdGg9IjciIGQ9Ik0xMiAyMDdRMyAyMDcgOCAxOTdDMjYgMTU1IDYxIDEzNSA5OSAxMTlDMTM5IDEwMiAxNTggNTAgMTkxIDIyUTIxNyAtMyAyMzkgMTdDMjYyIDM3IDI2MyA0NiAyOTQgNDJDMzMwIDM3IDM0NSAxNDggMzU1IDE5NFEzNTkgMjA3IDM0NiAyMDdaIi8+CjxnIHN0cm9rZS13aWR0aD0iMiI+CjxwYXRoIGQ9Ik0zOCAyMDZDNDggMTU3IDExMyAxNTkgMTQ3IDEwOVMyMDIgMTMgMjM3IDQ2UTI1MiA2MSAyNzUgNjBRMjk4IDU5IDMwNyA2NiIvPgo8cGF0aCBkPSJNNjcgMTg4QzU3IDE4NSA2OSAxNjUgMTA1IDE1NUMxNzggMTM1IDE3NSAzOCAyMjIgNzBRMjQzIDg2IDI2NyA4NSIvPgo8cGF0aCBkPSJNMzIyIDEwMVEzMzkgMTE5IDM0OCAxNjNNMTU3IDIwN0MxNzYgMTc3IDIzMCAyMTMgMjYxIDE1M1MzMjUgMTY5IDM1MyAxNzFNMjA3IDIwN1EyNDcgMjA3IDI2OCAxODJUMzA3IDE3OVEzMjYgMTk3IDM1MyAxOTUiLz4KPC9nPgo8cGF0aCBzdHJva2Utd2lkdGg9IjgiIGQ9Ik05NiAyMDZDMTA2IDE0NCAyMTYgMTc3IDIzMCAxNTBDMjQyIDEyNyAxOTcgMTQyIDIwMiAxMjBDMjA2IDk5IDI1NSAxMTUgMjcwIDkyIi8+CjwvZz4KPGNpcmNsZSBjeD0iMjcwIiBjeT0iOTIiIHI9IjEyIiBmaWxsPSIjZGI1YTBhIi8+CjxnIGZpbGw9IiMwOTNjMmMiIGZpbGwtcnVsZT0iZXZlbm9kZCI+CjxwYXRoIGQ9Ik0zNjUgMjhINDI2VjQ0SDQwNVYxMDBIMzg2VjQ0SDM2NVoiLz4KPHBhdGggaWQ9InIiIGQ9Ik00MzMgMTAwVjI4SDQ2N0M1MDEgMjggNTA2IDY0IDQ4NSA3NEw1MDIgMTAwSDQ3OUw0NjUgNzhINDUyVjEwMFpNNDUyIDQ0VjYzSDQ2NUM0ODAgNjMgNDgwIDQ0IDQ2NSA0NFoiLz4KPHBhdGggaWQ9ImEiIGQ9Ik01MDIgMTAwTDUzMSAyOEg1NTJMNTgxIDEwMEg1NjBMNTU1IDg3SDUyN0w1MjIgMTAwWk01MzIgNzJINTUwTDU0MSA0OFoiLz4KPHBhdGggZD0iTTU4NyAyOEg2MDZWMTAwSDU4N1pNNjE4IDI4SDYzN1Y4NEg2NzFWMTAwSDYxOFoiLz4KPHBhdGggZD0iTTQzMSAxMjNMNDIwIDEzNkMzOTcgMTE4IDM3NCAxMzkgMzg2IDE2MFEzOTQgMTc0IDQxMyAxNjdWMTU3SDM5OVYxNDNINDMxVjE3NkM0MDcgMTk1IDM2NCAxODkgMzY0IDE1MEMzNjQgMTE1IDQwMyAxMDAgNDMxIDEyM1oiLz4KPHVzZSBocmVmPSIjciIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNyA4NikiLz48dXNlIGhyZWY9IiNhIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2IDg2KSIvPgo8cGF0aCBkPSJNNTkyIDE4NlYxMTRINjIzQzY2MiAxMTQgNjYxIDE2NiA2MjMgMTY2SDYxMVYxODZaTTYxMSAxMzBWMTUwSDYyMkM2MzcgMTUwIDYzNyAxMzAgNjIyIDEzMFoiLz4KPHBhdGggZD0iTTY1NiAxMTRINjc0VjE0MUg2OTZWMTE0SDcxNFYxODZINjk2VjE1OEg2NzRWMTg2SDY1NloiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xIDApIi8+CjwvZz48L3N2Zz4K"> <small>GPX・FITから作る</small></summary>
-        <p class="small">YAMAP・ヤマレコ・Garminの .gpx またはGarminの .fit を選択（10MB以内）。ZIPは先に展開してください。原本は端末内で処理します。立体地形は確認後に国土地理院から取得します。軌跡から場所が分かる場合があります。</p>
+        <p class="small">YAMAP・ヤマレコ・Garminの .gpx またはGarminの .fit を選択（10MB以内）。ZIPは先に展開してください。ファイル選択時と範囲変更時に、地形の取得に必要な地図の区画番号だけを外部に送ります。登山エリアが伝わります。記録の原本や日時は送りません。</p>
         <button type="button" id="gpxPick">GPX・FITを選ぶ</button>
         <input type="file" id="gpxFile" hidden>
         <p id="gpxStatus" class="small" role="status"></p>
         <div id="gpxEdit" hidden>
           <div id="gpxStyles" aria-label="デザイン"></div><div id="demNote" hidden style="margin:12px 0;padding:14px;border:1px solid #a1bcb5;border-radius:12px;background:#f0f6f3;color:#103735;font-size:14px">
-<strong>E　立体地形をつくる</strong>
-<p>国土地理院に地図の区画番号を送るため、登山エリアが伝わります。記録ファイルの原本や記録日時は送りません。対象は日本国内の標高データがある範囲です。</p>
+<strong>立体地形</strong>　日本国内の標高データがある範囲に対応
 <p id="demInfo" role="status"></p>
-<button id="demStart" type="button">区画番号を送信して作る</button>
+<button id="demStart" hidden type="button">再試行</button>
 <button id="demCancel" type="button">やめる</button>
 </div>
 <p id="demLegend" class="small" hidden></p>
@@ -989,6 +1001,28 @@ const PRODUCTS = [
   },
 ];
 
+const ridgeIndex=PRODUCTS.push({id:'RIDGE96',oldIds:['169956002'],name:'RIDGE 96',price:2490,thumb:'assets/thumbs/ridge96.jpg'})-1;
+let ridgeOnly=false;
+const gpxAnchor=document.createComment('TRAIL GRAPH');
+document.getElementById('gpxStudio').before(gpxAnchor);
+function chooseProduct(i){
+  if(i===ridgeIndex){
+    selectProduct(i);
+    $('ridgeEditor').scrollIntoView({block:'start'});
+  }else if(ridgeOnly && PRODUCTS[i]===state.product){
+    setRidgeMode(false);syncProductPicker(i);renderAll();
+  }else{selectProduct(i);scheduleSave();}
+}
+function setRidgeMode(on){
+  if(on===ridgeOnly)return;
+  ridgeOnly=on;
+  $('studio').classList.toggle('ridge-mode',on);
+  $('ridgeEditor').hidden=!on;
+  const panel=$('gpxStudio');
+  if(on){$('ridgeEditor').append(panel);panel.open=true;}
+  else gpxAnchor.after(panel);
+  routeStudio.changeMode();
+}
 /* 側面の外形は長方形。底面は添付PNGの白地を除いた境界を300dpiでトレースした輪郭。 */
 function stackSackBottomOutline(w, h) {
   const left = [[37.5,0],[22.1,4.2],[13.5,10.2],[8.1,16.1],[5.2,20.3],[2.9,24.5],[1.2,30.5],[0.2,36.6],[0,40.6],[0,50.8],[0,61],[0,71.1],[0,81.3],[0,91.4],[0,101.6],[0,111.8],[0,121.9],[0.8,132.1],[4.5,142.2],[11.9,152.4],[29.3,162.6],[41.5,164.1]];
@@ -1336,7 +1370,7 @@ function buildProductGrid(active) {
     price.className = 'product-card-price';
     price.textContent = p.priceLabel || ('¥' + p.price.toLocaleString());
     btn.append(img, name, price);
-    btn.onclick = () => { selectProduct(i); scheduleSave(); };
+    btn.onclick = () => { chooseProduct(i); };
     grid.appendChild(btn);
   });
 }
@@ -1357,7 +1391,7 @@ function init() {
     $('product').appendChild(o);
   });
   buildProductGrid(0);
-  $('product').onchange = () => { selectProduct(+$('product').value); scheduleSave(); };
+  $('product').onchange = () => { chooseProduct(+$('product').value); };
   $('gusset').oninput = () => { applyGusset($('gusset').value); renderAll(); };
   $('stackHeight').oninput = () => { applyStackSackHeight($('stackHeight').value); renderAll(); };
   $('stackBottomMaterial').onchange = () => { state.bottomMaterial = $('stackBottomMaterial').value; $('stackPrice').textContent=`価格：¥${stackPrice().toLocaleString()}（底面DCFハイブリッドは＋¥1,500）`; renderAll(); };
@@ -1390,9 +1424,11 @@ function init() {
   buildTextPanel();
   // 商品ページからのリンク（?item=商品ID）でその商品を選んだ状態にする
   const want = new URLSearchParams(location.search).get('item');
-  selectProduct(Math.max(0, productIndex(want)));
+  const initial=(!want&&new URLSearchParams(location.search).get('ridge')==='96')?ridgeIndex:Math.max(0,productIndex(want));
+  selectProduct(initial===ridgeIndex?0:initial);
   startNewDraft();
   refreshDraftList();
+  if(initial===ridgeIndex)chooseProduct(initial);
 }
 
 /* マチが選べるボックスポーチの型紙（mm）。D＝マチ（上面・底面の幅）
@@ -1659,6 +1695,8 @@ for(const [id,wide] of [['trailCenter',false],['trailWide',true]])$(id).onclick=
  const L=curLayer();if(L.trail&&curSide().key==='side'){L.wide=wide;renderAll()}
 };
 function selectProduct(i) {
+  setRidgeMode(i===ridgeIndex);
+  if(ridgeOnly){syncProductPicker(i);return;}
   wideArtCache=null;bagIndex=0; $('trailTip')?.remove(); // gpx
   state.product = PRODUCTS[i];
   state.side = 0; state.layers = {}; state.logos = {}; state.texts = {}; state.sel = null; state.focus = 'image'; state.colors = {};
@@ -4367,7 +4405,7 @@ const routeStudio = (() => {
   ];
   const styles=['A 軌跡','B 登山記録','C 山並み','D 立体軌跡','E 立体地形'];
   let data=null, style=0, color=0, request=0, side=null;
-  const ridgeOnly=new URLSearchParams(location.search).get('ridge')==='96';
+
   const panel=$('gpxStudio'), status=$('gpxStatus'), result=$('gpxResult');
   function parse(xml) {
     if (/<!DOCTYPE|<!ENTITY/i.test(xml)) throw Error('DOCTYPEを含まないGPXをお選びください。');
@@ -4653,23 +4691,27 @@ const routeStudio = (() => {
     c.fillText(date,65,58,572);
     c.textAlign='right';c.fillText([km&&km+' KM',high&&'MAX '+high].filter(Boolean).join('   /   '),1135,58,470);
     if(forPrint)return;
-    c.textAlign='left';c.font='23px sans-serif';c.fillText('国土地理院の標高タイルを加工　/　DEM10B',65,709,720);
+    c.textAlign='left';c.font='23px sans-serif';c.fillText('地理院タイル（標高タイル）を加工　/　DEM10B',65,709,720);
     c.fillText('標高差 ×1.3',955,709,180);
   }
-  let demJob=null;
+  let demJob=null,demDelay=0;
   function stopTerrain(){
+    clearTimeout(demDelay);
     if(demJob)demJob.abort();
     demJob=null;
-    $('demNote').hidden=true;
+    $('demNote').hidden=true;$('gpxUse').disabled=false;
     $('demStart').disabled=false;
     $('demInfo').textContent='';
   }
-  function askTerrain(d,ready){
+  function askTerrain(d,ready,editing=false){
     window.dispatchEvent(new CustomEvent('ridge-reset'));
     stopTerrain();
     const note=$('demNote'),info=$('demInfo'),start=$('demStart');
-    note.hidden=false;
-    $('demCancel').onclick=stopTerrain;
+    $('demCancel').textContent=editing?'範囲変更をやめる':'やめる';
+    note.hidden=false;start.hidden=true;$('gpxUse').disabled=true;
+    $('demCancel').onclick=()=>{
+      if(ridgeOnly&&!d.terrain)reset();else stopTerrain();
+    };
     $('demCrop')?.remove();
     let view,plan;
     try{view=terrainOverview(d);}
@@ -4702,13 +4744,15 @@ const routeStudio = (() => {
       ctx.strokeStyle='#09544a';ctx.lineWidth=7;ctx.strokeRect(x,y,w,w);
       ctx.fillStyle='#103735';ctx.font='bold 28px sans-serif';ctx.fillText('北 ↑',18,42);
       picker.querySelector('output').textContent=Math.max(.1,Math.round(box.size*1000)/10)+'%';
+      clearTimeout(demDelay);start.hidden=true;
       plan=null;start.disabled=true;
       try{
         plan=planTerrain(view,box);start.disabled=false;
+        if(!opening||!editing)demDelay=setTimeout(()=>{if(!drag)start.click();},opening?0:400);
         info.textContent='一辺 約'+(plan.N*plan.metres/1000).toFixed(2)+' km ／ 地図 '+plan.tiles.length+' 区画';
       }catch(e){info.textContent=e.message;}
     }
-    let drag;
+    let opening=true,drag;
     cv.onpointerdown=e=>{
       if(demJob||!e.isPrimary)return;
       const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
@@ -4721,6 +4765,7 @@ const routeStudio = (() => {
       const r=cv.getBoundingClientRect();
       box.x=(e.clientX-r.left)/r.width+drag.x;box.y=(e.clientY-r.top)/r.height+drag.y;redraw();
     };
+    cv.onlostpointercapture=()=>{drag=null;if(!note.hidden&&picker.isConnected)redraw();};
     cv.onkeydown=e=>{
       if(demJob||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
       e.preventDefault();
@@ -4729,10 +4774,10 @@ const routeStudio = (() => {
     };
     zoom.oninput=()=>{if(!demJob){box.size=min**(1-zoom.value/1000);redraw();}};
     picker.querySelector('button').onclick=()=>{if(!demJob){zoom.value=1000;zoom.oninput();}};
-    redraw();
+    redraw();opening=false;
     start.onclick=async()=>{
       if(demJob||!plan)return;
-      picker.inert=true;
+      picker.inert=true;start.hidden=true;
       const job=new AbortController();demJob=job;
       start.disabled=true;
       const timer=setTimeout(()=>job.abort(),35000);
@@ -4746,8 +4791,9 @@ const routeStudio = (() => {
         renderTerrain(m,d.terrain?.angle??0);
         window.dispatchEvent(new CustomEvent('ridge-reset'));
         m.box={...box};d.terrain=m;
-        note.hidden=true;ready();
+        note.hidden=true;$('gpxUse').disabled=false;ready();
       }catch(err){
+        if(demJob===job)start.hidden=false;
         if(demJob===job)info.textContent=job.signal.aborted?'時間がかかっています。通信状態を確認して再試行してください。':err.message;
       }finally{
         picker.inert=false;clearTimeout(timer);
@@ -4877,12 +4923,12 @@ const routeStudio = (() => {
     $('ridgeOpen').hidden=style!==4||!data.terrain||data.terrain.partial;
     $('ridgeMissing').hidden=style!==4||!data.terrain?.partial;
     if(style!==4)closeRidge();
-    $('demLegend').textContent='国土地理院の標高タイルを加工。高さ1.3倍、等高線100m間隔。軌跡は見やすく山肌に重ねています。'+(data.terrain?.partial?'標高のない箇所は空白です。':'');
+    $('demLegend').innerHTML='<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">地理院タイル（標高タイル）を加工</a>。高さ1.3倍、等高線100m間隔。軌跡は見やすく山肌に重ねています。'+(data.terrain?.partial?'標高のない箇所は空白です。':'');
     const three=style===3;
     $('gpx3d').hidden=!three;
     $('gpxViewE').hidden=style!==4||!data.terrain;
     if(style===4&&data.terrain)showTerrainAngle(data.terrain.angle??0);
-    $('gpxTrack').disabled=three||style===0;
+    $('gpxTrack').disabled=ridgeOnly||three||style===0;
     if($('gpxTrack').disabled)$('gpxTrack').checked=true;
     $('gpxDate').disabled=!data.date;
     $('gpxMax').disabled=data.max===null;
@@ -4924,7 +4970,7 @@ const routeStudio = (() => {
   ridgeDialog.onclose=()=>{if(!ridgeDialog.open)closeRidge();};
   $('ridgeArea').onclick=()=>{
     if(!data||style!==4)return;
-    askTerrain(data,refresh);$('demNote').scrollIntoView({block:'nearest'});
+    askTerrain(data,refresh,true);$('demNote').scrollIntoView({block:'nearest'});
   };
   $('ridgeOpen').onclick=async()=>{
     if(!$('demNote').hidden){$('demNote').scrollIntoView({block:'nearest'});return;}
@@ -5002,11 +5048,11 @@ const routeStudio = (() => {
       const result=await readTrail(f);if(id!==request)return;
       data=result;style=0;color=0;
       status.textContent=data.total.toFixed(2)+' km　'+(data.max===null?'標高なし':'最高 '+Math.round(data.max)+' m')+(data.full?'':'　標高の欠測があるためDは使えません。Eは標高タイルから作れます。');
-      $('gpxEdit').hidden=false;refresh();if(ridgeOnly)$('gpxStyles').children[4].click();
+      $('gpxEdit').hidden=false;refresh();$('gpxStyles').children[4].click();
     }catch(err){if(id!==request)return;reset();status.textContent=err.message;}
   };
   $('gpxUse').onclick=async()=>{
-    if(!data||panel.hidden)return;
+    if(!data||panel.hidden||ridgeOnly||!$('demNote').hidden)return;
     faceTerrain();
     const target=curSide(),prior=state.layers[target.key],id=request;
     const face=bagMode()?bagIndex:null,faceName=trailFaceName(),ridge=trailProfile(data);
@@ -5031,21 +5077,18 @@ const routeStudio = (() => {
     }catch(err){result.textContent='配置できませんでした。画像サイズを確認してください。';}
     finally{button.disabled=false;cv.width=1;}
   };
-  return {sync};
+  function changeMode(){
+    stopTerrain();closeRidge();sync();
+    $('ridgeArea').textContent=ridgeOnly?'模型の範囲を変更':'印刷範囲を変更';
+    if(!data)return;
+    if(ridgeOnly){$('gpxTrack').checked=true;$('gpxStyles').children[4].click();}
+    else refresh();
+  }
+  return {sync,changeMode};
 })();
 
 init();
 routeStudio.sync();
-if(new URLSearchParams(location.search).get('ridge')==='96'){
- const page=document.createElement('main'),panel=$('gpxStudio');
- document.title='RIDGE 96 ｜ FLG';
- page.style.cssText='display:block;max-width:660px;margin:auto;padding:24px 16px;color:#143e34;line-height:1.65';
- page.innerHTML=`<style>body> :not(#ridgePage,dialog,script,style){display:none!important}body:has(#ridgePage){display:block;overflow:auto;height:auto;background:#faf8f1}#ridgePage #gpxStyles button:not(:last-child),#gpxUse,#gpxColors,.gpxFields,.gpxFields+p{display:none!important}#ridgePage #gpxStyles{grid-template-columns:1fr}#ridgePage #ridgeOpen{background:#143e34;color:white;width:100%;font-size:16px;margin:12px 0}#ridgePage canvas{max-width:100%}</style>
- <a href="./" style="color:inherit">FLG　/　デザインスタジオ</a><h1>RIDGE 96</h1><strong>オリーブ　｜　96 mm角　｜　2,490円（税込・送料込み）</strong>
- <p>登山記録を選び、模型にする範囲を決めます。立体プレビューで軌跡を確認したら、起伏Cで入稿してください。</p>`;
- page.id='ridgePage';document.body.prepend(page);page.append(panel);panel.open=true;panel.hidden=false;
- $('ridgeArea').textContent='模型の範囲を変更';$('gpxStyles').lastElementChild.setAttribute('aria-label','立体地形を選ぶ');
-}
 async function receiveTrail(){
  const url=new URL(location.href),id=url.searchParams.get('gpxDesign');
  if(!id)return;

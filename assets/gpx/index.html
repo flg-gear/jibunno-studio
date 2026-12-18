@@ -33,7 +33,7 @@ footer{border-top:1px solid #b9c2b8;padding:24px 0 40px}#notice{color:#973518}bu
 .tray{padding:5% 6%;border-radius:4% 4% 7% 7%;transform:perspective(850px) rotateX(24deg);background:var(--fabric);box-shadow:inset 0 6px 10px #0005,0 14px 16px -8px #0005}
 .tray canvas{aspect-ratio:19/13;box-shadow:0 0 12px 6px #0002}
 .tray:after{inset:0;background:radial-gradient(circle at 4% 6%,#222 1%,transparent 1.35%),radial-gradient(circle at 96% 6%,#222 1%,transparent 1.35%),radial-gradient(circle at 4% 94%,#222 1%,transparent 1.35%),radial-gradient(circle at 96% 94%,#222 1%,transparent 1.35%);border:0}
-#demNote button{margin-top:6px}#demStart{background:#143b38;color:white}#demNote p{margin:6px 0}#demNote{scroll-margin:30px}
+#demNote button{margin-top:6px}#demRetry{background:#143b38;color:white}#demNote p{margin:6px 0}#demNote{scroll-margin:30px}
 .howgpx{padding:16px;background:#fff;border:1px solid #bbcfc6;margin:18px 0;font-size:15px}.howgpx details{border-top:1px solid #ccd9d4;padding-bottom:8px}.howgpx summary{cursor:pointer;padding:12px 0 6px;font-weight:bold}.howgpx p{margin:8px 0}.howgpx a{color:#16615b;text-decoration:underline}
 .tgLogo{width:min(76%,282px);height:auto;display:block;margin-bottom:24px}
 .live{align-items:end;gap:4%}.live .make{background:#103e35;border:none;color:#fff;font-weight:700;width:100%;border-radius:10px;padding:14px 0;font-size:clamp(13px,2vw,18px);margin:12px 0 6px}.live small{font-size:12px;letter-spacing:0}.live figcaption{font-size:clamp(11px,2vw,16px)}
@@ -57,8 +57,8 @@ footer{border-top:1px solid #b9c2b8;padding:24px 0 40px}#notice{color:#973518}bu
 <div class="hero"><section><div><img class="tgLogo" alt="TRAIL GRAPH" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3MjAgMjE2IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlRSQUlMIEdSQVBIIj4KPHRpdGxlPlRSQUlMIEdSQVBIPC90aXRsZT4KPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmOWVjIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgo8cGF0aCBzdHJva2Utd2lkdGg9IjciIGQ9Ik0xMiAyMDdRMyAyMDcgOCAxOTdDMjYgMTU1IDYxIDEzNSA5OSAxMTlDMTM5IDEwMiAxNTggNTAgMTkxIDIyUTIxNyAtMyAyMzkgMTdDMjYyIDM3IDI2MyA0NiAyOTQgNDJDMzMwIDM3IDM0NSAxNDggMzU1IDE5NFEzNTkgMjA3IDM0NiAyMDdaIi8+CjxnIHN0cm9rZS13aWR0aD0iMiI+CjxwYXRoIGQ9Ik0zOCAyMDZDNDggMTU3IDExMyAxNTkgMTQ3IDEwOVMyMDIgMTMgMjM3IDQ2UTI1MiA2MSAyNzUgNjBRMjk4IDU5IDMwNyA2NiIvPgo8cGF0aCBkPSJNNjcgMTg4QzU3IDE4NSA2OSAxNjUgMTA1IDE1NUMxNzggMTM1IDE3NSAzOCAyMjIgNzBRMjQzIDg2IDI2NyA4NSIvPgo8cGF0aCBkPSJNMzIyIDEwMVEzMzkgMTE5IDM0OCAxNjNNMTU3IDIwN0MxNzYgMTc3IDIzMCAyMTMgMjYxIDE1M1MzMjUgMTY5IDM1MyAxNzFNMjA3IDIwN1EyNDcgMjA3IDI2OCAxODJUMzA3IDE3OVEzMjYgMTk3IDM1MyAxOTUiLz4KPC9nPgo8cGF0aCBzdHJva2Utd2lkdGg9IjgiIGQ9Ik05NiAyMDZDMTA2IDE0NCAyMTYgMTc3IDIzMCAxNTBDMjQyIDEyNyAxOTcgMTQyIDIwMiAxMjBDMjA2IDk5IDI1NSAxMTUgMjcwIDkyIi8+CjwvZz4KPGNpcmNsZSBjeD0iMjcwIiBjeT0iOTIiIHI9IjEyIiBmaWxsPSIjZmY5NzNkIi8+CjxnIGZpbGw9IiNmZmY5ZWMiIGZpbGwtcnVsZT0iZXZlbm9kZCI+CjxwYXRoIGQ9Ik0zNjUgMjhINDI2VjQ0SDQwNVYxMDBIMzg2VjQ0SDM2NVoiLz4KPHBhdGggaWQ9InIiIGQ9Ik00MzMgMTAwVjI4SDQ2N0M1MDEgMjggNTA2IDY0IDQ4NSA3NEw1MDIgMTAwSDQ3OUw0NjUgNzhINDUyVjEwMFpNNDUyIDQ0VjYzSDQ2NUM0ODAgNjMgNDgwIDQ0IDQ2NSA0NFoiLz4KPHBhdGggaWQ9ImEiIGQ9Ik01MDIgMTAwTDUzMSAyOEg1NTJMNTgxIDEwMEg1NjBMNTU1IDg3SDUyN0w1MjIgMTAwWk01MzIgNzJINTUwTDU0MSA0OFoiLz4KPHBhdGggZD0iTTU4NyAyOEg2MDZWMTAwSDU4N1pNNjE4IDI4SDYzN1Y4NEg2NzFWMTAwSDYxOFoiLz4KPHBhdGggZD0iTTQzMSAxMjNMNDIwIDEzNkMzOTcgMTE4IDM3NCAxMzkgMzg2IDE2MFEzOTQgMTc0IDQxMyAxNjdWMTU3SDM5OVYxNDNINDMxVjE3NkM0MDcgMTk1IDM2NCAxODkgMzY0IDE1MEMzNjQgMTE1IDQwMyAxMDAgNDMxIDEyM1oiLz4KPHVzZSBocmVmPSIjciIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNyA4NikiLz48dXNlIGhyZWY9IiNhIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2IDg2KSIvPgo8cGF0aCBkPSJNNTkyIDE4NlYxMTRINjIzQzY2MiAxMTQgNjYxIDE2NiA2MjMgMTY2SDYxMVYxODZaTTYxMSAxMzBWMTUwSDYyMkM2MzcgMTUwIDYzNyAxMzAgNjIyIDEzMFoiLz4KPHBhdGggZD0iTTY1NiAxMTRINjc0VjE0MUg2OTZWMTE0SDcxNFYxODZINjk2VjE1OEg2NzRWMTg2SDY1NloiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xIDApIi8+CjwvZz48L3N2Zz4K"><h1>歩いた山を、<br>道具に。</h1>
 <p>スマホに残した軌跡を、ポーチや巾着、ケースなどにプリント。歩いた日の記憶を、次の山へ。</p>
 <a href="#try" class="cta">自分の軌跡で試す　↓</a></div>
-<figure><img id="relief" alt="国土地理院の標高から描いた山並みと、朱色で重ねた登山軌跡"><figcaption><span id="caption"></span><button id="swap">別の山を見る →</button></figcaption>
-<div style="font-size:11px;color:#c5dcd2;margin-top:6px">国土地理院の標高タイルを加工。高さは1.3倍、等高線は100m間隔。</div></figure></section></div>
+<figure><img id="relief" alt="標高データから描いた山並みと、朱色で重ねた登山軌跡"><figcaption><span id="caption"></span><button id="swap">別の山を見る →</button></figcaption>
+<div style="font-size:11px;color:#c5dcd2;margin-top:6px"><a href="https://maps.gsi.go.jp/development/ichiran.html" style="color:inherit">地理院タイル（標高タイル）</a>を加工。高さは1.3倍、等高線は100m間隔。</div></figure></section></div>
 <section id="try"><span class="tag">01　 /　 TRAIL GRAPH</span><h2>軌跡から、柄を選ぶ。</h2>
 <p>見本を切り替えるか、ご自身のGPX・FITを選んでください。コースの形も標高のグラフも、記録に合わせて変わります。</p>
 <div class="howgpx" id="get-gpx">
@@ -69,7 +69,8 @@ footer{border-top:1px solid #b9c2b8;padding:24px 0 40px}#notice{color:#973518}bu
 <details><summary>Garmin GPSウォッチ</summary><p>時計の記録をGarmin Connectに同期 → パソコンのブラウザでGarmin Connectを開く →「アクティビティ」→「すべてのアクティビティ」→ 歩いた記録を選ぶ → 歯車から「GPXにエクスポート」を選びます。</p><p>「オリジナルをエクスポート」で取得した .fit も直接使えます。ZIPの場合は「ファイル」アプリでタップして展開し、中の .fit を選びます。GPSを記録した屋外アクティビティが対象です。TCXには対応していません。</p><a href="https://support.garmin.com/en-US/?faq=W1TvTPW8JZ6LfJSfK512Q8" target="_blank" rel="noopener noreferrer">Garmin公式ヘルプ（英語） ↗</a></details>
 <p><b>iPhoneで図案にする</b><br>共有画面で「ファイルに保存」を選ぶか、「ファイル」アプリの「ダウンロード」を確認。パソコンで取得した場合はiCloud Driveなどに保存します。</p>
 <p>このページの「＋ 自分のGPX・FIT」から .gpx または .fit（10MB以内）を選んでください。自宅付近など、見せたくない区間が含まれていないかご確認ください。</p></div>
-<div class="options" id="routes"><button>見本 01</button><button>見本 02</button><button id="open">＋ 自分のGPX・FIT</button></div>
+<p id="terrainPrivacy">ファイルを選ぶと、Eの立体地形を自動で作ります。選択時と範囲変更時に、標高データの配信先（地理院タイル）へ地図の区画番号だけを送るため、登山エリアが伝わります。原本・軌跡の座標・記録日時は送りません。</p>
+<div class="options" id="routes"><button>見本 01</button><button>見本 02</button><button id="open" aria-describedby="terrainPrivacy">＋ 自分のGPX・FIT</button></div>
 <input id="upload" type="file" hidden><div id="notice" role="status"></div>
 <div class="lab"><div class="stage"><canvas id="main" aria-label="選択中の図案"></canvas><div id="terrainRotation" hidden>
 <div style="display:flex;align-items:center;justify-content:space-between;margin:12px 0 4px"><label for="terrainAngle">見る角度　<output id="terrainDegrees" for="terrainAngle">0°</output></label><button id="terrainReset" type="button" style="padding:6px 12px;font-size:13px">元に戻す</button></div>
@@ -77,9 +78,9 @@ footer{border-top:1px solid #b9c2b8;padding:24px 0 40px}#notice{color:#973518}bu
 </div><div id="summary" class="note"></div><a href="#gallery" style="font-size:14px">この柄で作る道具を選ぶ ↓</a></div>
 <div class="controls"><b>図案を選ぶ</b><div id="looks" class="options"></div><button type="button" id="editRange" hidden>印刷範囲を変更</button><div id="demNote" hidden style="margin:12px 0;padding:14px;border:1px solid #a1bcb5;border-radius:12px;background:#f0f6f3;color:#103735;font-size:14px">
 <strong>E　立体地形をつくる</strong>
-<p>国土地理院に地図の区画番号を送るため、登山エリアが伝わります。記録ファイルの原本や記録日時は送りません。対象は日本国内の標高データがある範囲です。</p>
+<p>範囲を変えると地形を自動で更新します。対象は日本国内の標高データがある範囲です。</p>
 <p id="demInfo" role="status"></p>
-<button id="demStart" type="button">区画番号を送信して作る</button>
+<button id="demRetry" type="button" hidden>再試行</button>
 <button id="demCancel" type="button">やめる</button>
 </div>
 <div id="explain" class="note"></div>
@@ -87,7 +88,7 @@ footer{border-top:1px solid #b9c2b8;padding:24px 0 40px}#notice{color:#973518}bu
 <div id="rotate" hidden><label>見る角度<input id="gpxAngle" type="range" min="-180" max="180" value="-35"></label><label>標高差の強調<input id="gpxHeight" type="range" min="1" max="8" value="3"></label></div>
 <b>表示する項目</b><div class="fields"><label><input id="gpxDate" type="checkbox" checked>日付</label><label><input id="gpxKm" type="checkbox" checked>距離</label><label><input id="gpxMax" type="checkbox" checked>最高標高</label><label><input id="gpxTrack" type="checkbox" checked>軌跡</label></div></div>
 <a class="cta" href="#gallery">商品を選ぶ ↓</a></div></div>
-<p class="note">記録ファイルの原本は端末内で処理します。Eの地形取得時のみ、確認後に国土地理院へ地図区画を送信します。保存画像から行動範囲が推測できることがあります。距離はGPS点間の概算、日付は日本時間です。Eは通信が必要です。地形と軌跡は観賞用です。</p></section>
+<p class="note">記録ファイルの原本は端末内で処理します。保存画像から行動範囲が推測できることがあります。距離はGPS点間の概算、日付は日本時間です。Eは通信が必要です。地形と軌跡は観賞用です。</p></section>
 <div id="gallery"><section><span class="tag">02　 /　 YOUR GEAR</span><h2>この柄で何を作る？</h2>
 <p>商品を選ぶと、図案を配置した状態でデザインスタジオが開きます。画像の保存は不要です。</p>
 <div id="pairDesign">
@@ -113,7 +114,7 @@ footer{border-top:1px solid #b9c2b8;padding:24px 0 40px}#notice{color:#973518}bu
 <section id="guide"><span class="tag">03　 /　 HOW TO</span><h2>登山記録を、手元に。</h2>
 <div class="step"><div><strong>01</strong><h3>記録を選ぶ</h3><a href="#get-gpx">GPX・FITの入手方法を見る ↑</a></div><div><strong>02</strong><h3>柄をつくる</h3>軌跡や立体地形から好きな図案を選び、色や表示項目を調整します。</div><div><strong>03</strong><h3>商品を選ぶ</h3>商品とサイズを選ぶと、形に合わせて柄を自動で配置します。</div><div><strong>04</strong><h3>仕上げて入稿</h3>パーツの色と仕上がりを確認して入稿し、受付番号を使ってショップで注文します。</div></div>
 <a class="cta" href="#try">図案を作ってみる　↑</a></section>
-<footer class="note">FLG　/　ジブンノ・シリーズ　　ご注文の前にスタジオで仕上がりをご確認ください。<br>地形図は<a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院の標高タイル（DEM10B）</a>を加工して作成。軌跡は登山記録から投影したイメージで、登山用地図には使えません。</footer>
+<footer class="note">FLG　/　ジブンノ・シリーズ　　ご注文の前にスタジオで仕上がりをご確認ください。<br>地形図は<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル（標高タイル）</a>を加工して作成。軌跡は登山記録から投影したイメージで、登山用地図には使えません。</footer>
 <script>
 const $=id=>document.getElementById(id),state={product:{shape:'flat',finish:{x:0,y:0,w:180,h:120}}},curSide=()=>({w:180,h:120});
 
@@ -406,26 +407,39 @@ const $=id=>document.getElementById(id),state={product:{shape:'flat',finish:{x:0
     c.fillText(date,65,58,572);
     c.textAlign='right';c.fillText([km&&km+' KM',high&&'MAX '+high].filter(Boolean).join('   /   '),1135,58,470);
     if(forPrint)return;
-    c.textAlign='left';c.font='23px sans-serif';c.fillText('国土地理院の標高タイルを加工　/　DEM10B',65,709,720);
+    c.textAlign='left';c.font='23px sans-serif';c.fillText('地理院タイル（標高タイル）を加工　/　DEM10B',65,709,720);
     c.fillText('標高差 ×1.3',955,709,180);
   }
-  let demJob=null;
-  function stopTerrain(){
+  let demJob=null,demDelay,terrainPending=false,terrainRevision=0;
+  function setTerrainPending(pending){
+    if(terrainPending===pending)return;
+    terrainPending=pending;
+    if(pending)terrainRevision++;
+    for(const b of document.querySelectorAll('#save,#keepDesign,[data-item]'))b.disabled=pending;
+    $('demCancel').textContent=pending?'変更を取り消す':'閉じる';
+  }
+  function cancelFetch(){
+    clearTimeout(demDelay);
     if(demJob)demJob.abort();
     demJob=null;
+    $('demRetry').hidden=true;
+  }
+  function stopTerrain(){
+    cancelFetch();
+    setTerrainPending(false);
     $('demNote').hidden=true;
-    $('demStart').disabled=false;
     $('demInfo').textContent='';
   }
-  function askTerrain(d,ready){
+  function askTerrain(d,ready,editing=false){
     stopTerrain();
-    const note=$('demNote'),info=$('demInfo'),start=$('demStart');
+    const note=$('demNote'),info=$('demInfo'),retry=$('demRetry');
     note.hidden=false;
     $('demCancel').onclick=stopTerrain;
+    $('demCancel').textContent=editing?'閉じる':'やめる';
     $('demCrop')?.remove();
     let view,plan;
     try{view=terrainOverview(d);}
-    catch(e){info.textContent=e.message;start.disabled=true;return;}
+    catch(e){info.textContent=e.message;return;}
     const picker=document.createElement('div');picker.id='demCrop';
     picker.innerHTML=`<strong>印刷する範囲</strong>
       <p>枠を小さくして、残したい山まで指で移動。日付・距離・最高標高は全行程の記録です。</p>
@@ -444,7 +458,8 @@ const $=id=>document.getElementById(id),state={product:{shape:'flat',finish:{x:0
       const x=(u-view.left)/view.side*640,y=(v-view.top)/view.side*640;
       if(i)line.lineTo(x,y);else line.moveTo(x,y);
     });
-    function redraw(){
+    function redraw(changed=true){
+      if(changed)setTerrainPending(true);
       const h=box.size/2,limit=v=>Math.max(h,Math.min(1-h,v));
       box.x=limit(box.x);box.y=limit(box.y);
       const x=(box.x-h)*640,y=(box.y-h)*640,w=box.size*640;
@@ -454,39 +469,46 @@ const $=id=>document.getElementById(id),state={product:{shape:'flat',finish:{x:0
       ctx.strokeStyle='#09544a';ctx.lineWidth=7;ctx.strokeRect(x,y,w,w);
       ctx.fillStyle='#103735';ctx.font='bold 28px sans-serif';ctx.fillText('北 ↑',18,42);
       picker.querySelector('output').textContent=Math.max(.1,Math.round(box.size*1000)/10)+'%';
-      plan=null;start.disabled=true;
+      cancelFetch();plan=null;
       try{
-        plan=planTerrain(view,box);start.disabled=false;
+        plan=planTerrain(view,box);
         info.textContent='一辺 約'+(plan.N*plan.metres/1000).toFixed(2)+' km ／ 地図 '+plan.tiles.length+' 区画';
       }catch(e){info.textContent=e.message;}
     }
     let drag;
     cv.onpointerdown=e=>{
-      if(demJob||!e.isPrimary)return;
+      if(!e.isPrimary)return;
       const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
       const inside=Math.max(Math.abs(x-box.x),Math.abs(y-box.y))<=box.size/2;
       drag={x:inside?box.x-x:0,y:inside?box.y-y:0};
       cv.setPointerCapture(e.pointerId);cv.onpointermove(e);
     };
     cv.onpointermove=e=>{
-      if(demJob||!cv.hasPointerCapture(e.pointerId))return;
+      if(!cv.hasPointerCapture(e.pointerId))return;
       const r=cv.getBoundingClientRect();
       box.x=(e.clientX-r.left)/r.width+drag.x;box.y=(e.clientY-r.top)/r.height+drag.y;redraw();
     };
     cv.onkeydown=e=>{
-      if(demJob||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+      if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
       e.preventDefault();
       box.x+=((e.key==='ArrowRight')-(e.key==='ArrowLeft'))*box.size/10;
-      box.y+=((e.key==='ArrowDown')-(e.key==='ArrowUp'))*box.size/10;redraw();
+      box.y+=((e.key==='ArrowDown')-(e.key==='ArrowUp'))*box.size/10;redraw();schedule();
     };
-    zoom.oninput=()=>{if(!demJob){box.size=min**(1-zoom.value/1000);redraw();}};
-    picker.querySelector('button').onclick=()=>{if(!demJob){zoom.value=1000;zoom.oninput();}};
-    redraw();
-    start.onclick=async()=>{
-      if(demJob||!plan)return;
-      picker.inert=true;
-      const job=new AbortController();demJob=job;
-      start.disabled=true;
+    function schedule(){
+      clearTimeout(demDelay);
+      if(plan)demDelay=setTimeout(loadTerrain,320);
+    }
+    cv.onlostpointercapture=schedule;
+    zoom.oninput=()=>{box.size=min**(1-zoom.value/1000);redraw();schedule();};
+    picker.querySelector('button').onclick=()=>{zoom.value=1000;zoom.oninput();};
+    retry.onclick=loadTerrain;
+    redraw(!editing);
+    if(!editing)loadTerrain();
+    async function loadTerrain(){
+      if(demJob||!plan||note.hidden||!picker.isConnected)return;
+      retry.hidden=true;
+      const job=new AbortController();demJob=job;let loaded=false;
+
       const timer=setTimeout(()=>job.abort(),35000);
       try{
         info.textContent='地形を取得中…';
@@ -495,14 +517,17 @@ const $=id=>document.getElementById(id),state={product:{shape:'flat',finish:{x:0
         info.textContent='立体地形を描いています…';
         await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
         if(demJob!==job||job.signal.aborted)return;
-        renderTerrain(m);
+        renderTerrain(m,Number($('terrainAngle').value));
         m.box={...box};d.terrain=m;
-        note.hidden=true;ready();
+        note.hidden=!editing;
+        info.textContent='地形を更新しました。';
+        ready();
+        loaded=true;setTerrainPending(false);
       }catch(err){
         if(demJob===job)info.textContent=job.signal.aborted?'時間がかかっています。通信状態を確認して再試行してください。':err.message;
       }finally{
-        picker.inert=false;clearTimeout(timer);
-        if(demJob===job){if(job.signal.aborted)info.textContent='通信時間を超えました。再試行してください。';job.abort();demJob=null;start.disabled=false;}
+        clearTimeout(timer);
+        if(demJob===job){if(job.signal.aborted)info.textContent='通信時間を超えました。再試行してください。';job.abort();demJob=null;retry.hidden=loaded;}
       }
     };
   }
@@ -651,7 +676,7 @@ function draw(cv,k,c,ppm,forPrint=false){
  ctx.fillStyle='#133b36';ctx.font='bold 31px sans-serif';ctx.fillText('0'+(example+1),53,67);
  ctx.fillText(data.total.toFixed(2)+' KM    /    MAX '+Math.round(data.max)+' M',702,67,442);
  if(forPrint)return;
- ctx.font='22px sans-serif';ctx.fillText('国土地理院の標高タイルを加工  /  DEM10B',53,750);
+ ctx.font='22px sans-serif';ctx.fillText('地理院タイル（標高タイル）を加工  /  DEM10B',53,750);
 }
 function adjustTerrain(drag){
  draggingTerrain=drag;
@@ -679,14 +704,14 @@ function refresh(){
  $('custom').hidden=style===4&&j!==2;$('rotate').hidden=style!==3;
  $('gpxTrack').disabled=style===0||style===3;if($('gpxTrack').disabled)$('gpxTrack').checked=true;
  $('gpxMax').disabled=data.max===null;$('gpxDate').disabled=!data.date;$('gpxDate').parentElement.style.display=j===2?'':'none';
- $('explain').textContent=['軌跡の形を主役に。丸印は出発点と到着点です。','距離と最高標高を読みやすく。標高記録があればグラフも描きます。','歩いた順の標高グラフを、山並みとして重ねました。','歩いた線を標高に合わせて立ち上げた図です。側面は実際の山肌ではありません。','国土地理院の標高から描いた周囲の山肌と登山軌跡。自分の記録でも作れます。'][style];
+ $('explain').textContent=['軌跡の形を主役に。丸印は出発点と到着点です。','距離と最高標高を読みやすく。標高記録があればグラフも描きます。','歩いた順の標高グラフを、山並みとして重ねました。','歩いた線を標高に合わせて立ち上げた図です。側面は実際の山肌ではありません。','標高データから描いた周囲の山肌と登山軌跡。自分の記録でも作れます。'][style];
  $('summary').textContent=(j===2?'自分の記録':'見本 0'+(j+1))+'　/　'+data.total.toFixed(2)+' km'+(data.max===null?'':'　/　最高 '+Math.round(data.max)+' m');
  [...$('looks').children].forEach((b,i)=>{
  b.disabled=(i===2&&data.heights.length<2)||(i===3&&!data.full);
  const cv=b.querySelector('canvas');cv.hidden=b.disabled||(i===4&&j===2&&!data.terrain);if(!cv.hidden)draw(cv,i,i===style?color:i%3,1);
  });
  $('editRange').hidden=!(j===2&&style===4);
- if(j===2&&style===4)$('explain').textContent='国土地理院の標高タイルを加工。高さ1.3倍、等高線100m間隔。'+(data.terrain.partial?'欠測部分は空白です。':'');
+ if(j===2&&style===4)$('explain').textContent='地理院タイル（標高タイル）を加工。高さ1.3倍、等高線100m間隔。'+(data.terrain.partial?'欠測部分は空白です。':'');
  draw($('main'),style,color,6);
  if(!$('twoDesigns').hidden)$('nextArt').src=$('main').toDataURL();
  for(const id of ['pouch','tray']){
@@ -703,7 +728,9 @@ $('swap').onclick=()=>{if(j===2){example=1-example;refresh();gallery()}else sele
  stopTerrain();
  const apply=()=>{style=i;color=i%3;if(i<3){product=i;gallery()}refresh();
  if(i===4&&matchMedia('(max-width:760px)').matches)$('main').scrollIntoView({block:'start'})};
- if(i===4&&j===2&&(!data.terrain||style===4)){askTerrain(data,apply);$('demNote').scrollIntoView({block:'nearest'});}
+ if(i===4&&j===2&&style===4){
+   askTerrain(data,refresh,true);$('demNote').scrollIntoView({block:'nearest'});
+ }else if(i===4&&j===2&&!data.terrain)askTerrain(data,apply);
  else apply();
  };
 });
@@ -719,9 +746,11 @@ $('upload').onchange=async e=>{
  try{
  const result=await readTrail(f);if(id!==uploadId)return;
  data=result;j=2;style=data.full?3:0;color=0;$('notice').textContent=data.full?'':'標高に欠測があるため立体軌跡は使えません。';refresh();
+ $('looks').children[4].click();
  }catch(err){if(id!==uploadId)return;$('notice').textContent=err.message}
 };
 $('save').onclick=()=>{
+ if(terrainPending)return;
  const cv=document.createElement('canvas');draw(cv,style,color,16);
  const a=document.createElement('a');a.download='FLG-'+('ABCDE'[style])+'.png';a.href=cv.toDataURL();a.click();cv.width=1;
 };
@@ -729,7 +758,7 @@ refresh();gallery();
 
 let pinned=null;
 function trailArtwork(){
- if(style===4&&!data.terrain)throw Error();
+ if(terrainPending||(style===4&&!data.terrain))throw Error();
  const cv=document.createElement('canvas');
  try{
   draw(cv,style,color,17,true);
@@ -761,7 +790,8 @@ async function compactArt(a){
 }
 document.querySelectorAll('[data-item]').forEach(b=>b.onclick=async()=>{
  if(location.protocol==='file:'){trailError('テスト用URLから開いてください。');return}
- if(b.disabled)return;
+ if(terrainPending||b.disabled)return;
+ const revision=terrainRevision;
  b.disabled=true;
  try{
   const item=b.dataset.item,id=crypto.randomUUID(),current=trailArtwork();
@@ -770,11 +800,13 @@ document.querySelectorAll('[data-item]').forEach(b=>b.onclick=async()=>{
   const send=(art,other)=>sessionStorage.setItem('flg.trail',JSON.stringify({id,item,until:Date.now()+300000,layout:2,...art,second:other}));
   try{send(first,second)}catch(e){
    if(e.name!=='QuotaExceededError')throw e;
-   send(await compactArt(first),second?await compactArt(second):null);
+   const a=await compactArt(first),other=second?await compactArt(second):null;
+   if(revision!==terrainRevision)return;
+   send(a,other);
   }
   location.assign('../../?item='+item+'&gpxDesign='+id);
  }catch{trailError('図案を引き継げませんでした。端末の空き容量と画像の読み込みを確認してください。')}
- finally{b.disabled=false}
+ finally{b.disabled=terrainPending}
 });
 
 </script></html>

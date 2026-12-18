@@ -24,7 +24,7 @@ export async function ridgePayload({stl,meta},receipt){
   heights.forEach((z,i)=>img.data.set([z>>>16,(z>>>8)&255,z&255,255],i*4));
   ctx.putImageData(img,0,0);
   return {receipt,productId:'169956002',productName:'TRAIL GRAPH RIDGE 96 C',color:'オリーブ',
-    memo:'PLA+、国土地理院の標高タイルを加工。高さPNGは加工せず原本を復元用に使用。',
+    memo:'PLA+、地理院タイル（標高タイル）を加工。高さPNGは加工せず原本を復元用に使用。',
     checks:['RIDGE-v1 RGB24 241×241 0.00001mm','96×96×'+max/SCALE+' mm','軌跡あり'],
     files:[{name:receipt+'_RIDGE96C_v1.png',data:canvas.toDataURL('image/png')}]};
 }

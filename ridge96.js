@@ -10,7 +10,7 @@ export function mountRidge(host,{n,heights,tracks}){
  button[aria-pressed=true]{color:white;background:#123e38;border-color:#123e38}
  output{display:block;font-weight:bold;font-size:15px}small{display:block;margin-top:8px;color:#50665d}
  </style><canvas aria-label="山の模型をドラッグで回転"></canvas><small>ドラッグで回転　／　サイズを選択</small><nav aria-label="一辺の長さ（mm）" style="grid-template-columns:repeat(3,1fr)"></nav><small>起伏の強さ</small><nav aria-label="起伏の強さ"></nav><output aria-live="polite"></output> <button type="button" id="ridgePrepare" style="width:100%;font-weight:bold;padding:12px">この地形で入稿へ</button>
- <small id="ridgeHint" aria-live="polite"></small><small>各サイズのAを基準に起伏を調整。画面では模型を同じ幅で表示します。</small><small>国土地理院の標高タイルを加工</small>
+ <small id="ridgeHint" aria-live="polite"></small><small>各サイズのAを基準に起伏を調整。画面では模型を同じ幅で表示します。</small><small><a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">地理院タイル（標高タイル）を加工</a></small>
  <section><p><strong>RIDGE 96　起伏 C　オリーブ</strong><br>軌跡も地形と同じオリーブ色で盛り上げます。ほかのサイズと起伏は見本です。</p>
  <p>元のGPX・FIT、緯度経度、日時は添付しません。形状から場所を推測できるため、範囲を確認してください。</p>
 </section>
