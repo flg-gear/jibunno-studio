@@ -1,0 +1,574 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="登山のGPX・FITから軌跡や立体地形を描き、DCFポーチやマルチトレーに。2つの山行と5つの図案を試せます。"><title>TRAIL GRAPH｜歩いた山を、道具に。｜FLG ジブンノ・シリーズ</title>
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#faf8f1;color:#113937;font:16px/1.85 -apple-system,'Hiragino Sans',sans-serif}
+body,button{letter-spacing:.025em}a{color:inherit}button,a{touch-action:manipulation}button{min-height:44px;font:inherit;font-size:14px;cursor:pointer;background:transparent;border:1px solid #b1bcb4;color:inherit;border-radius:8px;padding:8px 14px}button[aria-pressed=true],.cta{background:#123e39;color:white;border-color:#123e39}
+header,section,footer{margin:auto;width:min(1120px,90%)}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:13px 0}header a,.cta{text-decoration:none}header a{font-weight:bold;font-size:13px}.brand{font: bold 32px Georgia;letter-spacing:.04em}small,.tag{font:600 11px/1.7 -apple-system,Arial,sans-serif;letter-spacing:.16em}
+.hero{background:radial-gradient(ellipse at 76% 50%,#28544e,#0e3331 73%);color:#fffbea;overflow:hidden}
+.hero section{display:grid;grid-template-columns:40% 60%;align-items:center;padding:72px 0 54px}
+h1,h2,h3{font-family:'Hiragino Mincho ProN','Yu Mincho',serif;line-height:1.4;margin:.38em 0;letter-spacing:.025em}h1{font-size:clamp(46px,5.6vw,82px)}h2{font-size:clamp(28px,3vw,46px)}h3{font-size:24px}
+.hero small,.accent{color:#f8be79}.hero p{max-width:25em;color:#e1ece4}.cta{display:inline-block;padding:12px 21px;border-radius:30px;font-size:15px;font-weight:600}.hero .cta{background:#f9dfaf;color:#123b36}
+figure{margin:0}figure img{display:block;width:100%;height:auto;filter:drop-shadow(0 17px 18px #001b1c66)}
+figcaption{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:20px;font-size:12px}figcaption button{border-color:#739891;font-size:13px}
+section{padding:60px 0}.tag{color:#a4471e}p{margin:12px 0 22px}.note{font-size:13px;line-height:1.7;color:#506960}
+#try{scroll-margin:10px}.lab{display:grid;grid-template-columns:1.35fr 1fr;gap:32px;margin-top:25px}
+.stage{background:#ece9de;border-radius:15px;padding:22px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+canvas{display:block;width:100%;height:auto}#main{box-shadow:0 7px 22px #263e3520}
+.controls{min-width:0}.controls b{display:block;margin:14px 0 7px;font-size:14px}.options{display:flex;flex-wrap:wrap;gap:6px}.options button{flex:1;white-space:nowrap}
+#looks{display:grid;grid-template-columns:repeat(3,1fr)}#looks button{padding:5px;font-size:12px}#looks canvas{margin-bottom:4px}
+button:disabled{opacity:.45;cursor:default}input[type=range]{width:100%;accent-color:#105b50}.fields{display:flex;flex-wrap:wrap;gap:12px;font-size:14px}input{accent-color:#105b50}
+#gallery{background:#e6e9df}#pair{width:100%;aspect-ratio:2.29;position:relative;overflow:hidden;border-radius:12px;margin-top:20px}#pair img{position:absolute;width:100%;left:0}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:24px}.step{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin:30px 0}.step div{border-top:1px solid #a8b8a9;padding-top:12px}.step strong{color:#a4471e;font-family:Georgia;font-size:26px}
+footer{border-top:1px solid #b9c2b8;padding:24px 0 40px}#notice{color:#973518}button:focus-visible,a:focus-visible{outline:3px solid #ec8731}
+@media(max-width:760px){.hero section,.lab,.step{grid-template-columns:1fr}.hero section{padding:33px 0 22px}.hero figure{margin-top:26px}.hero h1{font-size:clamp(24px,8.1vw,56px)}.hero h1 br{display:none}.hero p{font-size:14px}.hero .cta{padding:9px 18px}section{padding:37px 0}header small{font-size:9px}.lab{gap:10px}.stage{padding:13px}.step{gap:13px}.split{gap:10px}.split h3{font-size:17px}.split p{font-size:13px}.options button{padding:6px 9px;font-size:13px}#pair{aspect-ratio:2.22}figcaption{font-size:11px}.brand{font-size:25px}.row{flex-wrap:wrap}}
+
+.live{align-items:center;gap:5%;padding:12px 0}
+.live figure{min-width:0;text-align:center}.live figcaption{justify-content:center;font-size:clamp(10px,1.4vw,15px)}
+.pouch,.tray{position:relative;box-shadow:0 14px 15px -10px #0006;margin:0 auto}
+.pouch{width:96%;border-radius:3px 3px 8px 8px;border-top:7px solid #1e2928;overflow:visible}
+.pouch:before{content:'';position:absolute;left:3%;top:-13px;width:14%;height:6px;border:3px solid #242729;border-radius:40px;transform:rotate(-12deg)}
+.pouch:after,.tray:after{content:'';position:absolute;inset:3%;border:1px dashed #8887;box-shadow:0 0 8px #fff2}
+.pouch canvas{aspect-ratio:20/14;border-radius:4px}
+.tray{padding:5% 6%;border-radius:4% 4% 7% 7%;transform:perspective(850px) rotateX(24deg);background:var(--fabric);box-shadow:inset 0 6px 10px #0005,0 14px 16px -8px #0005}
+.tray canvas{aspect-ratio:19/13;box-shadow:0 0 12px 6px #0002}
+.tray:after{inset:0;background:radial-gradient(circle at 4% 6%,#222 1%,transparent 1.35%),radial-gradient(circle at 96% 6%,#222 1%,transparent 1.35%),radial-gradient(circle at 4% 94%,#222 1%,transparent 1.35%),radial-gradient(circle at 96% 94%,#222 1%,transparent 1.35%);border:0}
+#demNote button{margin-top:6px}#demStart{background:#143b38;color:white}#demNote p{margin:6px 0}#demNote{scroll-margin:30px}
+.howgpx{padding:16px;background:#fff;border:1px solid #bbcfc6;margin:18px 0;font-size:15px}.howgpx details{border-top:1px solid #ccd9d4;padding-bottom:8px}.howgpx summary{cursor:pointer;padding:12px 0 6px;font-weight:bold}.howgpx p{margin:8px 0}.howgpx a{color:#16615b;text-decoration:underline}
+.tgLogo{width:min(76%,282px);height:auto;display:block;margin-bottom:24px}
+.live{align-items:end;gap:4%}.live .make{background:#103e35;border:none;color:#fff;font-weight:700;width:100%;border-radius:10px;padding:14px 0;font-size:clamp(13px,2vw,18px);margin:12px 0 6px}.live small{font-size:12px;letter-spacing:0}.live figcaption{font-size:clamp(11px,2vw,16px)}
+.tgTools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:14px;gap:8px}.tgTools button{border:0;text-decoration:underline;background:none;padding:0;font-size:13px}#transferError{color:#9d3611}.controls .cta{margin-top:16px}
+@media(min-width:761px){.step{grid-template-columns:repeat(4,1fr)}}
+</style>
+<header><div class="row"><span class="brand">FLG</span><small>JIBUNNO SERIES</small></div><a href="#guide">作り方を見る ↓</a></header>
+<div class="hero"><section><div><img class="tgLogo" alt="TRAIL GRAPH" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3MjAgMjE2IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlRSQUlMIEdSQVBIIj4KPHRpdGxlPlRSQUlMIEdSQVBIPC90aXRsZT4KPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmOWVjIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgo8cGF0aCBzdHJva2Utd2lkdGg9IjciIGQ9Ik0xMiAyMDdRMyAyMDcgOCAxOTdDMjYgMTU1IDYxIDEzNSA5OSAxMTlDMTM5IDEwMiAxNTggNTAgMTkxIDIyUTIxNyAtMyAyMzkgMTdDMjYyIDM3IDI2MyA0NiAyOTQgNDJDMzMwIDM3IDM0NSAxNDggMzU1IDE5NFEzNTkgMjA3IDM0NiAyMDdaIi8+CjxnIHN0cm9rZS13aWR0aD0iMiI+CjxwYXRoIGQ9Ik0zOCAyMDZDNDggMTU3IDExMyAxNTkgMTQ3IDEwOVMyMDIgMTMgMjM3IDQ2UTI1MiA2MSAyNzUgNjBRMjk4IDU5IDMwNyA2NiIvPgo8cGF0aCBkPSJNNjcgMTg4QzU3IDE4NSA2OSAxNjUgMTA1IDE1NUMxNzggMTM1IDE3NSAzOCAyMjIgNzBRMjQzIDg2IDI2NyA4NSIvPgo8cGF0aCBkPSJNMzIyIDEwMVEzMzkgMTE5IDM0OCAxNjNNMTU3IDIwN0MxNzYgMTc3IDIzMCAyMTMgMjYxIDE1M1MzMjUgMTY5IDM1MyAxNzFNMjA3IDIwN1EyNDcgMjA3IDI2OCAxODJUMzA3IDE3OVEzMjYgMTk3IDM1MyAxOTUiLz4KPC9nPgo8cGF0aCBzdHJva2Utd2lkdGg9IjgiIGQ9Ik05NiAyMDZDMTA2IDE0NCAyMTYgMTc3IDIzMCAxNTBDMjQyIDEyNyAxOTcgMTQyIDIwMiAxMjBDMjA2IDk5IDI1NSAxMTUgMjcwIDkyIi8+CjwvZz4KPGNpcmNsZSBjeD0iMjcwIiBjeT0iOTIiIHI9IjEyIiBmaWxsPSIjZmY5NzNkIi8+CjxnIGZpbGw9IiNmZmY5ZWMiIGZpbGwtcnVsZT0iZXZlbm9kZCI+CjxwYXRoIGQ9Ik0zNjUgMjhINDI2VjQ0SDQwNVYxMDBIMzg2VjQ0SDM2NVoiLz4KPHBhdGggaWQ9InIiIGQ9Ik00MzMgMTAwVjI4SDQ2N0M1MDEgMjggNTA2IDY0IDQ4NSA3NEw1MDIgMTAwSDQ3OUw0NjUgNzhINDUyVjEwMFpNNDUyIDQ0VjYzSDQ2NUM0ODAgNjMgNDgwIDQ0IDQ2NSA0NFoiLz4KPHBhdGggaWQ9ImEiIGQ9Ik01MDIgMTAwTDUzMSAyOEg1NTJMNTgxIDEwMEg1NjBMNTU1IDg3SDUyN0w1MjIgMTAwWk01MzIgNzJINTUwTDU0MSA0OFoiLz4KPHBhdGggZD0iTTU4NyAyOEg2MDZWMTAwSDU4N1pNNjE4IDI4SDYzN1Y4NEg2NzFWMTAwSDYxOFoiLz4KPHBhdGggZD0iTTQzMSAxMjNMNDIwIDEzNkMzOTcgMTE4IDM3NCAxMzkgMzg2IDE2MFEzOTQgMTc0IDQxMyAxNjdWMTU3SDM5OVYxNDNINDMxVjE3NkM0MDcgMTk1IDM2NCAxODkgMzY0IDE1MEMzNjQgMTE1IDQwMyAxMDAgNDMxIDEyM1oiLz4KPHVzZSBocmVmPSIjciIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNyA4NikiLz48dXNlIGhyZWY9IiNhIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2IDg2KSIvPgo8cGF0aCBkPSJNNTkyIDE4NlYxMTRINjIzQzY2MiAxMTQgNjYxIDE2NiA2MjMgMTY2SDYxMVYxODZaTTYxMSAxMzBWMTUwSDYyMkM2MzcgMTUwIDYzNyAxMzAgNjIyIDEzMFoiLz4KPHBhdGggZD0iTTY1NiAxMTRINjc0VjE0MUg2OTZWMTE0SDcxNFYxODZINjk2VjE1OEg2NzRWMTg2SDY1NloiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xIDApIi8+CjwvZz48L3N2Zz4K"><h1>歩いた山を、<br>道具に。</h1>
+<p>スマホに残した軌跡を、ポーチやトレーにプリント。歩いた日の記憶を、次の山へ。</p>
+<a href="#try" class="cta">自分の軌跡で試す　↓</a></div>
+<figure><img id="relief" alt="国土地理院の標高から描いた山並みと、朱色で重ねた登山軌跡"><figcaption><span id="caption"></span><button id="swap">別の山を見る →</button></figcaption>
+<div style="font-size:11px;color:#c5dcd2;margin-top:6px">国土地理院の標高タイルを加工。高さは1.3倍、等高線は100m間隔。</div></figure></section></div>
+<section id="try"><span class="tag">01　 /　 TRAIL GRAPH</span><h2>軌跡から、柄を選ぶ。</h2>
+<p>見本を切り替えるか、ご自身のGPX・FITを選んでください。コースの形も標高のグラフも、記録に合わせて変わります。</p>
+<div class="howgpx" id="get-gpx">
+<strong>GPX・FITファイルの入手方法</strong>
+<p>歩いた道を記録したファイルです。お使いのサービスを選んでください。</p>
+<details><summary>YAMAP</summary><p>自分の活動日記を開く →「GPXデータ」の「エクスポート」を選びます。</p><p>アプリに表示されない場合は、パソコンでYAMAPにログインし、同じ活動日記を開いてください。「軌跡のダウンロード」はアプリ内で使う別の機能です。</p><a href="https://help.yamap.com/hc/ja/articles/900000916666" target="_blank" rel="noopener noreferrer">YAMAP公式ヘルプ ↗</a></details>
+<details><summary>ヤマレコ</summary><p>自分の山行記録を開く → 右上のメニュー →「GPXファイルをダウンロード」を探します。表示されない場合はWeb版で山行記録の地図下にある「GPSログ（GPX）」を確認してください。</p><a href="https://www.yamareco.com/" target="_blank" rel="noopener noreferrer">ヤマレコを開く ↗</a></details>
+<details><summary>Garmin GPSウォッチ</summary><p>時計の記録をGarmin Connectに同期 → パソコンのブラウザでGarmin Connectを開く →「アクティビティ」→「すべてのアクティビティ」→ 歩いた記録を選ぶ → 歯車から「GPXにエクスポート」を選びます。</p><p>「オリジナルをエクスポート」で取得した .fit も直接使えます。ZIPの場合は「ファイル」アプリでタップして展開し、中の .fit を選びます。GPSを記録した屋外アクティビティが対象です。TCXには対応していません。</p><a href="https://support.garmin.com/en-US/?faq=W1TvTPW8JZ6LfJSfK512Q8" target="_blank" rel="noopener noreferrer">Garmin公式ヘルプ（英語） ↗</a></details>
+<p><b>iPhoneで図案にする</b><br>共有画面で「ファイルに保存」を選ぶか、「ファイル」アプリの「ダウンロード」を確認。パソコンで取得した場合はiCloud Driveなどに保存します。</p>
+<p>このページの「＋ 自分のGPX・FIT」から .gpx または .fit（10MB以内）を選んでください。自宅付近など、見せたくない区間が含まれていないかご確認ください。</p></div>
+<div class="options" id="routes"><button>見本 01</button><button>見本 02</button><button id="open">＋ 自分のGPX・FIT</button></div>
+<input id="upload" type="file" hidden><div id="notice" role="status"></div>
+<div class="lab"><div class="stage"><canvas id="main" aria-label="選択中の図案"></canvas><div id="summary" class="note"></div><a href="#gallery" style="font-size:14px">この柄をポーチとトレーで見る ↓</a></div>
+<div class="controls"><b>図案を選ぶ</b><div id="looks" class="options"></div><div id="demNote" hidden style="margin:12px 0;padding:14px;border:1px solid #a1bcb5;border-radius:12px;background:#f0f6f3;color:#103735;font-size:14px">
+<strong>E　立体地形をつくる</strong>
+<p>国土地理院に地図の区画番号を送るため、登山エリアが伝わります。記録ファイルの原本や記録日時は送りません。対象は日本国内の標高データがある範囲です。</p>
+<p id="demInfo" role="status"></p>
+<button id="demStart" type="button">区画番号を送信して作る</button>
+<button id="demCancel" type="button">やめる</button>
+</div>
+<div id="explain" class="note"></div>
+<div id="custom"><b>配色</b><div class="options" id="colors"><button>深緑</button><button>生成り</button><button>夕焼け</button></div>
+<div id="rotate" hidden><label>見る角度<input id="gpxAngle" type="range" min="-180" max="180" value="-35"></label><label>標高差の強調<input id="gpxHeight" type="range" min="1" max="8" value="3"></label></div>
+<b>表示する項目</b><div class="fields"><label><input id="gpxDate" type="checkbox" checked>日付</label><label><input id="gpxKm" type="checkbox" checked>距離</label><label><input id="gpxMax" type="checkbox" checked>最高標高</label><label><input id="gpxTrack" type="checkbox" checked>軌跡</label></div></div>
+<a class="cta" href="#gallery">商品を選ぶ ↓</a></div></div>
+<p class="note">記録ファイルの原本は端末内で処理します。Eの地形取得時のみ、確認後に国土地理院へ地図区画を送信します。保存画像から行動範囲が推測できることがあります。距離はGPS点間の概算、日付は日本時間です。Eは通信が必要です。地形と軌跡は観賞用です。</p></section>
+<div id="gallery"><section><span class="tag">02　 /　 YOUR GEAR</span><h2>この柄で何を作る？</h2>
+<p>商品を選ぶと、図案を配置した状態でデザインスタジオが開きます。画像の保存は不要です。</p>
+<div class="split live"><figure><div class="pouch"><canvas id="pouch"></canvas></div><figcaption>A4 フラットポーチ</figcaption><button class="make" data-item="168876309">ポーチで作る →</button><small>表裏に同じ柄を配置</small></figure>
+<figure><div class="tray"><canvas id="tray"></canvas></div><figcaption>A4 マルチトレー</figcaption><button class="make" data-item="168876400">トレーで作る →</button><small>底面中央に配置</small></figure></div>
+<p class="note">簡易プレビューです。生地の透け方、縫製や折り返しの位置は実物と異なります。</p>
+<p id="transferError" role="alert"></p>
+<p class="note">ポーチの裏面は写真にも変更できます。スタジオでは下書きが端末に保存されます。</p>
+<div class="tgTools"><a href="#try">↑ 柄を選び直す</a><button id="save">図案だけPNGで保存 ↓</button></div>
+<h3 style="margin-top:38px">素材感と仕立ての見本</h3><p class="note">下のAI生成画像はA〜Cの作例です。上のプレビューとは別に切り替えられます。</p>
+<div id="products" class="options"><button>A　軌跡</button><button>B　登山記録</button><button>C　山並み</button></div>
+<div id="pair"><img id="mock" alt="左はフラットポーチ、右はマルチトレーの完成イメージ"></div>
+<div class="split"><div><h3>DCFフラットポーチ</h3><p>A4-FRAME　約20 × 14 cm<br>歩いた軌跡を表に。裏には、山頂で撮った一枚を。</p></div><div><h3>DCFマルチトレー</h3><p>A4-FRAME　底面約19 × 13 cm<br>四隅を留めて、テントの中で鍵や小物を置く場所に。</p></div></div>
+<div class="note" id="productnote"></div></section></div>
+<section id="guide"><span class="tag">03　 /　 HOW TO</span><h2>登山記録を、手元に。</h2>
+<div class="step"><div><strong>01</strong><h3>記録を選ぶ</h3><a href="#get-gpx">GPX・FITの入手方法を見る ↑</a></div><div><strong>02</strong><h3>柄をつくる</h3>軌跡や立体地形から好きな図案を選び、色や表示項目を調整します。</div><div><strong>03</strong><h3>商品を選ぶ</h3>ポーチかトレーをタップ。選んだ柄を自動で配置します。</div><div><strong>04</strong><h3>仕上げて入稿</h3>パーツの色と仕上がりを確認して入稿し、受付番号を使ってショップで注文します。</div></div>
+<a class="cta" href="#try">図案を作ってみる　↑</a></section>
+<footer class="note">FLG　/　ジブンノ・シリーズ　　ご注文の前にスタジオで仕上がりをご確認ください。<br>地形図は<a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院の標高タイル（DEM10B）</a>を加工して作成。軌跡は登山記録から投影したイメージで、登山用地図には使えません。</footer>
+<script>
+const $=id=>document.getElementById(id),state={product:{shape:'flat',finish:{x:0,y:0,w:180,h:120}}},curSide=()=>({w:180,h:120});
+
+  const palettes = [
+    ['深緑','#103b39','#f9efd3','#ffbb55','#325d55','#25483f','#16342f','#092328'],
+    ['生成り','#f5eedb','#18344c','#c84a23','#c9d3c6','#8da8a6','#476b79','#18344c'],
+    ['夕焼け','#efc7a4','#402535','#df5725','#da885b','#bf5540','#783b39','#382535']
+  ];
+  function parse(xml) {
+    if (/<!DOCTYPE|<!ENTITY/i.test(xml)) throw Error('DOCTYPEを含まないGPXをお選びください。');
+    const doc=new DOMParser().parseFromString(xml,'application/xml');
+    if(doc.documentElement.localName!=='gpx'||doc.querySelector('parsererror')) throw Error('GPXの形式を確認してください。');
+    const nodes=(e,n)=>Array.from(e.getElementsByTagNameNS('*',n));
+    const segs=nodes(doc,'trkseg');
+    let count=0;
+    return normalizeTrail((segs.length?segs:nodes(doc,'rte')).map(seg=>nodes(seg,segs.length?'trkpt':'rtept').map(pt=>{
+      if(++count>60000)throw Error('6万点以内の記録を選んでください。');
+      const coord=k=>pt.getAttribute(k)?.trim()?Number(pt.getAttribute(k)):NaN;
+      const z=nodes(pt,'ele')[0]?.textContent.trim();
+      return [coord('lat'),coord('lon'),z&&Number.isFinite(+z)?+z:null,Date.parse(nodes(pt,'time')[0]?.textContent)];
+    })));
+  }
+  // FIT activity subset. Retain only location, elevation, time and timer breaks.
+  function readFit(buffer){
+    const v=new DataView(buffer), n=v.byteLength, bad=()=>{throw Error('FITの破損または未対応の形式です。Garmin ConnectからGPXで保存し直してください。')};
+    const byte=i=>v.getUint8(i);
+    if(n<14||![12,14].includes(byte(0))||v.getUint32(8)!==0x2e464954)bad();
+    const end=byte(0)+v.getUint32(4,true);
+    if(end+2!==n)bad();
+    let crc=0;
+    for(let i=0;i<n;i++){
+      crc^=byte(i);
+      for(let k=0;k<8;k++)crc=(crc>>>1)^((crc&1)?0xa001:0);
+      if(i===13&&byte(0)===14&&v.getUint16(12,true)&&crc)bad();
+    }
+    if(crc)bad();
+    const defs=[],segments=[];
+    let p=byte(0),last,segment=null,count=0,paused=false;
+    const requireBytes=size=>{if(p+size>end)bad()};
+    while(p<end){
+      const header=byte(p++),compressed=!!(header&128),local=compressed?(header>>5)&3:header&15;
+      if(!compressed&&(header&64)){
+        requireBytes(5);
+        const le=byte(p+1)===0,num=v.getUint16(p+2,le),len=byte(p+4);
+        p+=5;requireBytes(len*3);
+        const fields=[];let size=0;
+        for(let i=0;i<len;i++,p+=3){
+          const key=byte(p),width=byte(p+1);
+          if(!width)bad();
+          if(key===253||(num===20&&[0,1,2,78].includes(key))||(num===21&&key<=1))fields.push([key,size,width]);
+          size+=width;
+        }
+        if(header&32){
+          requireBytes(1);const dev=byte(p++);requireBytes(dev*3);
+          for(let i=0;i<dev;i++,p+=3)size+=byte(p+1);
+        }
+        defs[local]={le,num,fields,size};continue;
+      }
+      const def=defs[local];if(!def)bad();
+      const {le,num,fields,size}=def;requireBytes(size);
+      const m={};
+      if(compressed&&last!=null)last+=((header&31)-(last&31)+32)%32;
+      for(const [key,off,width] of fields){
+        const at=p+off;
+        if(width===4){
+          const signed=num===20&&key<2;
+          const val=signed?v.getInt32(at,le):v.getUint32(at,le);
+          if(val!==(signed?0x7fffffff:0xffffffff))m[key]=val;
+        }else if(width===2&&v.getUint16(at,le)!==65535)m[key]=v.getUint16(at,le);
+        else if(width===1)m[key]=byte(at);
+      }
+      p+=size;
+      if(m[253]!=null)last=m[253];
+      if(num===21&&m[0]===0){
+        if([1,4,8,9].includes(m[1])){segment=null;paused=true}
+        if(m[1]===0)paused=false;
+      }
+      if(num!==20||paused)continue;
+      if(m[0]==null||m[1]==null){segment=null;continue}
+      if(++count>60000)throw Error('6万点以内の記録を選んでください。');
+      if(!segment){segment=[];segments.push(segment)}
+      const alt=m[78]??m[2],deg=180/2147483648;
+      segment.push([m[0]*deg,m[1]*deg,alt==null?null:alt/5-500,last==null?NaN:631065600000+last*1000]);
+    }
+    return segments;
+  }
+  async function readTrail(f){
+    if(!/\.(gpx|fit)$/i.test(f.name)||f.size>10485760)throw Error('10MB以内の .gpx または .fit を選択してください。ZIPは先に展開してください。');
+    return /\.fit$/i.test(f.name)?normalizeTrail(readFit(await f.arrayBuffer())):parse(await f.text());
+  }
+  function normalizeTrail(segments){
+    const parts=[], heights=[], distances=[], days=[];
+    let lat0,lon0,total=0,count=0,left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
+    const rad=Math.PI/180,wrap=a=>((a+540)%360)-180;
+    const dayFmt=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo'});
+    for(const seg of segments){
+      if(seg.length<2)continue;
+      const points=[];let prev;
+      for(const [lat,lon,z,time] of seg){
+        count++;
+        if(!Number.isFinite(lat+lon)||Math.abs(lat)>90||Math.abs(lon)>180)
+          throw Error('位置情報に不正な値があります。');
+        if(!prev){lat0??=lat;lon0??=lon;}
+        if(prev){
+          const h=Math.sin((lat-prev.lat)*rad/2)**2+Math.cos(lat*rad)*Math.cos(prev.lat*rad)*Math.sin((lon-prev.lon)*rad/2)**2;
+          total+=12742*Math.asin(Math.sqrt(Math.min(1,h)));
+        }
+        const x=wrap(lon-lon0)*Math.cos(lat0*rad),y=lat0-lat;
+        left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+        prev={lat,lon};
+        points.push([x,y,z]);
+        if(z!=null){heights.push(z);distances.push(total);}
+        if(Number.isFinite(time)){if(!days.length)days.push(time);days[1]=time;}
+      }
+      if(points.length>1)parts.push(points);
+    }
+    if(!parts.length||!total)throw Error('移動した軌跡がありません。GPS位置情報を含む屋外の記録を選んでください。');
+    const max=heights.length?Math.max(...heights):null,min=heights.length?Math.min(...heights):null;
+    const date=[...new Set(days.map(t=>dayFmt.format(t).replaceAll('-','.')))].join(' – ');
+    return {lat0,lon0,full:heights.length===count,parts,left,right,top,bottom,heights,distances,total,min,max,date};
+  }
+  // GSI DEM10B: Web Mercator tile pixels, elevation in metres.
+  function planTerrain(d){
+    const cos=Math.cos(d.lat0*Math.PI/180);
+    function merc(x,y){
+      const lat=d.lat0-y,lon=d.lon0+x/cos;
+      if(lat<20||lat>46.5||lon<122||lon>154)throw Error('立体地形は日本国内の標高データがある地域で使えます。');
+      return [(lon+180)/360,(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2];
+    }
+    const [x1,y1]=merc(d.left,d.top),[x2,y2]=merc(d.right,d.bottom);
+    const span=Math.max(x2-x1,y2-y1);
+    const z=Math.min(14,Math.floor(Math.log2(620/(span*1.36*256))));
+    if(z<9)throw Error('範囲が広いため、短い区間の記録を選んでください。');
+    const unit=256*2**z,N=Math.max(96,Math.ceil(span*unit*1.36));
+    const L=Math.floor((x1+x2)*unit/2-N/2),T=Math.floor((y1+y2)*unit/2-N/2);
+    const tiles=[];
+    for(let x=Math.floor(L/256);x<=Math.floor((L+N-1)/256);x++)
+      for(let y=Math.floor(T/256);y<=Math.floor((T+N-1)/256);y++)tiles.push({x,y});
+    const paths=d.parts.map(seg=>seg.map(([x,y])=>{
+      const [u,v]=merc(x,y);return [u*unit-L-.5,v*unit-T-.5];
+    }));
+    return {z,N,L,T,tiles,paths,metres:40075016.686*Math.cos((d.lat0-(d.top+d.bottom)/2)*Math.PI/180)/unit};
+  }
+  async function terrainGrid(d,signal,progress){
+    const plan=planTerrain(d),{N,L,T,z,tiles}=plan;
+    const grid=new Float32Array(N*N).fill(NaN);
+    let next=0,done=0;
+    const missing='この地域には標高の欠測があります。別のコースまたはA〜Dをお選びください。';
+    async function worker(){
+      while(next<tiles.length){
+        const {x,y}=tiles[next++];
+        const url='https://cyberjapandata.gsi.go.jp/xyz/dem/'+z+'/'+x+'/'+y+'.txt';
+        let raw;
+        try{
+          const res=await fetch(url,{signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+          if(res.status===404)throw Error(missing);
+          if(!res.ok)throw Error();
+          raw=await res.text();
+        }catch(e){throw Error(e.message===missing?missing:'標高を取得できませんでした。通信状態を確認して再試行してください。');}
+        const rows=raw.trim().split(/\r?\n/);
+        if(rows.length!==256)throw Error('標高データの形式が異なります。');
+        const a=x*256-L,b=y*256-T;
+        for(let v=Math.max(0,-b);v<Math.min(256,N-b);v++){
+          const row=rows[v].split(',');
+          if(row.length!==256)throw Error('標高の行が不完全です。');
+          for(let u=Math.max(0,-a);u<Math.min(256,N-a);u++){
+            const value=row[u].trim();
+            if(value!==''&&Number.isFinite(+value))grid[(v+b)*N+u+a]=+value;
+          }
+        }
+        if(!signal.aborted)progress(++done,tiles.length);
+      }
+    }
+    await Promise.all([worker(),worker(),worker()]);
+    let lo=Infinity,hi=-Infinity,valid=0;
+    for(const h of grid)if(Number.isFinite(h)){lo=Math.min(h,lo);hi=Math.max(h,hi);valid++;}
+    if(valid<N*N*.35)throw Error(missing);
+    for(const seg of plan.paths)for(const [x,y] of seg)
+      if(!Number.isFinite(grid[Math.round(y)*N+Math.round(x)]))throw Error(missing);
+    return {...plan,grid,lo,hi,partial:valid<N*N};
+  }
+  // Draw back to front in oblique projection. Missing DEM cells remain transparent.
+  function renderTerrain(m){
+    const {N,grid:g,lo,hi,metres}=m,n=N-1;
+    const cv=document.createElement('canvas');
+    const scale=1000/n,vertical=scale*1.3/metres,base=(hi-lo)*vertical+4;
+    if(!Number.isFinite(base)||base>4600)throw Error('地形の高低差が大きすぎます。より広い範囲の記録を選んでください。');
+    cv.width=2004;cv.height=Math.ceil(base+1060);
+    const c=cv.getContext('2d'),im=c.createImageData(cv.width,cv.height),rgba=im.data;
+    const stops=[[20,57,60],[41,89,82],[92,133,112],[163,177,141],[216,208,171],[250,245,224]];
+    function sample(x,y){
+      x=Math.min(n,Math.max(0,x));y=Math.min(n,Math.max(0,y));
+      const a=Math.min(n-1,x|0),b=Math.min(n-1,y|0),i=b*N+a;
+      x-=a;y-=b;
+      return (1-y)*((1-x)*g[i]+x*g[i+1])+y*((1-x)*g[i+N]+x*g[i+N+1]);
+    }
+    const project=(depth,h)=>Math.round(base+depth*scale*.49-(h-lo)*vertical);
+    const ramp=new Uint8Array(256*3);
+    for(let i=0;i<256;i++){
+      const p=i/51,j=Math.min(4,Math.floor(p));
+      for(let k=0;k<3;k++)ramp[i*3+k]=stops[j][k]+(p-j)*(stops[j+1][k]-stops[j][k]);
+    }
+    const put=(x,y,r,g,b)=>{
+      const i=(y*cv.width+x)*4;
+      rgba[i]=r;rgba[i+1]=g;rgba[i+2]=b;rgba[i+3]=255;
+    };
+    for(let u=-1000;u<=1000;u++){
+      const dx=u/scale,start=Math.abs(dx),end=2*n-start,px=u+1002;
+      const steps=Math.ceil((end-start)*scale);
+      let last=-1;
+      for(let j=0;j<=steps;j++){
+        const depth=steps?start+(end-start)*j/steps:start;
+        const x=(depth+dx)/2,y=(depth-dx)/2,h=sample(x,y);
+        if(!Number.isFinite(h)){last=-1;continue;}
+        const py=project(depth,h);
+        const a=(sample(x+1,y)-sample(x-1,y))/(2*metres)||0;
+        const b=(sample(x,y+1)-sample(x,y-1))/(2*metres)||0;
+        const light=(.62+.82*a+.28*b)/Math.sqrt(1+a*a+b*b);
+        const shade=(.69+.5*Math.max(-.8,Math.min(1,light)))*(1-.27*Math.max(0,1-Math.abs(h-Math.round(h/100)*100)/6));
+        const k=3*Math.round(255*(h-lo)/(hi-lo||1));
+        if(last===-1)last=py;
+        for(let v=Math.min(py,last);v<=Math.max(py,last);v++)put(px,v,ramp[k]*shade,ramp[k+1]*shade,ramp[k+2]*shade);
+        last=py;
+      }
+      if(last>=0)for(let v=last+1;v<=project(end,lo)+65;v++)put(px,v,u<0?19:32,u<0?54:70,u<0?59:70);
+    }
+    c.putImageData(im,0,0);
+    m.lines=m.paths.map(seg=>seg.map(([x,y])=>{
+      let h=sample(x,y);if(!Number.isFinite(h))h=g[Math.round(y)*N+Math.round(x)];
+      return [1002+(x-y)*scale,project(x+y,h)];
+    }));
+    m.image=cv;
+  }
+  function paintTerrain(c,d,ink,accent,date,km,high,path){
+    const m=d.terrain,img=m.image,r=Math.min(1060/img.width,562/img.height);
+    c.save();c.translate(600,393);c.scale(r,r);c.translate(-img.width/2,-img.height/2);c.drawImage(img,0,0);
+    if(path){
+      c.beginPath();
+      for(const seg of m.lines)seg.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
+      c.lineWidth=9/r;c.strokeStyle='#fff6d9';c.stroke();
+      c.lineWidth=5/r;c.strokeStyle=accent;c.stroke();
+      for(const pt of [m.lines[0][0],m.lines.at(-1).at(-1)]){
+        c.beginPath();c.arc(...pt,10/r,0,Math.PI*2);c.fillStyle=accent;c.fill();c.lineWidth=2/r;c.strokeStyle='#fff6d9';c.stroke();
+      }
+    }
+    c.restore();c.fillStyle=ink;c.font='bold 32px sans-serif';c.textBaseline='top';
+    c.fillText('FLG   '+date,65,58,572);
+    c.textAlign='right';c.fillText([km&&km+' KM',high&&'MAX '+high].filter(Boolean).join('   /   '),1135,58,470);
+    c.textAlign='left';c.font='23px sans-serif';c.fillText('国土地理院の標高タイルを加工　/　DEM10B',65,709,720);
+    c.fillText('標高差 ×1.3',955,709,180);
+  }
+  let demJob=null;
+  function stopTerrain(){
+    if(demJob)demJob.abort();
+    demJob=null;
+    $('demNote').hidden=true;
+    $('demStart').disabled=false;
+    $('demInfo').textContent='';
+  }
+  function askTerrain(d,ready){
+    stopTerrain();
+    const note=$('demNote'),info=$('demInfo'),start=$('demStart');
+    note.hidden=false;
+    $('demCancel').onclick=stopTerrain;
+    let count;
+    try{count=planTerrain(d).tiles.length;}
+    catch(e){info.textContent=e.message;start.disabled=true;return;}
+    info.textContent='周辺の地図 '+count+' 区画から山肌を描きます。';
+    start.onclick=async()=>{
+      if(demJob)return;
+      const job=new AbortController();demJob=job;
+      start.disabled=true;
+      const timer=setTimeout(()=>job.abort(),35000);
+      try{
+        info.textContent='地形を取得中…';
+        const m=await terrainGrid(d,job.signal,(n,total)=>{info.textContent='標高を取得中　'+n+' / '+total;});
+        if(demJob!==job||job.signal.aborted)return;
+        info.textContent='立体地形を描いています…';
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        if(demJob!==job||job.signal.aborted)return;
+        renderTerrain(m);
+        d.terrain=m;
+        note.hidden=true;ready();
+      }catch(err){
+        if(demJob===job)info.textContent=job.signal.aborted?'時間がかかっています。通信状態を確認して再試行してください。':err.message;
+      }finally{
+        clearTimeout(timer);
+        if(demJob===job){if(job.signal.aborted)info.textContent='通信時間を超えました。再試行してください。';job.abort();demJob=null;start.disabled=false;}
+      }
+    };
+  }
+  function paint(cv,kind,col,ppm){
+    const d=data,p=state.product,s=curSide(),tray=p.shape==='tray',T=p.tray?.T;
+    const box=tray?{x:T,y:T,w:s.w-2*T,h:s.h-2*T}:p.finish;
+    cv.width=Math.ceil(s.w*ppm);cv.height=Math.ceil(s.h*ppm);
+    const c=cv.getContext('2d'),[,bg,ink,accent,...mountains]=palettes[col];
+    c.scale(cv.width/s.w,cv.height/s.h);
+    c.fillStyle=bg;c.fillRect(0,0,s.w,s.h);
+    c.translate(box.x+box.w/2,box.y+box.h/2);
+    const portrait=box.h>box.w;
+    if(portrait)c.rotate(-Math.PI/2);
+    const scale=Math.min(Math.max(box.w,box.h)/1200,Math.min(box.w,box.h)/800);
+    c.scale(scale,scale);c.translate(-600,-400);c.lineJoin=c.lineCap='round';
+    function text(str,x,y,size,fill=ink,maxWidth=900){
+      c.fillStyle=fill;c.font='bold '+size+'px sans-serif';c.textBaseline='top';c.fillText(str,x,y,maxWidth);
+    }
+    function profile(x,y,w,h,shade){
+      c.beginPath();
+      d.heights.forEach((z,i)=>{
+        const X=x+w*d.distances[i]/d.total,Y=y-h*(z-d.min)/(d.max-d.min||1);
+        if(!i)c.moveTo(X,Y);else c.lineTo(X,Y);
+      });
+      if(shade){c.lineTo(x+w,2000);c.lineTo(x,2000);c.fillStyle=shade;c.fill();}
+      else{c.strokeStyle=accent;c.lineWidth=6;c.stroke();}
+    }
+    const date=$('gpxDate').checked?d.date:'',km=$('gpxKm').checked?d.total.toFixed(2):'';
+    const high=$('gpxMax').checked&&d.max!==null?Math.round(d.max)+' M':'';
+    const path=$('gpxTrack').checked;
+    if(kind===4)return paintTerrain(c,d,ink,accent,date,km,high,path);
+    let cx=600,cy=400,w=780,h=525,stroke=ink;
+    if(kind===0){
+      text('FLG',65,68,36,accent);text(date,65,680,31);
+      text(km?km+' KM':'',900,675,38,ink,240);text(high,935,70,32,ink,195);
+    }else if(kind===1){
+      c.fillStyle=ink+'38';
+      for(let x=-400;x<1600;x+=62)for(let y=-300;y<1200;y+=62)c.fillRect(x,y,4,4);
+      cx=345;w=520;h=560;
+      const a=path?685:130,W=path?445:940;
+      text('FLG   /   '+(date||'TRAIL'),a,105,30,ink,W);
+      text(km?km+' KM':'',a,202,97,ink,W);text(high?'MAX   '+high:'',a,355,43);
+      if(d.heights.length>1)profile(a,675,W,193);
+    }else if(kind===3){
+      // Project the measured path, not a synthetic terrain surface.
+      const theta=Number($('gpxAngle').value)*Math.PI/180;
+      const ca=Math.cos(theta),sa=Math.sin(theta),ex=Number($('gpxHeight').value);
+      const walls=[],edges=[],feet=[];
+      let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+      for(const pts of d.parts){
+        let last=null;
+        for(const [x,y,z] of pts){
+          const X=(ca*x-sa*y)*111195,Y=(sa*x+ca*y)*111195;
+          const foot=Y*.48,head=foot-((z-d.min)*ex+d.total*7);
+          const v={X,Y,foot,head};
+          minX=Math.min(minX,X);maxX=Math.max(maxX,X);minY=Math.min(minY,head);maxY=Math.max(maxY,foot);
+          if(last)walls.push([last,v]);
+          else if(!edges.length)edges.push(v);
+          last=v;
+        }
+        feet.push(last);
+      }
+      edges.push(feet.at(-1));
+      const k=Math.min(1000/(maxX-minX||1),490/(maxY-minY||1));
+      const pos=(v,y)=>[600+(v.X-(minX+maxX)/2)*k,397+(y-(minY+maxY)/2)*k];
+      walls.sort(([a,b],[m,n])=>a.Y+b.Y-m.Y-n.Y);
+      const light=col===0?'#81c8b1':col===1?'#739aa8':'#e59457';
+      for(const [a,b] of walls){
+        c.beginPath();c.moveTo(...pos(a,a.foot));c.lineTo(...pos(b,b.foot));
+        c.strokeStyle=ink+'28';c.lineWidth=13;c.stroke();
+      }
+      for(const [a,b] of walls){
+        const top=pos(a,a.head),end=pos(b,b.head),base=pos(a,a.foot);
+        const g=c.createLinearGradient(...top,...base);
+        g.addColorStop(0,light);g.addColorStop(1,col===0?'#20575c':mountains[3]);
+        c.beginPath();c.moveTo(...top);c.lineTo(...end);c.lineTo(...pos(b,b.foot));c.lineTo(...base);c.closePath();
+        c.fillStyle=g;c.fill();c.lineWidth=1.6;c.strokeStyle=g;c.stroke();
+        c.beginPath();c.moveTo(...top);c.lineTo(...end);c.lineWidth=8;c.strokeStyle=accent;c.stroke();
+      }
+      for(const v of edges){c.beginPath();c.arc(...pos(v,v.head),11,0,Math.PI*2);c.fillStyle=ink;c.fill();c.lineWidth=3;c.strokeStyle=bg;c.stroke();}
+      text('FLG   /   '+(date||'TRAIL'),68,66,32);text('3D    '+ex+'×',955,66,32,ink,176);
+      text(km?km+' KM':'',68,680,46);text(high?'MAX   '+high:'',835,687,33,ink,300);
+      return;
+    }else{
+      c.fillStyle=accent;c.beginPath();c.arc(876,246,145,0,Math.PI*2);c.fill();
+      mountains.forEach((shade,i)=>{
+        const y=425+i*87;
+        profile(0,y,1200,180,shade);
+        c.fillStyle=shade;
+        c.fillRect(-1200,y-180*(d.heights[0]-d.min)/(d.max-d.min||1),1201,1900);
+        c.fillRect(1199,y-180*(d.heights.at(-1)-d.min)/(d.max-d.min||1),1200,1900);
+      });
+      text('FLG   '+date,65,75,29,ink,535);text(high,65,139,75,ink,495);
+      text(km?km+' KM':'',65,690,40,'#fff6e2');cx=818;w=505;h=555;stroke='#fff8da';
+    }
+    if(path){
+      const k=Math.min(w/(d.right-d.left||1e-12),h/(d.bottom-d.top||1e-12));
+      const xy=([x,y])=>[cx+k*(x-(d.left+d.right)/2),cy+k*(y-(d.top+d.bottom)/2)];
+      c.beginPath();
+      for(const pts of d.parts)pts.forEach((p,i)=>i?c.lineTo(...xy(p)):c.moveTo(...xy(p)));
+      if(kind===2){c.lineWidth=14;c.strokeStyle='#36221765';c.stroke();}
+      c.strokeStyle=stroke;c.lineWidth=8;c.stroke();
+      for(const pt of [d.parts[0][0],d.parts.at(-1).at(-1)]){
+        c.beginPath();c.arc(...xy(pt),12,0,Math.PI*2);c.fillStyle=accent;c.fill();c.lineWidth=3;c.stroke();
+      }
+    }
+  }
+
+const samples=[{"parts": [[[0.0, 0.0, 2430.33], [7.46e-05, 0.000169, 2432.63], [0.0001955, 2.76e-05, 2433.07], [0.0003795, 5.4e-06, 2437.46], [0.0005447, -8.12e-05, 2439.88], [0.0006945, -0.0001812, 2439.9], [0.0008606, -0.0002801, 2440.0], [0.0010225, -0.0003756, 2440.64], [0.0011899, -0.0004578, 2442.41], [0.0013619, -0.0005318, 2440.66], [0.0015323, -0.000601, 2440.41], [0.0016856, -0.0004998, 2441.41], [0.0018341, -0.000391, 2442.54], [0.0019819, -0.0002771, 2443.81], [0.0021332, -0.0001648, 2446.4], [0.0022806, -6.03e-05, 2447.8], [0.0024284, 4.89e-05, 2448.54], [0.0025816, 0.0001576, 2450.68], [0.0027268, 0.0002757, 2451.66], [0.0028741, 0.0003791, 2453.33], [0.0030403, 0.0004655, 2454.55], [0.0032189, 0.000534, 2457.31], [0.0033779, 0.0006308, 2458.22], [0.0033692, 0.0008231, 2458.73], [0.0033023, 0.0009955, 2458.53], [0.0031949, 0.0011477, 2459.23], [0.0030488, 0.0012619, 2461.22], [0.0029983, 0.0014433, 2463.3], [0.0028919, 0.001595, 2464.55], [0.0028795, 0.0017809, 2470.19], [0.0027935, 0.0019444, 2474.09], [0.0027527, 0.0021288, 2478.51], [0.0027561, 0.0023142, 2484.58], [0.002742, 0.0025001, 2491.8], [0.0027051, 0.0026796, 2495.74], [0.0026823, 0.002866, 2501.98], [0.0026279, 0.0030424, 2503.54], [0.0026483, 0.0032271, 2511.5], [0.0027376, 0.0033874, 2517.94], [0.0028414, 0.0035405, 2526.51], [0.0028449, 0.0037247, 2534.67], [0.002939, 0.0038824, 2542.4], [0.0029291, 0.0040652, 2551.39], [0.0029019, 0.004245, 2560.95], [0.0027787, 0.0043791, 2568.88], [0.002707, 0.0045464, 2574.01], [0.002731, 0.0047278, 2580.02], [0.002772, 0.0049052, 2586.4], [0.0028307, 0.005078, 2590.49], [0.0028789, 0.0052542, 2593.75], [0.0029482, 0.0054287, 2600.87], [0.0030177, 0.005599, 2605.52], [0.0030718, 0.0057736, 2613.19], [0.0031015, 0.0059529, 2617.47], [0.0031792, 0.0061178, 2625.93], [0.0031713, 0.0063016, 2630.64], [0.0031966, 0.0064893, 2634.68], [0.0032561, 0.0066631, 2639.27], [0.0031595, 0.0068189, 2640.73], [0.0030262, 0.0069418, 2644.53], [0.0031379, 0.0070831, 2649.03], [0.0032092, 0.0072541, 2653.81], [0.0032768, 0.0074219, 2658.77], [0.0032993, 0.0076071, 2661.95], [0.0034666, 0.0076734, 2662.62], [0.0036449, 0.0076432, 2664.88], [0.0038186, 0.0076934, 2667.15], [0.0039941, 0.007735, 2676.51], [0.0041097, 0.0078757, 2684.86], [0.0042681, 0.0079653, 2695.27], [0.0043825, 0.0081053, 2704.16], [0.0045168, 0.0082271, 2708.49], [0.0046586, 0.0083444, 2717.31], [0.0047893, 0.0084744, 2725.14], [0.0049607, 0.0085323, 2733.61], [0.0051411, 0.0085514, 2746.26], [0.0053211, 0.0085665, 2763.63], [0.0054937, 0.0085172, 2777.9], [0.0056074, 0.0083725, 2793.24], [0.0057159, 0.008228, 2801.75], [0.0058952, 0.0082125, 2814.99], [0.0060662, 0.0082782, 2820.81], [0.0061801, 0.0084214, 2821.77], [0.0063031, 0.0085612, 2824.55], [0.0063644, 0.0087343, 2829.09], [0.0064079, 0.0089113, 2827.69], [0.0063252, 0.0090714, 2826.63], [0.0062766, 0.0092526, 2826.87], [0.0063403, 0.0094244, 2826.89], [0.0064153, 0.0095946, 2828.05], [0.0065408, 0.0097278, 2827.84], [0.0066743, 0.009856, 2829.25], [0.0067654, 0.0100202, 2820.09], [0.0068702, 0.010168, 2820.8], [0.0070165, 0.010277, 2823.44], [0.0071785, 0.0103671, 2824.54], [0.0072967, 0.0105114, 2825.67], [0.0073983, 0.0106599, 2830.65], [0.0075664, 0.0107359, 2833.54], [0.0077373, 0.010796, 2837.88], [0.0078858, 0.0109, 2841.04], [0.0080438, 0.0109866, 2842.06], [0.0080333, 0.0111686, 2840.65], [0.0078834, 0.0112748, 2842.12], [0.0079271, 0.0114536, 2841.16], [0.0079982, 0.0116215, 2835.53], [0.0080771, 0.0117925, 2833.92], [0.00813, 0.0119678, 2827.65], [0.0082375, 0.0121158, 2824.64], [0.0083842, 0.0122242, 2825.87], [0.0084247, 0.0124031, 2827.02], [0.0085133, 0.0125602, 2838.26], [0.0086708, 0.0126495, 2854.5], [0.0088392, 0.012721, 2863.73], [0.008988, 0.0128245, 2869.38], [0.0088381, 0.0127254, 2867.43], [0.0086731, 0.0126526, 2855.38], [0.0085131, 0.0125668, 2837.42], [0.0084469, 0.0123958, 2831.5], [0.008367, 0.012227, 2827.41], [0.0082121, 0.0121269, 2822.72], [0.008121, 0.0119667, 2827.3], [0.0080735, 0.0117917, 2831.98], [0.0079989, 0.0116265, 2835.07], [0.0079279, 0.0114588, 2837.68], [0.0078721, 0.0112846, 2838.91], [0.0080183, 0.0111642, 2840.4], [0.0080935, 0.0109979, 2839.72], [0.0081317, 0.0108183, 2837.49], [0.0082521, 0.0106815, 2832.26], [0.0084119, 0.0105974, 2822.55], [0.0085769, 0.0105267, 2816.66], [0.0087524, 0.0104572, 2810.77], [0.0089305, 0.0104335, 2802.43], [0.009112, 0.010443, 2791.51], [0.0092904, 0.0103912, 2782.49], [0.0094595, 0.0103213, 2777.43], [0.0096357, 0.0102658, 2771.01], [0.0098094, 0.0102099, 2766.26], [0.0099926, 0.0102093, 2765.46], [0.0101693, 0.0101612, 2759.41], [0.010276, 0.0100081, 2757.7], [0.0104574, 0.0100081, 2751.6], [0.0104449, 0.0098275, 2747.37], [0.0105375, 0.0096666, 2741.16], [0.0105733, 0.0094895, 2736.5], [0.0104941, 0.0093233, 2734.34], [0.0106312, 0.0091911, 2730.64], [0.0107922, 0.0091025, 2724.67], [0.0109512, 0.0090139, 2716.06], [0.0111047, 0.0089123, 2708.71], [0.011241, 0.0087915, 2703.8], [0.0113055, 0.0086185, 2698.3], [0.0114331, 0.0084912, 2690.88], [0.011548, 0.008337, 2690.35], [0.0116727, 0.0082073, 2687.31], [0.0117714, 0.0080561, 2685.13], [0.0118889, 0.0079047, 2685.0], [0.0120058, 0.0077636, 2686.71], [0.0121025, 0.0076015, 2693.18], [0.0122403, 0.0074839, 2695.09], [0.0123906, 0.0073819, 2697.16], [0.0125432, 0.0072662, 2696.96], [0.0126969, 0.0071617, 2696.77], [0.0128276, 0.0070265, 2697.87], [0.0129995, 0.0069705, 2696.72], [0.0131861, 0.0069595, 2693.2], [0.0133084, 0.007112, 2692.85], [0.0132125, 0.0069317, 2691.61], [0.0130985, 0.0070713, 2695.03], [0.0129159, 0.0071003, 2695.38], [0.0132337, 0.0070179, 2697.95], [0.0129926, 0.0070883, 2696.43], [0.0130282, 0.0069042, 2697.84], [0.0130692, 0.006721, 2701.95], [0.0132419, 0.0066604, 2710.37], [0.0133784, 0.0065417, 2717.42], [0.0135069, 0.0064019, 2730.82], [0.0136694, 0.0063172, 2742.57], [0.0137984, 0.006189, 2759.22], [0.0139452, 0.0060837, 2775.5], [0.0141099, 0.0060115, 2785.39], [0.0142785, 0.0059425, 2798.52], [0.0144575, 0.0059164, 2806.33], [0.0146263, 0.0058462, 2823.47], [0.0147942, 0.0057758, 2840.06], [0.0149763, 0.0057549, 2851.27], [0.0151611, 0.0057668, 2862.42], [0.0153337, 0.0058195, 2870.98], [0.0155052, 0.0057604, 2879.76], [0.0156353, 0.0056348, 2885.09], [0.0158068, 0.0055788, 2890.54], [0.0159673, 0.005497, 2899.51], [0.0161296, 0.0054197, 2908.21], [0.0162805, 0.00532, 2920.36], [0.0164337, 0.0052123, 2931.63], [0.0166101, 0.0052512, 2945.89], [0.0167918, 0.0052233, 2953.95], [0.0169256, 0.0050884, 2968.68], [0.0170593, 0.0049639, 2979.06], [0.0172343, 0.0049163, 2986.98], [0.0171794, 0.0047345, 2983.01], [0.0172302, 0.0049084, 2967.92], [0.0171545, 0.0048932, 2966.4], [0.0171407, 0.0047101, 2968.76], [0.0172628, 0.0045779, 2989.09], [0.017283, 0.0043922, 2989.72], [0.0174189, 0.0042659, 2988.38], [0.0175415, 0.0041247, 2983.32], [0.0177004, 0.0040361, 2981.81], [0.0178289, 0.0039066, 2982.92], [0.0178623, 0.0037257, 2988.11], [0.0178672, 0.003542, 2981.42], [0.0179219, 0.0033668, 2974.36], [0.0179883, 0.0031984, 2967.08], [0.018104, 0.0030479, 2965.52], [0.0181905, 0.0028854, 2973.49], [0.0183173, 0.0027568, 2978.36], [0.0184819, 0.0026753, 2981.95], [0.0185875, 0.0025187, 2984.16], [0.0186535, 0.0023511, 2983.48], [0.0186938, 0.0021722, 2986.14], [0.0186849, 0.0019899, 2991.3], [0.0187179, 0.0018089, 2995.3], [0.0187813, 0.0016395, 2998.22], [0.0189511, 0.0015812, 3001.88], [0.0191393, 0.0015907, 3004.59], [0.0191051, 0.0014053, 2998.81], [0.0192243, 0.0012635, 2991.86], [0.0193982, 0.0011479, 2994.51], [0.0191417, 0.0013032, 2994.52], [0.0192624, 0.0011623, 2994.14], [0.0193558, 0.0010077, 2992.9], [0.0193705, 0.0008218, 2991.12], [0.0194007, 0.0006338, 2987.42], [0.0194778, 0.0004645, 2982.41], [0.0195375, 0.0002944, 2979.16], [0.0195703, 0.0001171, 2975.82], [0.0195506, -6.83e-05, 2973.02], [0.0196084, -0.0002443, 2970.62], [0.0196459, -0.0004235, 2970.31], [0.0197064, -0.0006007, 2972.57], [0.0197993, -0.0007561, 2972.23], [0.0198415, -0.0009409, 2976.07], [0.019931, -0.0011017, 2978.29], [0.0200335, -0.0012529, 2978.12], [0.0201272, -0.0014072, 2978.25], [0.020169, -0.0015875, 2976.85], [0.0203069, -0.001704, 2986.71], [0.020161, -0.0015872, 2977.54], [0.0201242, -0.0014097, 2975.16], [0.0200161, -0.001561, 2967.69], [0.019881, -0.0016857, 2956.04], [0.0197635, -0.0018232, 2944.93], [0.0197372, -0.0020093, 2939.99], [0.0196507, -0.0021682, 2934.12], [0.0196261, -0.002349, 2926.73], [0.0195058, -0.0024917, 2915.65], [0.0194385, -0.0026647, 2905.81], [0.0194993, -0.0028355, 2898.49], [0.0195458, -0.0030162, 2886.5], [0.0194834, -0.0031928, 2876.42], [0.0194423, -0.0033692, 2863.74], [0.0193643, -0.0035371, 2854.6], [0.0192783, -0.0036963, 2844.38], [0.0191868, -0.003855, 2838.69], [0.0191125, -0.0040214, 2833.81], [0.0190287, -0.0041821, 2830.22], [0.0189156, -0.004326, 2826.58], [0.0188076, -0.0044745, 2819.85], [0.0186969, -0.0046345, 2817.1], [0.018591, -0.004788, 2817.55], [0.0184746, -0.0049318, 2819.98], [0.0183665, -0.0050865, 2823.1], [0.0183022, -0.0052618, 2822.12], [0.0182888, -0.0054459, 2819.25], [0.0182611, -0.0056269, 2821.09], [0.0182434, -0.0058081, 2822.03], [0.0182548, -0.0059912, 2823.7], [0.0182405, -0.006173, 2826.36], [0.0182548, -0.006354, 2831.49], [0.0183222, -0.0065253, 2837.71], [0.0183534, -0.0067045, 2843.7], [0.0183151, -0.006881, 2850.61], [0.0182623, -0.0070586, 2855.75], [0.0182973, -0.0072389, 2857.93], [0.0184312, -0.0073751, 2854.69], [0.0185673, -0.0074924, 2855.96], [0.0186765, -0.0076468, 2854.62], [0.0187817, -0.0077961, 2855.07], [0.0188953, -0.0079419, 2851.85], [0.0189314, -0.0081193, 2852.53], [0.0189542, -0.0083074, 2852.54], [0.0189953, -0.008483, 2851.44], [0.0191127, -0.0086305, 2849.97], [0.0192384, -0.0087656, 2853.37], [0.0192604, -0.0089457, 2856.96], [0.0192477, -0.0091316, 2860.61], [0.0193666, -0.0092675, 2855.01], [0.0194397, -0.0094374, 2849.83], [0.0194823, -0.0096235, 2849.41], [0.0194791, -0.0098207, 2844.03], [0.0195072, -0.0100074, 2838.54], [0.0194103, -0.0101628, 2831.3], [0.0193242, -0.0103264, 2822.8], [0.0191855, -0.0104504, 2816.58], [0.0190203, -0.0105425, 2808.14], [0.0189183, -0.0106919, 2803.1], [0.0187647, -0.0107896, 2797.61], [0.0186378, -0.010923, 2793.1], [0.0185167, -0.0110564, 2782.34], [0.018477, -0.0112367, 2775.87], [0.0183876, -0.0113969, 2766.23], [0.0183226, -0.0115667, 2760.73], [0.0182231, -0.0117196, 2754.3], [0.0180803, -0.0118289, 2748.02], [0.017916, -0.0119058, 2741.87], [0.0177616, -0.0120023, 2739.45], [0.0176338, -0.0121311, 2741.33], [0.0174774, -0.0122289, 2740.99], [0.0173123, -0.0123189, 2741.33], [0.0172286, -0.012483, 2743.69], [0.0171457, -0.0126552, 2747.69], [0.0170372, -0.0128043, 2747.59], [0.0169374, -0.012956, 2747.31], [0.0167903, -0.01306, 2740.39], [0.0167903, -0.0132438, 2739.5], [0.0168527, -0.0134141, 2734.09], [0.0169199, -0.0135878, 2731.56], [0.0169549, -0.0137719, 2728.53], [0.0169704, -0.0139517, 2730.56], [0.0169824, -0.0141336, 2732.11], [0.0169854, -0.0143168, 2736.44], [0.0169884, -0.0145026, 2737.9], [0.0170415, -0.0146814, 2740.67], [0.0170086, -0.0148651, 2747.28], [0.0169103, -0.0150214, 2749.21], [0.0168703, -0.0151977, 2756.07], [0.0169546, -0.015358, 2760.32], [0.0169834, -0.0155386, 2766.09], [0.0169788, -0.0157197, 2766.91], [0.0170174, -0.0158999, 2769.71], [0.0170665, -0.0160805, 2773.92], [0.0171269, -0.0162513, 2781.56], [0.0171433, -0.016432, 2786.91], [0.0172513, -0.0165772, 2795.49], [0.0172177, -0.0167553, 2800.47], [0.0173268, -0.0168984, 2811.34], [0.0173135, -0.0170783, 2822.06], [0.0174627, -0.0171841, 2833.02], [0.0175549, -0.0173417, 2844.73], [0.0175712, -0.017524, 2851.83], [0.0174991, -0.0176897, 2860.04], [0.017425, -0.0178583, 2868.76], [0.0173881, -0.0180351, 2873.06], [0.0175199, -0.018163, 2869.08], [0.017663, -0.0182736, 2867.57], [0.0178287, -0.018361, 2863.81], [0.0179297, -0.0185131, 2862.4], [0.0180851, -0.0186164, 2861.37], [0.0182289, -0.0187258, 2861.53], [0.0183326, -0.0188779, 2861.17], [0.018482, -0.0189822, 2859.46], [0.0186087, -0.0191107, 2860.86], [0.0187626, -0.0192156, 2860.5], [0.0189264, -0.0193033, 2862.08], [0.0190677, -0.0194161, 2864.53], [0.0192075, -0.0195327, 2867.72], [0.0193448, -0.019654, 2871.31], [0.0193866, -0.0198308, 2874.45], [0.019476, -0.0199927, 2880.91], [0.0193866, -0.0198352, 2875.94], [0.0193422, -0.0196538, 2870.57], [0.0192031, -0.0195272, 2868.47], [0.0190693, -0.0193988, 2864.82], [0.0189039, -0.0193091, 2861.91], [0.0187563, -0.0192056, 2860.45], [0.0186069, -0.0191006, 2860.91], [0.018485, -0.0189676, 2861.62], [0.0183279, -0.0188771, 2861.24], [0.0182218, -0.0187239, 2861.83], [0.0180776, -0.0186095, 2862.73], [0.0179283, -0.0185061, 2862.32], [0.0177921, -0.0183883, 2864.2], [0.0176351, -0.0182997, 2866.29], [0.0175288, -0.0181486, 2869.11], [0.0173809, -0.0180364, 2872.06], [0.0171978, -0.0180604, 2871.05], [0.0170535, -0.0179523, 2865.57], [0.0168737, -0.0179504, 2859.37], [0.016699, -0.0178882, 2853.87], [0.0165173, -0.0178707, 2851.01], [0.0163381, -0.0178878, 2854.45], [0.01616, -0.0178358, 2853.78], [0.0160023, -0.0179286, 2849.43], [0.0158291, -0.0179787, 2845.47], [0.0156441, -0.0179524, 2837.06], [0.0154607, -0.0179313, 2829.98], [0.0152799, -0.0179372, 2824.89], [0.0154228, -0.0180547, 2824.74], [0.0155656, -0.0181687, 2823.84], [0.015683, -0.0183062, 2820.01], [0.0157497, -0.0184751, 2813.01], [0.0157366, -0.0186595, 2804.38], [0.0156455, -0.018818, 2790.77], [0.015677, -0.018996, 2778.74], [0.0156022, -0.0191666, 2766.14], [0.0155195, -0.0193359, 2750.87], [0.0154967, -0.0195212, 2738.99], [0.0156781, -0.0195173, 2732.85], [0.0158089, -0.0196415, 2718.11], [0.0157526, -0.0198138, 2706.36], [0.0157305, -0.0199938, 2693.09], [0.0156604, -0.02016, 2685.36], [0.015575, -0.0203264, 2676.92], [0.0154116, -0.0204062, 2671.35], [0.0152626, -0.0205188, 2662.14], [0.0152166, -0.020702, 2656.91], [0.0152704, -0.0208769, 2650.04], [0.0152358, -0.0210592, 2645.33], [0.0151634, -0.0212255, 2642.75], [0.0153262, -0.0213198, 2635.25], [0.0153114, -0.0215033, 2626.64], [0.0153407, -0.0216893, 2623.37], [0.0154183, -0.0218568, 2619.91], [0.0154765, -0.0220303, 2614.1], [0.0155716, -0.022188, 2608.71], [0.0156818, -0.0223311, 2599.07], [0.01573, -0.0225091, 2593.28], [0.0157713, -0.0226859, 2586.48], [0.0157532, -0.0228656, 2580.8], [0.015771, -0.0230453, 2574.03], [0.0157911, -0.0232259, 2566.44], [0.0158364, -0.0234032, 2559.32], [0.0158016, -0.0235803, 2553.7], [0.0159499, -0.0236947, 2543.83], [0.0159867, -0.0238761, 2541.44], [0.0159852, -0.0240643, 2537.32], [0.0161026, -0.0242008, 2535.42], [0.0160632, -0.0243779, 2532.29], [0.0160868, -0.0245583, 2529.34], [0.0161051, -0.0247471, 2524.93], [0.0161262, -0.0249264, 2523.71], [0.0161815, -0.0251077, 2521.04], [0.0161908, -0.0252895, 2518.27], [0.0162192, -0.0254719, 2517.6], [0.0162347, -0.0256548, 2513.26], [0.0162305, -0.02584, 2507.2], [0.0161778, -0.0260144, 2505.37], [0.0161246, -0.0261887, 2496.96], [0.0160501, -0.0263536, 2489.71], [0.0160275, -0.0265335, 2481.8], [0.0160474, -0.0267152, 2473.19], [0.0159813, -0.0268837, 2467.31], [0.0159367, -0.0270615, 2467.14], [0.0157581, -0.0270207, 2460.69], [0.0155925, -0.0269468, 2458.16], [0.0154085, -0.026936, 2451.97], [0.0152562, -0.0270438, 2452.64], [0.0151348, -0.0271788, 2452.28], [0.0149551, -0.0272035, 2455.37], [0.0148615, -0.0273617, 2457.35], [0.0147809, -0.0275245, 2462.75], [0.0147457, -0.0277019, 2461.07], [0.0146382, -0.0278644, 2463.64], [0.0145105, -0.0279933, 2464.93], [0.014411, -0.0281456, 2469.51], [0.014394, -0.0283254, 2468.28], [0.0143279, -0.0284995, 2464.75], [0.0142434, -0.0286608, 2465.24], [0.0141678, -0.0288372, 2461.8], [0.0141568, -0.029024, 2467.58], [0.0141002, -0.029199, 2465.51], [0.0140166, -0.029359, 2463.46], [0.0140158, -0.0295407, 2465.43], [0.0139326, -0.0297075, 2464.6], [0.013902, -0.0298887, 2459.12], [0.0138739, -0.0300691, 2460.76], [0.0138185, -0.0302444, 2461.1], [0.0137548, -0.0304196, 2465.56], [0.0136004, -0.030522, 2467.14], [0.0134648, -0.0306467, 2468.57], [0.0133616, -0.0307983, 2465.85], [0.013196, -0.0308765, 2463.61], [0.0132026, -0.0310574, 2463.21], [0.0131689, -0.0312354, 2463.17], [0.013084, -0.0314054, 2466.45], [0.0130158, -0.0315767, 2470.44], [0.0130402, -0.0316796, 2468.79], [0.0128708, -0.0317543, 2469.48], [0.0129103, -0.0319393, 2472.92], [0.0130114, -0.0320934, 2474.75], [0.0130733, -0.032263, 2482.47], [0.0130857, -0.0324437, 2488.73], [0.0131375, -0.0326183, 2494.53], [0.0132027, -0.0327908, 2501.22], [0.0133165, -0.0329326, 2509.26], [0.013453, -0.0330609, 2514.91], [0.0135544, -0.0332123, 2522.01], [0.0136075, -0.0333872, 2526.58], [0.013724, -0.0335274, 2532.97], [0.0137761, -0.0337005, 2538.04], [0.0138827, -0.0338484, 2555.1], [0.0139059, -0.0340294, 2565.13], [0.0138616, -0.0342041, 2572.11], [0.0139495, -0.0343649, 2581.86], [0.0141093, -0.03445, 2584.82], [0.0142729, -0.0345254, 2593.96], [0.0143986, -0.0346568, 2602.9], [0.0144556, -0.0348279, 2611.03], [0.0145706, -0.0349704, 2617.15], [0.0145472, -0.0351494, 2607.98], [0.0146356, -0.0353131, 2595.92], [0.0146984, -0.0354827, 2585.26], [0.0146674, -0.0356622, 2573.58], [0.0146243, -0.0358424, 2569.63], [0.0145588, -0.0360121, 2572.84], [0.0145381, -0.0362, 2574.32], [0.0145558, -0.0363846, 2580.75], [0.0145077, -0.0365672, 2590.29], [0.0145654, -0.0367422, 2598.23], [0.0146401, -0.0369125, 2604.91], [0.0146803, -0.0370904, 2619.65], [0.014657, -0.0372716, 2632.91], [0.0148048, -0.0373783, 2640.54], [0.0147199, -0.0375391, 2657.26], [0.0148166, -0.0376919, 2667.49], [0.0147631, -0.0378671, 2683.64], [0.0148095, -0.0380429, 2697.94], [0.0147299, -0.0382067, 2715.07], [0.0147759, -0.0383818, 2730.29], [0.0146285, -0.0384862, 2750.87], [0.0145033, -0.0386221, 2768.4], [0.0146453, -0.0387326, 2777.65], [0.0147125, -0.0389016, 2786.21], [0.0148466, -0.039024, 2792.12], [0.0150052, -0.0391101, 2799.23], [0.0151877, -0.0391388, 2811.43], [0.0152201, -0.0393202, 2811.33], [0.0152294, -0.0395015, 2812.73], [0.0151827, -0.039678, 2811.69], [0.0152579, -0.0398427, 2805.56], [0.0152598, -0.0400235, 2798.71], [0.0153194, -0.0401961, 2802.45], [0.0153838, -0.0403656, 2789.73], [0.0152741, -0.0405112, 2777.7], [0.0151598, -0.0406576, 2780.21], [0.0150623, -0.0408131, 2790.33], [0.0150275, -0.0409908, 2797.83], [0.0149639, -0.0411615, 2804.41], [0.0148481, -0.0413016, 2812.8], [0.0147833, -0.0414717, 2821.69], [0.0147422, -0.0416478, 2827.11], [0.014673, -0.04182, 2841.69], [0.0147037, -0.0419987, 2837.02], [0.0147444, -0.0421758, 2836.98], [0.0147074, -0.042355, 2838.32], [0.0147056, -0.0425361, 2843.0], [0.0147662, -0.0427084, 2845.49], [0.0148345, -0.0428754, 2842.56], [0.0148676, -0.043058, 2844.54], [0.0148836, -0.0432383, 2843.29], [0.0149887, -0.0433903, 2847.03], [0.0149925, -0.0435729, 2836.71], [0.0150796, -0.0437354, 2833.62], [0.0151667, -0.0438939, 2837.41], [0.0153292, -0.0439858, 2837.37], [0.0154559, -0.0441226, 2835.59], [0.0156069, -0.0442221, 2845.66], [0.0157018, -0.0443779, 2871.05], [0.0156051, -0.0445301, 2880.57], [0.0156038, -0.0447106, 2904.91], [0.0157092, -0.0448719, 2916.97], [0.0158406, -0.0449973, 2921.97], [0.0160138, -0.0450534, 2934.21], [0.0161158, -0.0452052, 2948.41], [0.0161908, -0.0453734, 2959.76], [0.0162046, -0.0455546, 2972.73], [0.0163634, -0.0456429, 2984.1], [0.0165405, -0.0456815, 2991.84], [0.0167215, -0.0456943, 2994.53], [0.0168796, -0.0457879, 2998.31], [0.0167192, -0.0456985, 2994.75], [0.0165364, -0.0456701, 2988.86], [0.0164364, -0.0455167, 2974.44], [0.0162953, -0.0454026, 2965.0], [0.0161294, -0.0453224, 2954.11], [0.0161459, -0.0451421, 2944.99], [0.0159849, -0.0450515, 2931.16], [0.0158194, -0.0449747, 2923.45], [0.0157079, -0.044828, 2918.29], [0.0155925, -0.0446879, 2905.35], [0.0155109, -0.0445234, 2883.45], [0.0153791, -0.0443986, 2862.36], [0.0153007, -0.0442261, 2852.65], [0.0152384, -0.0440542, 2845.34], [0.015147, -0.0438972, 2840.01], [0.015067, -0.0437347, 2836.47], [0.0149731, -0.0435722, 2837.92], [0.014937, -0.0433905, 2851.49], [0.0148844, -0.0432159, 2841.28], [0.0148717, -0.0430352, 2843.14], [0.0148477, -0.0428563, 2842.77], [0.0147621, -0.042686, 2846.63], [0.0146982, -0.0425147, 2844.59], [0.0147132, -0.0423328, 2838.03], [0.014738, -0.0421505, 2835.49], [0.0146693, -0.0419817, 2837.42], [0.0146675, -0.0417979, 2840.32], [0.0147004, -0.0416145, 2829.68], [0.0147944, -0.0414592, 2822.11], [0.0148512, -0.0412845, 2811.87], [0.0149771, -0.0411537, 2804.84], [0.0150331, -0.0409819, 2796.83], [0.015051, -0.0408006, 2791.65], [0.0151598, -0.0406559, 2781.71], [0.0152669, -0.0405062, 2779.19], [0.0152708, -0.0403253, 2790.2], [0.0151947, -0.0401558, 2788.09], [0.0151536, -0.0399793, 2786.12], [0.0151212, -0.0397976, 2793.1], [0.0151321, -0.0396127, 2800.52], [0.0151668, -0.0394312, 2802.76], [0.0151204, -0.0392558, 2800.57], [0.0150195, -0.0390977, 2799.25], [0.014849, -0.0390307, 2791.16], [0.0147165, -0.0388985, 2785.29], [0.0146429, -0.0387305, 2776.21], [0.0145105, -0.0385999, 2766.28], [0.0146339, -0.038469, 2745.37], [0.0147502, -0.0383244, 2724.44], [0.0146978, -0.0381511, 2708.02], [0.0147721, -0.0379844, 2691.76], [0.0148018, -0.0378064, 2677.0], [0.0147676, -0.0376294, 2661.94], [0.0146771, -0.0374686, 2651.09], [0.0146651, -0.0372859, 2631.35], [0.0146557, -0.0371047, 2617.72], [0.0146303, -0.0369225, 2603.48], [0.0145678, -0.0367455, 2597.01], [0.0145067, -0.0365753, 2590.43], [0.0145507, -0.0363978, 2583.81], [0.0145313, -0.0362174, 2577.1], [0.0145545, -0.0360374, 2572.75], [0.0146164, -0.0358664, 2571.89], [0.0146437, -0.0356873, 2572.17], [0.014677, -0.0355065, 2581.44], [0.0146413, -0.0353262, 2597.04], [0.0145423, -0.035176, 2605.2], [0.0145433, -0.0349953, 2616.55], [0.0144273, -0.0348521, 2610.78], [0.0143962, -0.0346745, 2604.03], [0.0142604, -0.034548, 2591.21], [0.0140964, -0.034469, 2583.43], [0.0139408, -0.0343787, 2581.0], [0.0138273, -0.0342265, 2576.27], [0.0138407, -0.0340459, 2569.31], [0.0139568, -0.0339051, 2558.32], [0.0137989, -0.0338149, 2550.14], [0.0137539, -0.03364, 2533.01], [0.0136397, -0.0334835, 2530.04], [0.0135746, -0.0333097, 2524.55], [0.0135094, -0.0331384, 2520.0], [0.0133754, -0.0330096, 2513.81], [0.0132538, -0.0328724, 2507.06], [0.0131432, -0.0327272, 2499.56], [0.013047, -0.0325742, 2494.39], [0.0129639, -0.0324058, 2489.31], [0.0129978, -0.0322263, 2481.02], [0.01311, -0.0320814, 2478.73], [0.0129472, -0.0319995, 2478.25], [0.0128341, -0.0318459, 2476.39], [0.0129032, -0.0316719, 2475.6], [0.012971, -0.0316149, 2471.8], [0.0130579, -0.0316542, 2478.45], [0.0128869, -0.0317252, 2472.44], [0.0127047, -0.0317228, 2476.27], [0.0125238, -0.0317558, 2482.13], [0.0123516, -0.031815, 2489.86], [0.0121657, -0.0318176, 2495.02], [0.0119994, -0.0317499, 2498.33], [0.0118234, -0.0316892, 2499.28], [0.0116542, -0.0316283, 2504.84], [0.0114823, -0.0315705, 2509.15], [0.0113045, -0.0315192, 2515.05], [0.0111333, -0.0314488, 2521.85], [0.010974, -0.0313593, 2528.06], [0.0108514, -0.0312251, 2536.51], [0.0108121, -0.0310421, 2532.13], [0.0107599, -0.0308647, 2531.44], [0.0107636, -0.0306815, 2533.63], [0.0107954, -0.0305031, 2535.95], [0.0108757, -0.0303402, 2537.99], [0.0109326, -0.0301669, 2539.78], [0.0110409, -0.0300216, 2542.43], [0.0110858, -0.0298386, 2543.72], [0.0111678, -0.0296766, 2546.15], [0.0113408, -0.0296157, 2548.79], [0.0114432, -0.0294605, 2550.09], [0.0115631, -0.0293235, 2552.21], [0.0116768, -0.029183, 2555.54], [0.0118281, -0.0290752, 2559.83], [0.0119879, -0.0289925, 2557.5], [0.0120737, -0.0288314, 2560.57], [0.0121796, -0.02868, 2561.12], [0.0123053, -0.0285444, 2565.11], [0.0124096, -0.0283972, 2567.46], [0.0124476, -0.028218, 2566.99], [0.0125575, -0.0280729, 2571.82], [0.0126132, -0.027898, 2575.45], [0.0125253, -0.0277391, 2578.34], [0.0125536, -0.0275608, 2580.59], [0.0126239, -0.0273897, 2580.47], [0.0127871, -0.0272902, 2580.63], [0.0129491, -0.0271969, 2579.05], [0.013058, -0.0270488, 2580.34], [0.0130548, -0.0268613, 2580.83], [0.013009, -0.0266834, 2585.67], [0.0130089, -0.0265023, 2588.35], [0.0130438, -0.0263245, 2590.4], [0.0130631, -0.0261453, 2588.31], [0.0130997, -0.0259605, 2590.95], [0.0132418, -0.0258499, 2591.45], [0.0131798, -0.0256785, 2598.08], [0.01329, -0.0255348, 2608.63], [0.0132685, -0.0253555, 2614.16], [0.0133012, -0.0251776, 2615.47], [0.0133015, -0.0249941, 2614.19], [0.0132481, -0.0248179, 2614.49], [0.0131795, -0.024651, 2616.79], [0.0131061, -0.0244778, 2620.02], [0.0130082, -0.0243267, 2623.24], [0.0129646, -0.0241519, 2627.4], [0.0130263, -0.0239822, 2631.98], [0.0130702, -0.0238069, 2636.06], [0.0130771, -0.02362, 2639.74], [0.013127, -0.0234446, 2643.24], [0.0132228, -0.0232921, 2644.74], [0.0132252, -0.0231117, 2651.01], [0.0132396, -0.0229306, 2654.1], [0.013333, -0.0227726, 2658.81], [0.013306, -0.0225904, 2660.93], [0.0132843, -0.0224103, 2662.57], [0.0132267, -0.0222391, 2665.89], [0.0132016, -0.0220591, 2676.38], [0.0131718, -0.0218738, 2681.83], [0.0131692, -0.0216916, 2684.37], [0.0130653, -0.021541, 2689.18], [0.012944, -0.0213991, 2688.04], [0.012786, -0.0213056, 2688.12], [0.0126069, -0.0212689, 2690.62], [0.0124838, -0.021131, 2693.49], [0.0124232, -0.0209546, 2698.43], [0.0123436, -0.0207925, 2703.93], [0.0122215, -0.0206595, 2708.43], [0.01205, -0.0205878, 2714.67], [0.0119454, -0.0204405, 2717.99], [0.0118637, -0.0202689, 2719.9], [0.0118103, -0.0200959, 2724.37], [0.0117398, -0.0199292, 2726.58], [0.0116303, -0.0197843, 2735.34], [0.0114866, -0.0196626, 2742.83], [0.0113979, -0.0195001, 2751.04], [0.0114045, -0.0193195, 2752.09], [0.0113865, -0.0191393, 2752.8], [0.0114175, -0.0189536, 2755.88], [0.0112959, -0.0188157, 2756.87], [0.0112989, -0.0190661, 2762.26], [0.0113886, -0.0188965, 2763.29], [0.0115237, -0.0184746, 2765.48], [0.0113968, -0.0186596, 2765.01], [0.0113758, -0.0188648, 2762.04], [0.0112881, -0.0190284, 2759.36], [0.0111688, -0.0191703, 2765.74], [0.0110756, -0.0193246, 2773.03], [0.0109802, -0.0194797, 2778.11], [0.0108774, -0.0196296, 2787.21], [0.0107866, -0.019792, 2790.1], [0.0107191, -0.0199606, 2792.47], [0.0107171, -0.0201429, 2790.74], [0.0106819, -0.0203236, 2791.85], [0.0107091, -0.0205068, 2791.15], [0.01082, -0.0206505, 2785.35], [0.0108959, -0.0208176, 2781.01], [0.0109298, -0.0209988, 2776.68], [0.01103, -0.0211505, 2768.23], [0.0111498, -0.021289, 2765.08], [0.0111573, -0.0214739, 2763.14], [0.0111932, -0.0216515, 2762.94], [0.0111395, -0.0218302, 2762.91], [0.0111233, -0.0220178, 2762.54], [0.0111055, -0.0222, 2766.34], [0.011089, -0.022382, 2771.15], [0.011137, -0.0225612, 2770.2], [0.0111029, -0.0227412, 2767.64], [0.0109851, -0.0228862, 2765.66], [0.0108079, -0.0228476, 2767.29], [0.0106865, -0.022983, 2767.19], [0.0106318, -0.0231576, 2765.32], [0.0106287, -0.0233386, 2765.42], [0.0106425, -0.0235252, 2763.39], [0.0106707, -0.023708, 2764.49], [0.0106432, -0.0238954, 2761.88], [0.0106124, -0.0240817, 2761.45], [0.0105406, -0.0242479, 2763.22], [0.0105162, -0.0244315, 2763.11], [0.0104237, -0.0245984, 2765.48], [0.0103819, -0.0247785, 2768.77], [0.0104223, -0.0245949, 2766.65], [0.0105197, -0.0244284, 2763.22], [0.0105532, -0.0242482, 2763.68], [0.0106192, -0.02408, 2762.25], [0.0106438, -0.0239007, 2763.57], [0.0106658, -0.0237175, 2763.94], [0.0106343, -0.0235327, 2762.9], [0.0106248, -0.0233483, 2765.85], [0.0106189, -0.0231584, 2763.64], [0.0106793, -0.0229804, 2765.09], [0.0108078, -0.0228497, 2764.82], [0.0109915, -0.0228801, 2765.63], [0.011102, -0.0227254, 2767.59], [0.0111354, -0.022542, 2771.49], [0.0111035, -0.0223608, 2772.55], [0.0111095, -0.0221725, 2768.12], [0.0111341, -0.0219892, 2763.64], [0.0111285, -0.0218079, 2762.94], [0.0111843, -0.0216266, 2763.93], [0.0111596, -0.0214479, 2765.28], [0.0111285, -0.0212675, 2764.82], [0.0110253, -0.0211183, 2769.11], [0.0109258, -0.020963, 2776.86], [0.0108777, -0.0207888, 2778.84], [0.0108063, -0.0206235, 2787.7], [0.0107293, -0.0204603, 2790.35], [0.0106744, -0.0202868, 2789.56], [0.0107101, -0.0201045, 2789.23], [0.010754, -0.019925, 2789.87], [0.0108161, -0.0197538, 2789.79], [0.0109011, -0.0195945, 2785.25], [0.0109954, -0.0194388, 2776.24], [0.0110889, -0.0192822, 2770.37], [0.011197, -0.01913, 2763.83], [0.0113207, -0.0189977, 2758.06], [0.0112826, -0.0188168, 2756.39], [0.0111576, -0.0186848, 2748.4], [0.0110043, -0.0185887, 2741.73], [0.0108247, -0.0185525, 2732.4], [0.0107544, -0.0183815, 2721.99], [0.0106262, -0.0182554, 2708.8], [0.0105274, -0.0181046, 2701.38], [0.0104317, -0.0179508, 2690.09], [0.0103274, -0.0178013, 2681.68], [0.0101487, -0.0177529, 2669.56], [0.0099788, -0.0176889, 2655.35], [0.0098028, -0.0176379, 2644.39], [0.0096628, -0.0175184, 2634.67], [0.009513, -0.0174168, 2622.73], [0.0093688, -0.0173047, 2614.31], [0.0092437, -0.0171717, 2608.21], [0.0091485, -0.0170147, 2599.38], [0.0090886, -0.0168448, 2589.44], [0.0089752, -0.0166972, 2578.49], [0.0088174, -0.0166064, 2570.25], [0.0089227, -0.0164538, 2563.55], [0.0090358, -0.0163107, 2560.49], [0.0091458, -0.0161599, 2556.3], [0.0092555, -0.0160068, 2553.3], [0.0093146, -0.0158353, 2548.53], [0.0093444, -0.015656, 2543.73], [0.009407, -0.0154817, 2537.33], [0.0092816, -0.0153408, 2527.24], [0.0090921, -0.0153616, 2521.32], [0.0090822, -0.0151774, 2514.08], [0.0091464, -0.0150087, 2508.32], [0.0089675, -0.0150375, 2503.01], [0.0088056, -0.0151181, 2499.21], [0.0086308, -0.0151767, 2492.8], [0.0084466, -0.0151874, 2487.12], [0.0083726, -0.0150181, 2477.1], [0.0082762, -0.0148638, 2466.56], [0.0081489, -0.0147357, 2456.45], [0.00805, -0.0145695, 2447.52], [0.0079205, -0.0144264, 2436.92], [0.0077808, -0.014303, 2429.58], [0.0077295, -0.0141213, 2417.61], [0.0075827, -0.0140147, 2410.81], [0.007504, -0.0138524, 2403.81], [0.0073848, -0.0137171, 2396.84], [0.0072485, -0.0135922, 2391.28], [0.0071782, -0.0134215, 2387.14], [0.006994, -0.0134518, 2381.58], [0.0068177, -0.0135166, 2370.54], [0.0066832, -0.0133941, 2363.11], [0.0065277, -0.0133004, 2354.94], [0.0063529, -0.0132591, 2347.34], [0.0061874, -0.0131749, 2341.82], [0.0060227, -0.0130942, 2333.9], [0.0058699, -0.0129953, 2329.21], [0.0057452, -0.0128591, 2323.59], [0.0056138, -0.0127346, 2317.26], [0.0054895, -0.0126011, 2313.21], [0.0054031, -0.0124422, 2309.71], [0.005306, -0.0122835, 2305.16], [0.00524, -0.0121082, 2300.84], [0.0051705, -0.0119406, 2295.77], [0.0050974, -0.0117701, 2292.76], [0.0050141, -0.0116094, 2289.75], [0.0049442, -0.0114348, 2285.33], [0.0048673, -0.0112711, 2281.86], [0.0046813, -0.0112616, 2274.34], [0.004592, -0.011102, 2265.43], [0.0047309, -0.0109782, 2262.18], [0.0048502, -0.0108389, 2263.07], [0.0049564, -0.0106778, 2263.9], [0.0050472, -0.0105205, 2264.19], [0.0050365, -0.010336, 2263.41], [0.0049467, -0.0101748, 2265.83], [0.0048004, -0.0100599, 2272.27], [0.0046528, -0.0099507, 2276.32], [0.0044839, -0.0098793, 2277.28], [0.0043648, -0.0097427, 2278.02], [0.0044178, -0.0095619, 2278.08], [0.0044936, -0.0093966, 2276.87], [0.0043173, -0.0094596, 2277.27], [0.0042148, -0.0096094, 2278.89], [0.0042312, -0.0097944, 2278.84], [0.0040824, -0.0098984, 2277.36], [0.0039177, -0.0099865, 2277.38], [0.003725, -0.0099795, 2272.45], [0.0035364, -0.0099781, 2271.21], [0.0033565, -0.0099687, 2270.01], [0.0031751, -0.0099609, 2269.84], [0.0030012, -0.009914, 2274.7], [0.0028463, -0.009817, 2276.42], [0.0027999, -0.0096395, 2280.82], [0.0026898, -0.0094948, 2281.74], [0.0026137, -0.0093289, 2287.25], [0.0024792, -0.0092036, 2293.41], [0.0023378, -0.0090863, 2299.69], [0.0022006, -0.0089641, 2305.73], [0.002034, -0.0088938, 2313.47], [0.0018543, -0.0088701, 2322.69], [0.0017776, -0.0087022, 2331.53], [0.001721, -0.0085297, 2340.97], [0.0018586, -0.0084123, 2342.92], [0.0019261, -0.008239, 2347.27], [0.0019735, -0.0080625, 2352.01], [0.0020135, -0.0078826, 2356.82], [0.0020695, -0.0077073, 2361.09], [0.0020169, -0.0075311, 2367.36], [0.0019787, -0.0073528, 2370.51], [0.001972, -0.0071616, 2375.28], [0.0020583, -0.0069958, 2375.76], [0.0021404, -0.006831, 2378.38], [0.002238, -0.0066729, 2380.52], [0.002386, -0.006552, 2382.17], [0.0025373, -0.0064429, 2381.46], [0.0026608, -0.0063059, 2379.37], [0.0027334, -0.0061409, 2379.93], [0.002798, -0.0059702, 2380.29], [0.0029246, -0.0058344, 2379.14], [0.0030144, -0.0056703, 2376.49], [0.0030894, -0.0055036, 2371.01], [0.0032086, -0.005356, 2365.99], [0.003274, -0.0051877, 2365.98], [0.003364, -0.005031, 2369.18], [0.0032932, -0.0048572, 2376.71], [0.0031317, -0.004769, 2383.85], [0.0029591, -0.0047099, 2390.14], [0.0027811, -0.0046811, 2391.89], [0.0026509, -0.0048059, 2389.87], [0.0024683, -0.0048249, 2389.85], [0.002294, -0.004884, 2391.56], [0.0021357, -0.0049736, 2393.65], [0.0019438, -0.0049787, 2395.57], [0.0017719, -0.0049141, 2398.18], [0.0016032, -0.0049827, 2401.51], [0.0014307, -0.0050363, 2404.46], [0.0012552, -0.0050856, 2408.44], [0.0010979, -0.0051774, 2410.99], [0.0009341, -0.0052591, 2411.89], [0.0007717, -0.0053412, 2412.4], [0.0005922, -0.0053163, 2414.78], [0.0005045, -0.0051576, 2414.58], [0.0004613, -0.0049733, 2415.66], [0.000508, -0.0047979, 2416.75], [0.0005552, -0.0046202, 2416.81], [0.0005868, -0.0044395, 2416.66], [0.0004823, -0.0042861, 2418.38], [0.0003649, -0.0041446, 2413.78], [0.0001791, -0.0041264, 2415.25], [2.6e-06, -0.0040681, 2411.43], [0.0001485, -0.0041733, 2406.74], [7.14e-05, -0.0040094, 2405.9], [4.67e-05, -0.0038293, 2402.43], [-7.87e-05, -0.0036995, 2407.81], [-0.0001348, -0.0035222, 2414.48], [-0.0001696, -0.0033448, 2416.67], [-0.0001684, -0.0031628, 2417.71], [-0.0001722, -0.002976, 2419.39], [-0.000143, -0.0027911, 2420.81], [-9.03e-05, -0.0026143, 2421.52], [1.12e-05, -0.0024639, 2420.01], [6.14e-05, -0.0022896, 2416.4], [0.0001449, -0.002123, 2415.9], [0.000212, -0.0019548, 2420.23], [0.0003148, -0.0017999, 2425.74], [0.0003655, -0.0016243, 2429.99], [0.0003485, -0.0014439, 2432.37], [0.0002305, -0.0013068, 2431.3], [8.37e-05, -0.0011884, 2429.1], [-4.46e-05, -0.00106, 2428.92], [-0.0001816, -0.000942, 2428.36], [-0.0003147, -0.0008097, 2428.6], [-0.000397, -0.0006483, 2430.19], [-0.0003668, -0.0004616, 2429.41], [-0.000288, -0.0002941, 2429.4], [-0.0002224, -0.000119, 2428.58]]], "left": -0.000397, "right": 0.0203069, "top": -0.0457879, "bottom": 0.0128245, "full": true, "heights": [2430.33, 2432.63, 2433.07, 2437.46, 2439.88, 2439.9, 2440.0, 2440.64, 2442.41, 2440.66, 2440.41, 2441.41, 2442.54, 2443.81, 2446.4, 2447.8, 2448.54, 2450.68, 2451.66, 2453.33, 2454.55, 2457.31, 2458.22, 2458.73, 2458.53, 2459.23, 2461.22, 2463.3, 2464.55, 2470.19, 2474.09, 2478.51, 2484.58, 2491.8, 2495.74, 2501.98, 2503.54, 2511.5, 2517.94, 2526.51, 2534.67, 2542.4, 2551.39, 2560.95, 2568.88, 2574.01, 2580.02, 2586.4, 2590.49, 2593.75, 2600.87, 2605.52, 2613.19, 2617.47, 2625.93, 2630.64, 2634.68, 2639.27, 2640.73, 2644.53, 2649.03, 2653.81, 2658.77, 2661.95, 2662.62, 2664.88, 2667.15, 2676.51, 2684.86, 2695.27, 2704.16, 2708.49, 2717.31, 2725.14, 2733.61, 2746.26, 2763.63, 2777.9, 2793.24, 2801.75, 2814.99, 2820.81, 2821.77, 2824.55, 2829.09, 2827.69, 2826.63, 2826.87, 2826.89, 2828.05, 2827.84, 2829.25, 2820.09, 2820.8, 2823.44, 2824.54, 2825.67, 2830.65, 2833.54, 2837.88, 2841.04, 2842.06, 2840.65, 2842.12, 2841.16, 2835.53, 2833.92, 2827.65, 2824.64, 2825.87, 2827.02, 2838.26, 2854.5, 2863.73, 2869.38, 2867.43, 2855.38, 2837.42, 2831.5, 2827.41, 2822.72, 2827.3, 2831.98, 2835.07, 2837.68, 2838.91, 2840.4, 2839.72, 2837.49, 2832.26, 2822.55, 2816.66, 2810.77, 2802.43, 2791.51, 2782.49, 2777.43, 2771.01, 2766.26, 2765.46, 2759.41, 2757.7, 2751.6, 2747.37, 2741.16, 2736.5, 2734.34, 2730.64, 2724.67, 2716.06, 2708.71, 2703.8, 2698.3, 2690.88, 2690.35, 2687.31, 2685.13, 2685.0, 2686.71, 2693.18, 2695.09, 2697.16, 2696.96, 2696.77, 2697.87, 2696.72, 2693.2, 2692.85, 2691.61, 2695.03, 2695.38, 2697.95, 2696.43, 2697.84, 2701.95, 2710.37, 2717.42, 2730.82, 2742.57, 2759.22, 2775.5, 2785.39, 2798.52, 2806.33, 2823.47, 2840.06, 2851.27, 2862.42, 2870.98, 2879.76, 2885.09, 2890.54, 2899.51, 2908.21, 2920.36, 2931.63, 2945.89, 2953.95, 2968.68, 2979.06, 2986.98, 2983.01, 2967.92, 2966.4, 2968.76, 2989.09, 2989.72, 2988.38, 2983.32, 2981.81, 2982.92, 2988.11, 2981.42, 2974.36, 2967.08, 2965.52, 2973.49, 2978.36, 2981.95, 2984.16, 2983.48, 2986.14, 2991.3, 2995.3, 2998.22, 3001.88, 3004.59, 2998.81, 2991.86, 2994.51, 2994.52, 2994.14, 2992.9, 2991.12, 2987.42, 2982.41, 2979.16, 2975.82, 2973.02, 2970.62, 2970.31, 2972.57, 2972.23, 2976.07, 2978.29, 2978.12, 2978.25, 2976.85, 2986.71, 2977.54, 2975.16, 2967.69, 2956.04, 2944.93, 2939.99, 2934.12, 2926.73, 2915.65, 2905.81, 2898.49, 2886.5, 2876.42, 2863.74, 2854.6, 2844.38, 2838.69, 2833.81, 2830.22, 2826.58, 2819.85, 2817.1, 2817.55, 2819.98, 2823.1, 2822.12, 2819.25, 2821.09, 2822.03, 2823.7, 2826.36, 2831.49, 2837.71, 2843.7, 2850.61, 2855.75, 2857.93, 2854.69, 2855.96, 2854.62, 2855.07, 2851.85, 2852.53, 2852.54, 2851.44, 2849.97, 2853.37, 2856.96, 2860.61, 2855.01, 2849.83, 2849.41, 2844.03, 2838.54, 2831.3, 2822.8, 2816.58, 2808.14, 2803.1, 2797.61, 2793.1, 2782.34, 2775.87, 2766.23, 2760.73, 2754.3, 2748.02, 2741.87, 2739.45, 2741.33, 2740.99, 2741.33, 2743.69, 2747.69, 2747.59, 2747.31, 2740.39, 2739.5, 2734.09, 2731.56, 2728.53, 2730.56, 2732.11, 2736.44, 2737.9, 2740.67, 2747.28, 2749.21, 2756.07, 2760.32, 2766.09, 2766.91, 2769.71, 2773.92, 2781.56, 2786.91, 2795.49, 2800.47, 2811.34, 2822.06, 2833.02, 2844.73, 2851.83, 2860.04, 2868.76, 2873.06, 2869.08, 2867.57, 2863.81, 2862.4, 2861.37, 2861.53, 2861.17, 2859.46, 2860.86, 2860.5, 2862.08, 2864.53, 2867.72, 2871.31, 2874.45, 2880.91, 2875.94, 2870.57, 2868.47, 2864.82, 2861.91, 2860.45, 2860.91, 2861.62, 2861.24, 2861.83, 2862.73, 2862.32, 2864.2, 2866.29, 2869.11, 2872.06, 2871.05, 2865.57, 2859.37, 2853.87, 2851.01, 2854.45, 2853.78, 2849.43, 2845.47, 2837.06, 2829.98, 2824.89, 2824.74, 2823.84, 2820.01, 2813.01, 2804.38, 2790.77, 2778.74, 2766.14, 2750.87, 2738.99, 2732.85, 2718.11, 2706.36, 2693.09, 2685.36, 2676.92, 2671.35, 2662.14, 2656.91, 2650.04, 2645.33, 2642.75, 2635.25, 2626.64, 2623.37, 2619.91, 2614.1, 2608.71, 2599.07, 2593.28, 2586.48, 2580.8, 2574.03, 2566.44, 2559.32, 2553.7, 2543.83, 2541.44, 2537.32, 2535.42, 2532.29, 2529.34, 2524.93, 2523.71, 2521.04, 2518.27, 2517.6, 2513.26, 2507.2, 2505.37, 2496.96, 2489.71, 2481.8, 2473.19, 2467.31, 2467.14, 2460.69, 2458.16, 2451.97, 2452.64, 2452.28, 2455.37, 2457.35, 2462.75, 2461.07, 2463.64, 2464.93, 2469.51, 2468.28, 2464.75, 2465.24, 2461.8, 2467.58, 2465.51, 2463.46, 2465.43, 2464.6, 2459.12, 2460.76, 2461.1, 2465.56, 2467.14, 2468.57, 2465.85, 2463.61, 2463.21, 2463.17, 2466.45, 2470.44, 2468.79, 2469.48, 2472.92, 2474.75, 2482.47, 2488.73, 2494.53, 2501.22, 2509.26, 2514.91, 2522.01, 2526.58, 2532.97, 2538.04, 2555.1, 2565.13, 2572.11, 2581.86, 2584.82, 2593.96, 2602.9, 2611.03, 2617.15, 2607.98, 2595.92, 2585.26, 2573.58, 2569.63, 2572.84, 2574.32, 2580.75, 2590.29, 2598.23, 2604.91, 2619.65, 2632.91, 2640.54, 2657.26, 2667.49, 2683.64, 2697.94, 2715.07, 2730.29, 2750.87, 2768.4, 2777.65, 2786.21, 2792.12, 2799.23, 2811.43, 2811.33, 2812.73, 2811.69, 2805.56, 2798.71, 2802.45, 2789.73, 2777.7, 2780.21, 2790.33, 2797.83, 2804.41, 2812.8, 2821.69, 2827.11, 2841.69, 2837.02, 2836.98, 2838.32, 2843.0, 2845.49, 2842.56, 2844.54, 2843.29, 2847.03, 2836.71, 2833.62, 2837.41, 2837.37, 2835.59, 2845.66, 2871.05, 2880.57, 2904.91, 2916.97, 2921.97, 2934.21, 2948.41, 2959.76, 2972.73, 2984.1, 2991.84, 2994.53, 2998.31, 2994.75, 2988.86, 2974.44, 2965.0, 2954.11, 2944.99, 2931.16, 2923.45, 2918.29, 2905.35, 2883.45, 2862.36, 2852.65, 2845.34, 2840.01, 2836.47, 2837.92, 2851.49, 2841.28, 2843.14, 2842.77, 2846.63, 2844.59, 2838.03, 2835.49, 2837.42, 2840.32, 2829.68, 2822.11, 2811.87, 2804.84, 2796.83, 2791.65, 2781.71, 2779.19, 2790.2, 2788.09, 2786.12, 2793.1, 2800.52, 2802.76, 2800.57, 2799.25, 2791.16, 2785.29, 2776.21, 2766.28, 2745.37, 2724.44, 2708.02, 2691.76, 2677.0, 2661.94, 2651.09, 2631.35, 2617.72, 2603.48, 2597.01, 2590.43, 2583.81, 2577.1, 2572.75, 2571.89, 2572.17, 2581.44, 2597.04, 2605.2, 2616.55, 2610.78, 2604.03, 2591.21, 2583.43, 2581.0, 2576.27, 2569.31, 2558.32, 2550.14, 2533.01, 2530.04, 2524.55, 2520.0, 2513.81, 2507.06, 2499.56, 2494.39, 2489.31, 2481.02, 2478.73, 2478.25, 2476.39, 2475.6, 2471.8, 2478.45, 2472.44, 2476.27, 2482.13, 2489.86, 2495.02, 2498.33, 2499.28, 2504.84, 2509.15, 2515.05, 2521.85, 2528.06, 2536.51, 2532.13, 2531.44, 2533.63, 2535.95, 2537.99, 2539.78, 2542.43, 2543.72, 2546.15, 2548.79, 2550.09, 2552.21, 2555.54, 2559.83, 2557.5, 2560.57, 2561.12, 2565.11, 2567.46, 2566.99, 2571.82, 2575.45, 2578.34, 2580.59, 2580.47, 2580.63, 2579.05, 2580.34, 2580.83, 2585.67, 2588.35, 2590.4, 2588.31, 2590.95, 2591.45, 2598.08, 2608.63, 2614.16, 2615.47, 2614.19, 2614.49, 2616.79, 2620.02, 2623.24, 2627.4, 2631.98, 2636.06, 2639.74, 2643.24, 2644.74, 2651.01, 2654.1, 2658.81, 2660.93, 2662.57, 2665.89, 2676.38, 2681.83, 2684.37, 2689.18, 2688.04, 2688.12, 2690.62, 2693.49, 2698.43, 2703.93, 2708.43, 2714.67, 2717.99, 2719.9, 2724.37, 2726.58, 2735.34, 2742.83, 2751.04, 2752.09, 2752.8, 2755.88, 2756.87, 2762.26, 2763.29, 2765.48, 2765.01, 2762.04, 2759.36, 2765.74, 2773.03, 2778.11, 2787.21, 2790.1, 2792.47, 2790.74, 2791.85, 2791.15, 2785.35, 2781.01, 2776.68, 2768.23, 2765.08, 2763.14, 2762.94, 2762.91, 2762.54, 2766.34, 2771.15, 2770.2, 2767.64, 2765.66, 2767.29, 2767.19, 2765.32, 2765.42, 2763.39, 2764.49, 2761.88, 2761.45, 2763.22, 2763.11, 2765.48, 2768.77, 2766.65, 2763.22, 2763.68, 2762.25, 2763.57, 2763.94, 2762.9, 2765.85, 2763.64, 2765.09, 2764.82, 2765.63, 2767.59, 2771.49, 2772.55, 2768.12, 2763.64, 2762.94, 2763.93, 2765.28, 2764.82, 2769.11, 2776.86, 2778.84, 2787.7, 2790.35, 2789.56, 2789.23, 2789.87, 2789.79, 2785.25, 2776.24, 2770.37, 2763.83, 2758.06, 2756.39, 2748.4, 2741.73, 2732.4, 2721.99, 2708.8, 2701.38, 2690.09, 2681.68, 2669.56, 2655.35, 2644.39, 2634.67, 2622.73, 2614.31, 2608.21, 2599.38, 2589.44, 2578.49, 2570.25, 2563.55, 2560.49, 2556.3, 2553.3, 2548.53, 2543.73, 2537.33, 2527.24, 2521.32, 2514.08, 2508.32, 2503.01, 2499.21, 2492.8, 2487.12, 2477.1, 2466.56, 2456.45, 2447.52, 2436.92, 2429.58, 2417.61, 2410.81, 2403.81, 2396.84, 2391.28, 2387.14, 2381.58, 2370.54, 2363.11, 2354.94, 2347.34, 2341.82, 2333.9, 2329.21, 2323.59, 2317.26, 2313.21, 2309.71, 2305.16, 2300.84, 2295.77, 2292.76, 2289.75, 2285.33, 2281.86, 2274.34, 2265.43, 2262.18, 2263.07, 2263.9, 2264.19, 2263.41, 2265.83, 2272.27, 2276.32, 2277.28, 2278.02, 2278.08, 2276.87, 2277.27, 2278.89, 2278.84, 2277.36, 2277.38, 2272.45, 2271.21, 2270.01, 2269.84, 2274.7, 2276.42, 2280.82, 2281.74, 2287.25, 2293.41, 2299.69, 2305.73, 2313.47, 2322.69, 2331.53, 2340.97, 2342.92, 2347.27, 2352.01, 2356.82, 2361.09, 2367.36, 2370.51, 2375.28, 2375.76, 2378.38, 2380.52, 2382.17, 2381.46, 2379.37, 2379.93, 2380.29, 2379.14, 2376.49, 2371.01, 2365.99, 2365.98, 2369.18, 2376.71, 2383.85, 2390.14, 2391.89, 2389.87, 2389.85, 2391.56, 2393.65, 2395.57, 2398.18, 2401.51, 2404.46, 2408.44, 2410.99, 2411.89, 2412.4, 2414.78, 2414.58, 2415.66, 2416.75, 2416.81, 2416.66, 2418.38, 2413.78, 2415.25, 2411.43, 2406.74, 2405.9, 2402.43, 2407.81, 2414.48, 2416.67, 2417.71, 2419.39, 2420.81, 2421.52, 2420.01, 2416.4, 2415.9, 2420.23, 2425.74, 2429.99, 2432.37, 2431.3, 2429.1, 2428.92, 2428.36, 2428.6, 2430.19, 2429.41, 2429.4, 2428.58], "distances": [0, 0.020544, 0.041235, 0.061843, 0.082587, 0.102614, 0.124116, 0.145004, 0.165746, 0.186572, 0.207017, 0.227442, 0.247915, 0.268668, 0.289616, 0.309705, 0.330145, 0.35103, 0.371846, 0.391848, 0.412683, 0.433953, 0.454655, 0.476062, 0.496622, 0.517331, 0.537959, 0.558892, 0.579499, 0.600214, 0.620762, 0.641757, 0.662385, 0.68311, 0.703485, 0.724365, 0.744893, 0.76556, 0.78596, 0.806529, 0.827009, 0.847435, 0.86779, 0.888011, 0.908253, 0.928493, 0.948841, 0.969091, 0.989379, 1.009693, 1.030569, 1.051024, 1.071346, 1.091557, 1.111836, 1.13229, 1.153342, 1.173773, 1.194159, 1.21432, 1.234344, 1.254948, 1.275065, 1.295805, 1.315818, 1.335936, 1.35604, 1.376098, 1.396342, 1.416581, 1.436688, 1.456843, 1.477311, 1.497811, 1.517936, 1.538104, 1.558198, 1.578152, 1.598626, 1.618712, 1.638726, 1.659098, 1.679447, 1.700152, 1.720567, 1.740844, 1.760882, 1.781739, 1.802109, 1.822798, 1.84315, 1.863725, 1.884604, 1.904762, 1.925045, 1.94566, 1.966397, 1.98641, 2.006928, 2.027079, 2.047235, 2.067278, 2.087546, 2.107979, 2.12844, 2.148719, 2.169655, 2.190019, 2.21036, 2.230651, 2.25104, 2.271092, 2.291239, 2.311577, 2.331733, 2.351712, 2.371768, 2.391964, 2.41235, 2.433119, 2.453636, 2.474126, 2.494281, 2.514442, 2.534696, 2.555035, 2.576101, 2.596385, 2.616805, 2.637075, 2.657148, 2.677118, 2.698114, 2.718094, 2.738306, 2.75896, 2.779316, 2.799853, 2.820142, 2.840518, 2.86088, 2.881633, 2.901812, 2.921937, 2.942586, 2.962672, 2.983151, 3.004324, 3.02477, 3.045003, 3.065483, 3.085732, 3.106269, 3.126309, 3.147688, 3.167693, 3.18778, 3.209091, 3.229468, 3.250445, 3.270597, 3.290797, 3.312092, 3.33276, 3.353669, 3.373772, 3.394556, 3.41629, 3.439, 3.459042, 3.479607, 3.516123, 3.544055, 3.5649, 3.585776, 3.606134, 3.626241, 3.647358, 3.667735, 3.687955, 3.708048, 3.728046, 3.748296, 3.768416, 3.788747, 3.808992, 3.829374, 3.849965, 3.870038, 3.890216, 3.910326, 3.930381, 3.950416, 3.970407, 3.990523, 4.011339, 4.03143, 4.051878, 4.072999, 4.093313, 4.113481, 4.134596, 4.154737, 4.16333, 4.18375, 4.203762, 4.224529, 4.245164, 4.265951, 4.286185, 4.306471, 4.326925, 4.347362, 4.367766, 4.3879, 4.409007, 4.429483, 4.449559, 4.469987, 4.490988, 4.511019, 4.531403, 4.551702, 4.572158, 4.592273, 4.612232, 4.633193, 4.65415, 4.67475, 4.697969, 4.73131, 4.751941, 4.772024, 4.792766, 4.813932, 4.834618, 4.854667, 4.874718, 4.895446, 4.916044, 4.936408, 4.95722, 4.977355, 4.998433, 5.018899, 5.039208, 5.059291, 5.079862, 5.099941, 5.120725, 5.140881, 5.161558, 5.182004, 5.202114, 5.223012, 5.24313, 5.263424, 5.284178, 5.304816, 5.32498, 5.34573, 5.366555, 5.386685, 5.40727, 5.427398, 5.447769, 5.468036, 5.488183, 5.508535, 5.528952, 5.550581, 5.571322, 5.59189, 5.612875, 5.633635, 5.654161, 5.674521, 5.694771, 5.715168, 5.735446, 5.755634, 5.776103, 5.796322, 5.816406, 5.837012, 5.857438, 5.878669, 5.898654, 5.919677, 5.939988, 5.960541, 5.980663, 6.001739, 6.02179, 6.04275, 6.063271, 6.083447, 6.10416, 6.124239, 6.144803, 6.166034, 6.187966, 6.208951, 6.229309, 6.249865, 6.270557, 6.29158, 6.311693, 6.331937, 6.352409, 6.372441, 6.392966, 6.413365, 6.433589, 6.453871, 6.473862, 6.494035, 6.514275, 6.534449, 6.554959, 6.575861, 6.596341, 6.61759, 6.638099, 6.658281, 6.678314, 6.698753, 6.718918, 6.739628, 6.760469, 6.780533, 6.800801, 6.821182, 6.841846, 6.862585, 6.883329, 6.90386, 6.923967, 6.944101, 6.964435, 6.98458, 7.00507, 7.025883, 7.046024, 7.066195, 7.086317, 7.106475, 7.12648, 7.146544, 7.166879, 7.187176, 7.207534, 7.227622, 7.248099, 7.268183, 7.288604, 7.308711, 7.329546, 7.349844, 7.370583, 7.390674, 7.411142, 7.4314, 7.451457, 7.472164, 7.492826, 7.512921, 7.533163, 7.553533, 7.573725, 7.594291, 7.614425, 7.635187, 7.656097, 7.676719, 7.697633, 7.717684, 7.737982, 7.758042, 7.778203, 7.798912, 7.819379, 7.839572, 7.859594, 7.879632, 7.900172, 7.920813, 7.941349, 7.961391, 7.981376, 8.001997, 8.022284, 8.042294, 8.06293, 8.08327, 8.103311, 8.124084, 8.144611, 8.164725, 8.185298, 8.205606, 8.225715, 8.245904, 8.266457, 8.286783, 8.306888, 8.327601, 8.348551, 8.369311, 8.389473, 8.409528, 8.429675, 8.449842, 8.469896, 8.490691, 8.510914, 8.531673, 8.55268, 8.57303, 8.593662, 8.613833, 8.634748, 8.655213, 8.676151, 8.696681, 8.717036, 8.737509, 8.757591, 8.778094, 8.798283, 8.818357, 8.838446, 8.858643, 8.878997, 8.899063, 8.919886, 8.940468, 8.961404, 8.981425, 9.001591, 9.021831, 9.042917, 9.062992, 9.084065, 9.104311, 9.124833, 9.145246, 9.16585, 9.186106, 9.206371, 9.226486, 9.246651, 9.266969, 9.287097, 9.307485, 9.32784, 9.348008, 9.368496, 9.389236, 9.409421, 9.429585, 9.450027, 9.470218, 9.490333, 9.51199, 9.532164, 9.552391, 9.572474, 9.593178, 9.613429, 9.634772, 9.655575, 9.676021, 9.696095, 9.716299, 9.737032, 9.757463, 9.777757, 9.798207, 9.818928, 9.83953, 9.860006, 9.880394, 9.90076, 9.920884, 9.941033, 9.962155, 9.982662, 9.994414, 10.014987, 10.036018, 10.056508, 10.076587, 10.096728, 10.116979, 10.137482, 10.157695, 10.178515, 10.198777, 10.219104, 10.239369, 10.259473, 10.279734, 10.300032, 10.320071, 10.340444, 10.360563, 10.380596, 10.400811, 10.420855, 10.441221, 10.46129, 10.481974, 10.502094, 10.522346, 10.542943, 10.563167, 10.584192, 10.60481, 10.625806, 10.64629, 10.666961, 10.68725, 10.707562, 10.727825, 10.748045, 10.76815, 10.788519, 10.808741, 10.828988, 10.849123, 10.869193, 10.889737, 10.90974, 10.929955, 10.95014, 10.970198, 10.990731, 11.011223, 11.031412, 11.051708, 11.07184, 11.09195, 11.112251, 11.132407, 11.152676, 11.173323, 11.193724, 11.213859, 11.234112, 11.254323, 11.274564, 11.294668, 11.315305, 11.335458, 11.35567, 11.376018, 11.39615, 11.416464, 11.436515, 11.457152, 11.477277, 11.497828, 11.518141, 11.538638, 11.558746, 11.579487, 11.600217, 11.620324, 11.640605, 11.660653, 11.680721, 11.702143, 11.722334, 11.742569, 11.762907, 11.783378, 11.803583, 11.823782, 11.843923, 11.86409, 11.884509, 11.904918, 11.925478, 11.945832, 11.966011, 11.986486, 12.006622, 12.027156, 12.047432, 12.067912, 12.088098, 12.108512, 12.12869, 12.149758, 12.170085, 12.190279, 12.210413, 12.231285, 12.251883, 12.272153, 12.292304, 12.312367, 12.333562, 12.353888, 12.37418, 12.394639, 12.414908, 12.43534, 12.45606, 12.476243, 12.496665, 12.516853, 12.536946, 12.557205, 12.577324, 12.597799, 12.617915, 12.638569, 12.658717, 12.679242, 12.699836, 12.720382, 12.740563, 12.761413, 12.781777, 12.802583, 12.822978, 12.843651, 12.863646, 12.884282, 12.904405, 12.924702, 12.94476, 12.964807, 12.985321, 13.005681, 13.025859, 13.046313, 13.067177, 13.087294, 13.107621, 13.127803, 13.147982, 13.168203, 13.188348, 13.208785, 13.22922, 13.249228, 13.269323, 13.289806, 13.309853, 13.330487, 13.350716, 13.370721, 13.391821, 13.411954, 13.432248, 13.452458, 13.472541, 13.494076, 13.514714, 13.535093, 13.555751, 13.576133, 13.596428, 13.616519, 13.637401, 13.657719, 13.678087, 13.698346, 13.719554, 13.740361, 13.750211, 13.760814, 13.781392, 13.801648, 13.82208, 13.842319, 13.86299, 13.88295, 13.903641, 13.923632, 13.943791, 13.964362, 13.984935, 14.005243, 14.025454, 14.04627, 14.066827, 14.0872, 14.107347, 14.127548, 14.14782, 14.167976, 14.188922, 14.209113, 14.229502, 14.250175, 14.270412, 14.290505, 14.311156, 14.331161, 14.351458, 14.372001, 14.392555, 14.412612, 14.432982, 14.453214, 14.473628, 14.493816, 14.513893, 14.534459, 14.555712, 14.576497, 14.596925, 14.617779, 14.638201, 14.65834, 14.678496, 14.69853, 14.719481, 14.739503, 14.759774, 14.779905, 14.799984, 14.820094, 14.840499, 14.860972, 14.881036, 14.901956, 14.921964, 14.941997, 14.962079, 14.982169, 15.002966, 15.023243, 15.043266, 15.063327, 15.083534, 15.103938, 15.124413, 15.144593, 15.164674, 15.18488, 15.205756, 15.226014, 15.24635, 15.267109, 15.287521, 15.307848, 15.328398, 15.349138, 15.369222, 15.389296, 15.409956, 15.430045, 15.451179, 15.471303, 15.49144, 15.511621, 15.532561, 15.553139, 15.573235, 15.59337, 15.614311, 15.63475, 15.662596, 15.683934, 15.733193, 15.758141, 15.781078, 15.801716, 15.822324, 15.842364, 15.862618, 15.882829, 15.903512, 15.923708, 15.943982, 15.964444, 15.985039, 16.005224, 16.025629, 16.04613, 16.066343, 16.086702, 16.107279, 16.12743, 16.148174, 16.169117, 16.189465, 16.209789, 16.230422, 16.250784, 16.271555, 16.291711, 16.31194, 16.332281, 16.352416, 16.373211, 16.393777, 16.414841, 16.435842, 16.455968, 16.47656, 16.497779, 16.518335, 16.539239, 16.560685, 16.581062, 16.60116, 16.621278, 16.641794, 16.662639, 16.683167, 16.704295, 16.725194, 16.745579, 16.766282, 16.787419, 16.808151, 16.828604, 16.849548, 16.870119, 16.890292, 16.91138, 16.931434, 16.95179, 16.971966, 16.992469, 17.012564, 17.032583, 17.052648, 17.072882, 17.093536, 17.114083, 17.134337, 17.154412, 17.174651, 17.194928, 17.215693, 17.235828, 17.256377, 17.276593, 17.296703, 17.31707, 17.337627, 17.357619, 17.377666, 17.397804, 17.418069, 17.438648, 17.458837, 17.47921, 17.49967, 17.519802, 17.540106, 17.560401, 17.580819, 17.600858, 17.621551, 17.641785, 17.662399, 17.682675, 17.703428, 17.724369, 17.744536, 17.764748, 17.785344, 17.806316, 17.827509, 17.848015, 17.868088, 17.88824, 17.908344, 17.928832, 17.949348, 17.969885, 17.990119, 18.010197, 18.031704, 18.053161, 18.073878, 18.094876, 18.115048, 18.1351, 18.155148, 18.17571, 18.196231, 18.216974, 18.237866, 18.258099, 18.278278, 18.298249, 18.318892, 18.33928, 18.35952, 18.380058, 18.400173, 18.420465, 18.440563, 18.461256, 18.482087, 18.502262, 18.522887, 18.543017, 18.563924, 18.584034, 18.60474, 18.625077, 18.645763, 18.666153, 18.687614, 18.707805, 18.728359, 18.748875, 18.769564, 18.789975, 18.810363, 18.830513, 18.851467, 18.871692, 18.892509, 18.912693, 18.93334, 18.953525, 18.974293, 18.995728, 19.016694, 19.036731, 19.056915, 19.076937, 19.097262, 19.117661, 19.137877, 19.158174, 19.178608, 19.199035, 19.219464, 19.239567, 19.259722, 19.280247, 19.300432, 19.320551, 19.341229, 19.361552, 19.382047, 19.402511, 19.422956, 19.443236, 19.464507, 19.48529, 19.50576, 19.526417, 19.547669, 19.568408, 19.588922, 19.608963, 19.629263, 19.649906, 19.6707, 19.691034, 19.712125, 19.732197, 19.752293, 19.773162, 19.793623, 19.813912, 19.833962, 19.85401, 19.874426, 19.894887, 19.915112, 19.93645, 19.956867, 19.977121, 19.997203, 20.017474, 20.037727, 20.058074, 20.078314, 20.098467, 20.118625, 20.139675, 20.159856, 20.180299, 20.200693, 20.221336, 20.24178, 20.262531, 20.283208, 20.303212, 20.323355, 20.343574, 20.363641, 20.384321, 20.404417, 20.424654, 20.44543, 20.466251, 20.486766, 20.506936, 20.527103, 20.547825, 20.567966, 20.588634, 20.608957, 20.629109, 20.649219, 20.670197, 20.690385, 20.710482, 20.731355, 20.751499, 20.772523, 20.793112, 20.813905], "total": 20.813904537508268, "min": 2262.18, "max": 3004.59, "date": ""}, {"parts": [[[0.0, 0.0, 1317.84], [-0.0001886, -2.47e-05, 1317.79], [-0.0003698, -1.97e-05, 1320.24], [-0.0005643, -2.75e-05, 1323.88], [-0.0007374, -8.7e-05, 1324.7], [-0.0008942, -0.000188, 1328.35], [-0.0010058, -0.0003324, 1332.38], [-0.0009428, -0.0005042, 1334.84], [-0.0009482, -0.0006868, 1337.68], [-0.0010903, -0.0008069, 1342.82], [-0.0012661, -0.0008493, 1346.89], [-0.0014459, -0.0008651, 1349.36], [-0.0016282, -0.0008581, 1354.3], [-0.0016594, -0.001037, 1361.39], [-0.0016492, -0.0012202, 1360.08], [-0.0016783, -0.0014043, 1362.89], [-0.0017978, -0.0015507, 1365.73], [-0.0018998, -0.0017064, 1375.62], [-0.0019278, -0.001896, 1378.58], [-0.0020131, -0.0020554, 1379.94], [-0.002193, -0.0020625, 1382.39], [-0.0023446, -0.0019604, 1385.07], [-0.0025091, -0.0018693, 1388.19], [-0.0026762, -0.0017981, 1391.05], [-0.0028513, -0.0017441, 1391.37], [-0.003034, -0.0017579, 1396.02], [-0.0032136, -0.0017762, 1396.81], [-0.0033381, -0.0016425, 1402.2], [-0.0034877, -0.0015402, 1406.6], [-0.0036723, -0.0015319, 1408.15], [-0.0038388, -0.0016002, 1410.82], [-0.0040181, -0.0016495, 1412.74], [-0.0041965, -0.0016919, 1414.5], [-0.0043631, -0.0017796, 1412.69], [-0.004507, -0.0018921, 1412.48], [-0.0046434, -0.0020199, 1410.68], [-0.0047715, -0.0021508, 1410.72], [-0.0048833, -0.0022941, 1412.03], [-0.0049817, -0.0024456, 1415.55], [-0.0050956, -0.0025882, 1419.56], [-0.0052063, -0.0027335, 1427.95], [-0.0053768, -0.002797, 1434.29], [-0.0054995, -0.0029441, 1435.85], [-0.0056413, -0.0030572, 1440.34], [-0.0058204, -0.0030996, 1443.95], [-0.0059984, -0.0031249, 1445.13], [-0.0061817, -0.0031459, 1444.12], [-0.0063491, -0.0032193, 1451.26], [-0.0065085, -0.0033034, 1454.8], [-0.006636, -0.0034334, 1454.33], [-0.0067599, -0.003572, 1449.86], [-0.0068749, -0.0037121, 1441.12], [-0.0069954, -0.0038485, 1441.2], [-0.0071721, -0.0038857, 1437.44], [-0.0073557, -0.0039274, 1438.72], [-0.0074922, -0.0040516, 1439.93], [-0.0076307, -0.0041673, 1442.81], [-0.0077764, -0.0042736, 1447.74], [-0.0079296, -0.004377, 1453.9], [-0.0080572, -0.0045097, 1457.14], [-0.0082067, -0.0046194, 1461.9], [-0.0083889, -0.0046229, 1463.58], [-0.0085809, -0.0046301, 1463.0], [-0.0087626, -0.0046751, 1464.23], [-0.0089486, -0.0047015, 1463.67], [-0.0091302, -0.0047236, 1466.29], [-0.0093092, -0.0047501, 1466.11], [-0.0094919, -0.0047825, 1465.9], [-0.0096714, -0.0048254, 1465.72], [-0.0098454, -0.0048721, 1467.54], [-0.0100191, -0.0049318, 1467.67], [-0.0102031, -0.0049676, 1469.71], [-0.0103842, -0.0049767, 1472.56], [-0.0105625, -0.0050043, 1474.12], [-0.0107198, -0.005091, 1476.77], [-0.0108202, -0.0052466, 1478.57], [-0.0109365, -0.005385, 1480.21], [-0.0109849, -0.0055619, 1483.71], [-0.0111262, -0.0056858, 1495.13], [-0.0111812, -0.0058634, 1504.99], [-0.0113177, -0.0059811, 1511.08], [-0.011448, -0.0061119, 1524.1], [-0.0115973, -0.0062173, 1530.28], [-0.011692, -0.006371, 1533.57], [-0.0118175, -0.0065044, 1539.14], [-0.0119409, -0.0066384, 1551.35], [-0.0120197, -0.006802, 1556.84], [-0.0120379, -0.0069821, 1568.21], [-0.0120792, -0.0071593, 1583.08], [-0.0121463, -0.0073301, 1592.29], [-0.0122342, -0.0074872, 1598.1], [-0.0122997, -0.0076562, 1603.67], [-0.0123349, -0.0078346, 1602.89], [-0.0124265, -0.0079974, 1604.42], [-0.0124732, -0.0081742, 1613.07], [-0.0125324, -0.0083516, 1622.51], [-0.0125327, -0.0085411, 1632.74], [-0.0125881, -0.008718, 1639.44], [-0.0125678, -0.008899, 1646.06], [-0.0126451, -0.0090667, 1657.48], [-0.0127321, -0.0092267, 1665.38], [-0.0128682, -0.0093554, 1672.31], [-0.0129465, -0.0095238, 1677.44], [-0.0131249, -0.0095497, 1682.36], [-0.0132928, -0.0096205, 1690.24], [-0.0134451, -0.0097198, 1693.2], [-0.0135724, -0.0098485, 1699.18], [-0.0136853, -0.0099895, 1703.37], [-0.0137433, -0.010163, 1703.76], [-0.0138119, -0.01033, 1710.11], [-0.0139674, -0.0104209, 1712.34], [-0.0140775, -0.0105657, 1719.3], [-0.0142098, -0.0106999, 1727.29], [-0.0143322, -0.0108323, 1733.4], [-0.0144479, -0.0109729, 1736.2], [-0.0145371, -0.0111349, 1745.89], [-0.0146197, -0.0113009, 1754.69], [-0.0147105, -0.0114609, 1763.81], [-0.01484, -0.011591, 1770.64], [-0.014927, -0.0117558, 1781.07], [-0.0149668, -0.0119338, 1788.05], [-0.0149426, -0.0121132, 1795.05], [-0.0150062, -0.0122834, 1802.15], [-0.0150403, -0.0124622, 1810.85], [-0.0150597, -0.0126451, 1819.6], [-0.0150606, -0.0128284, 1828.34], [-0.0150232, -0.0130175, 1835.93], [-0.0150005, -0.0131964, 1842.5], [-0.0149894, -0.01338, 1845.8], [-0.0149614, -0.0135588, 1857.42], [-0.015089, -0.0136873, 1865.03], [-0.0151546, -0.0138574, 1872.69], [-0.0151784, -0.0140396, 1883.38], [-0.0152553, -0.0142027, 1888.82], [-0.0152409, -0.0143865, 1899.49], [-0.0153702, -0.0145136, 1908.66], [-0.0154788, -0.0146668, 1909.76], [-0.015666, -0.0146581, 1912.18], [-0.0156432, -0.0148481, 1912.29], [-0.015579, -0.0150246, 1910.01], [-0.0156457, -0.0147411, 1908.54], [-0.0155056, -0.0148563, 1914.31], [-0.0154269, -0.0150218, 1918.4], [-0.015387, -0.0152025, 1924.86], [-0.0153441, -0.0153785, 1930.89], [-0.0153016, -0.0155566, 1936.4], [-0.0151974, -0.0157043, 1943.34], [-0.0152125, -0.0158841, 1947.46], [-0.015273, -0.0160634, 1952.01], [-0.0151882, -0.0162228, 1958.03], [-0.0153533, -0.0162972, 1947.07], [-0.0154593, -0.0164434, 1937.3], [-0.0155787, -0.016586, 1933.43], [-0.0155616, -0.0167732, 1930.6], [-0.0156163, -0.0169517, 1930.87], [-0.0155856, -0.01713, 1931.21], [-0.0156161, -0.0173124, 1932.96], [-0.0155879, -0.0174945, 1935.84], [-0.0155475, -0.0176747, 1938.63], [-0.0155547, -0.0178612, 1941.36], [-0.0155344, -0.0180456, 1943.2], [-0.015625, -0.018211, 1939.26], [-0.0154536, -0.0182755, 1945.65], [-0.0153487, -0.0184226, 1950.31], [-0.015239, -0.0185712, 1962.21], [-0.0152686, -0.0187495, 1967.83], [-0.0152192, -0.0185752, 1963.98], [-0.0153313, -0.0184308, 1951.9], [-0.0154294, -0.0182795, 1945.99], [-0.0156001, -0.0182215, 1939.46], [-0.015531, -0.0180508, 1943.28], [-0.0155476, -0.0178616, 1941.82], [-0.0155155, -0.0176817, 1940.39], [-0.0155685, -0.0175094, 1938.03], [-0.0155946, -0.0173203, 1932.59], [-0.0155663, -0.017134, 1933.14], [-0.0155762, -0.0169487, 1927.67], [-0.0155542, -0.0167664, 1927.64], [-0.0155604, -0.0165817, 1932.04], [-0.0154705, -0.0164226, 1935.94], [-0.0153478, -0.0162884, 1944.46], [-0.0152576, -0.0161311, 1952.42], [-0.0152282, -0.0159448, 1947.85], [-0.0152191, -0.0157634, 1943.69], [-0.0152692, -0.0155854, 1937.54], [-0.0153191, -0.0154011, 1932.22], [-0.0153594, -0.0152207, 1926.65], [-0.0154046, -0.0150425, 1921.93], [-0.0154778, -0.0148729, 1916.04], [-0.0155559, -0.0147093, 1913.51], [-0.0154401, -0.0145647, 1908.64], [-0.0152928, -0.0144561, 1904.47], [-0.0151726, -0.0143142, 1894.89], [-0.0152494, -0.0141465, 1887.69], [-0.0151437, -0.0139951, 1878.32], [-0.0151424, -0.0138137, 1870.36], [-0.015031, -0.0136699, 1861.42], [-0.0149108, -0.0135343, 1853.03], [-0.014987, -0.0133686, 1847.16], [-0.0150034, -0.0131856, 1838.45], [-0.0150131, -0.0130022, 1831.6], [-0.0150451, -0.0128225, 1822.95], [-0.0150605, -0.012642, 1815.38], [-0.0150135, -0.0124665, 1807.1], [-0.0150049, -0.012285, 1798.88], [-0.014935, -0.0121107, 1788.22], [-0.014951, -0.0119226, 1783.5], [-0.0149003, -0.0117471, 1774.43], [-0.0148074, -0.0115928, 1764.15], [-0.0146915, -0.0114531, 1757.48], [-0.0145873, -0.0112973, 1745.6], [-0.0144945, -0.0111378, 1738.41], [-0.0144295, -0.0109672, 1731.25], [-0.0143052, -0.0108338, 1725.22], [-0.0141712, -0.0107129, 1720.45], [-0.0140522, -0.0105726, 1712.35], [-0.0139252, -0.0104413, 1706.1], [-0.0137724, -0.0103459, 1702.26], [-0.0137194, -0.0101591, 1697.28], [-0.0136561, -0.0099858, 1696.31], [-0.0135336, -0.0098516, 1690.01], [-0.0134103, -0.0097187, 1684.88], [-0.013245, -0.0096328, 1678.79], [-0.0130726, -0.0095644, 1670.85], [-0.012923, -0.0094538, 1666.95], [-0.0127946, -0.0093205, 1661.81], [-0.0126599, -0.0091995, 1654.58], [-0.0125967, -0.0090225, 1646.66], [-0.0125756, -0.0088367, 1638.46], [-0.01257, -0.0086563, 1627.4], [-0.0125479, -0.0084769, 1623.36], [-0.0124845, -0.0082997, 1611.01], [-0.0124291, -0.0081254, 1602.91], [-0.0123725, -0.0079527, 1597.13], [-0.0123208, -0.0077726, 1596.14], [-0.0122716, -0.0075925, 1593.52], [-0.0121634, -0.007431, 1588.1], [-0.0120876, -0.0072587, 1579.06], [-0.0120534, -0.0070818, 1570.37], [-0.0119994, -0.0069094, 1556.65], [-0.0119804, -0.0067197, 1544.77], [-0.0118715, -0.0065704, 1538.33], [-0.0117239, -0.0064642, 1529.36], [-0.0116305, -0.0063089, 1523.59], [-0.0114923, -0.0061892, 1521.89], [-0.0113444, -0.0060868, 1511.98], [-0.0112522, -0.0059277, 1501.96], [-0.0111263, -0.0057955, 1494.26], [-0.0110321, -0.0056409, 1485.59], [-0.0109337, -0.005486, 1476.46], [-0.0108693, -0.0053161, 1470.78], [-0.0107698, -0.0051475, 1470.64], [-0.0106878, -0.0049814, 1465.79], [-0.0105047, -0.0049853, 1464.41], [-0.010324, -0.0049722, 1462.02], [-0.0101435, -0.0049625, 1461.75], [-0.0099653, -0.0049138, 1459.08], [-0.0097901, -0.004857, 1457.22], [-0.0096091, -0.0048106, 1457.98], [-0.0094234, -0.0047685, 1457.42], [-0.0092364, -0.0047396, 1457.43], [-0.0090577, -0.004715, 1457.17], [-0.0088683, -0.0046915, 1457.23], [-0.0086855, -0.004656, 1457.44], [-0.0085045, -0.004624, 1455.31], [-0.0083192, -0.004629, 1455.62], [-0.0081442, -0.0045836, 1453.09], [-0.0080085, -0.0044617, 1444.68], [-0.0078672, -0.0043385, 1447.5], [-0.007718, -0.004227, 1440.77], [-0.00756, -0.0041256, 1437.11], [-0.0074332, -0.0039974, 1436.04], [-0.0072825, -0.0038928, 1433.88], [-0.0070965, -0.0038948, 1432.31], [-0.0069401, -0.0037918, 1433.99], [-0.0068248, -0.0036484, 1436.96], [-0.0067016, -0.0035162, 1444.87], [-0.0065878, -0.0033742, 1448.13], [-0.006443, -0.0032646, 1447.81], [-0.0062776, -0.0031896, 1440.39], [-0.0061077, -0.0031244, 1436.07], [-0.0059229, -0.0031113, 1438.98], [-0.0057441, -0.003091, 1435.39], [-0.0055782, -0.0030214, 1429.96], [-0.0054543, -0.0028835, 1428.91], [-0.0053045, -0.0027681, 1426.85], [-0.0051483, -0.0026581, 1413.84], [-0.0050439, -0.00251, 1407.79], [-0.0049287, -0.002363, 1404.78], [-0.0048294, -0.0022101, 1401.37], [-0.0047005, -0.0020769, 1402.74], [-0.0045663, -0.0019438, 1400.54], [-0.0044237, -0.0018216, 1405.04], [-0.0042772, -0.0017164, 1404.47], [-0.0041036, -0.0016608, 1405.13], [-0.0039242, -0.0016239, 1403.99], [-0.0037502, -0.0015539, 1401.43], [-0.0035686, -0.0015096, 1402.17], [-0.0034068, -0.0015959, 1398.91], [-0.0032922, -0.0017427, 1395.7], [-0.0031042, -0.0017789, 1390.58], [-0.0029322, -0.0017186, 1387.43], [-0.0027548, -0.0017786, 1389.44], [-0.0025821, -0.0018382, 1387.8], [-0.0024083, -0.0019122, 1381.11], [-0.002266, -0.0020258, 1376.06], [-0.0020886, -0.0020817, 1373.77], [-0.0019377, -0.0019816, 1366.43], [-0.0019141, -0.0017866, 1363.94], [-0.0018591, -0.0016111, 1363.39], [-0.0017243, -0.0014884, 1357.22], [-0.00166, -0.0013157, 1352.3], [-0.0016495, -0.0011346, 1349.0], [-0.0016574, -0.0009502, 1351.44], [-0.0014986, -0.0008535, 1346.38], [-0.0013171, -0.0008614, 1339.3], [-0.0011438, -0.0008135, 1335.38], [-0.0009744, -0.0007384, 1333.5], [-0.0009315, -0.0005575, 1327.86], [-0.0010089, -0.0003935, 1320.92], [-0.0009326, -0.0002252, 1321.01], [-0.0007875, -0.0001162, 1319.63], [-0.0006197, -3.3e-05, 1316.81], [-0.000432, -2.09e-05, 1314.0], [-0.0002455, -1.69e-05, 1311.3], [-5.92e-05, -2.4e-06, 1314.54], [5.96e-05, 0.0001428, 1313.61], [6.29e-05, 0.0003303, 1315.18], [0.0002504, 0.0003978, 1315.04], [0.0003775, 0.0002543, 1313.32], [0.0005155, 0.0001223, 1306.7], [0.0005579, -6.35e-05, 1304.57], [0.0006906, 7.29e-05, 1313.9]]], "left": -0.015666, "right": 0.0006906, "top": -0.0187495, "bottom": 0.0003978, "full": true, "heights": [1317.84, 1317.79, 1320.24, 1323.88, 1324.7, 1328.35, 1332.38, 1334.84, 1337.68, 1342.82, 1346.89, 1349.36, 1354.3, 1361.39, 1360.08, 1362.89, 1365.73, 1375.62, 1378.58, 1379.94, 1382.39, 1385.07, 1388.19, 1391.05, 1391.37, 1396.02, 1396.81, 1402.2, 1406.6, 1408.15, 1410.82, 1412.74, 1414.5, 1412.69, 1412.48, 1410.68, 1410.72, 1412.03, 1415.55, 1419.56, 1427.95, 1434.29, 1435.85, 1440.34, 1443.95, 1445.13, 1444.12, 1451.26, 1454.8, 1454.33, 1449.86, 1441.12, 1441.2, 1437.44, 1438.72, 1439.93, 1442.81, 1447.74, 1453.9, 1457.14, 1461.9, 1463.58, 1463.0, 1464.23, 1463.67, 1466.29, 1466.11, 1465.9, 1465.72, 1467.54, 1467.67, 1469.71, 1472.56, 1474.12, 1476.77, 1478.57, 1480.21, 1483.71, 1495.13, 1504.99, 1511.08, 1524.1, 1530.28, 1533.57, 1539.14, 1551.35, 1556.84, 1568.21, 1583.08, 1592.29, 1598.1, 1603.67, 1602.89, 1604.42, 1613.07, 1622.51, 1632.74, 1639.44, 1646.06, 1657.48, 1665.38, 1672.31, 1677.44, 1682.36, 1690.24, 1693.2, 1699.18, 1703.37, 1703.76, 1710.11, 1712.34, 1719.3, 1727.29, 1733.4, 1736.2, 1745.89, 1754.69, 1763.81, 1770.64, 1781.07, 1788.05, 1795.05, 1802.15, 1810.85, 1819.6, 1828.34, 1835.93, 1842.5, 1845.8, 1857.42, 1865.03, 1872.69, 1883.38, 1888.82, 1899.49, 1908.66, 1909.76, 1912.18, 1912.29, 1910.01, 1908.54, 1914.31, 1918.4, 1924.86, 1930.89, 1936.4, 1943.34, 1947.46, 1952.01, 1958.03, 1947.07, 1937.3, 1933.43, 1930.6, 1930.87, 1931.21, 1932.96, 1935.84, 1938.63, 1941.36, 1943.2, 1939.26, 1945.65, 1950.31, 1962.21, 1967.83, 1963.98, 1951.9, 1945.99, 1939.46, 1943.28, 1941.82, 1940.39, 1938.03, 1932.59, 1933.14, 1927.67, 1927.64, 1932.04, 1935.94, 1944.46, 1952.42, 1947.85, 1943.69, 1937.54, 1932.22, 1926.65, 1921.93, 1916.04, 1913.51, 1908.64, 1904.47, 1894.89, 1887.69, 1878.32, 1870.36, 1861.42, 1853.03, 1847.16, 1838.45, 1831.6, 1822.95, 1815.38, 1807.1, 1798.88, 1788.22, 1783.5, 1774.43, 1764.15, 1757.48, 1745.6, 1738.41, 1731.25, 1725.22, 1720.45, 1712.35, 1706.1, 1702.26, 1697.28, 1696.31, 1690.01, 1684.88, 1678.79, 1670.85, 1666.95, 1661.81, 1654.58, 1646.66, 1638.46, 1627.4, 1623.36, 1611.01, 1602.91, 1597.13, 1596.14, 1593.52, 1588.1, 1579.06, 1570.37, 1556.65, 1544.77, 1538.33, 1529.36, 1523.59, 1521.89, 1511.98, 1501.96, 1494.26, 1485.59, 1476.46, 1470.78, 1470.64, 1465.79, 1464.41, 1462.02, 1461.75, 1459.08, 1457.22, 1457.98, 1457.42, 1457.43, 1457.17, 1457.23, 1457.44, 1455.31, 1455.62, 1453.09, 1444.68, 1447.5, 1440.77, 1437.11, 1436.04, 1433.88, 1432.31, 1433.99, 1436.96, 1444.87, 1448.13, 1447.81, 1440.39, 1436.07, 1438.98, 1435.39, 1429.96, 1428.91, 1426.85, 1413.84, 1407.79, 1404.78, 1401.37, 1402.74, 1400.54, 1405.04, 1404.47, 1405.13, 1403.99, 1401.43, 1402.17, 1398.91, 1395.7, 1390.58, 1387.43, 1389.44, 1387.8, 1381.11, 1376.06, 1373.77, 1366.43, 1363.94, 1363.39, 1357.22, 1352.3, 1349.0, 1351.44, 1346.38, 1339.3, 1335.38, 1333.5, 1327.86, 1320.92, 1321.01, 1319.63, 1316.81, 1314.0, 1311.3, 1314.54, 1313.61, 1315.18, 1315.04, 1313.32, 1306.7, 1304.57, 1313.9], "distances": [0, 0.021146, 0.041303, 0.062956, 0.083298, 0.10404, 0.124336, 0.144683, 0.164996, 0.185687, 0.205797, 0.225864, 0.246157, 0.266352, 0.286749, 0.307471, 0.328486, 0.349191, 0.370503, 0.390604, 0.410622, 0.430948, 0.451859, 0.472044, 0.492427, 0.512793, 0.532866, 0.553179, 0.573332, 0.593884, 0.613897, 0.634573, 0.654958, 0.675896, 0.6962, 0.716988, 0.737357, 0.757567, 0.777649, 0.797944, 0.818255, 0.838487, 0.859785, 0.879955, 0.900417, 0.920407, 0.940918, 0.961249, 0.981283, 1.001528, 1.022201, 1.042354, 1.062593, 1.082671, 1.103601, 1.124122, 1.144195, 1.164245, 1.184792, 1.205263, 1.225888, 1.246144, 1.267509, 1.288326, 1.309211, 1.329555, 1.349676, 1.370301, 1.390819, 1.410856, 1.431281, 1.452118, 1.472278, 1.492345, 1.512317, 1.532902, 1.553009, 1.573402, 1.594296, 1.61497, 1.635018, 1.655545, 1.675866, 1.695937, 1.716296, 1.736556, 1.756752, 1.776879, 1.797104, 1.817518, 1.837534, 1.857681, 1.877908, 1.898678, 1.919009, 1.939803, 1.960876, 1.981489, 2.001734, 2.022268, 2.042523, 2.063349, 2.083999, 2.104036, 2.124295, 2.144515, 2.164643, 2.184724, 2.205065, 2.225145, 2.245167, 2.265393, 2.286347, 2.306394, 2.326637, 2.347204, 2.367819, 2.388268, 2.408688, 2.429407, 2.449688, 2.46981, 2.490011, 2.510254, 2.530703, 2.551085, 2.57253, 2.592575, 2.613032, 2.633153, 2.653292, 2.673563, 2.693992, 2.714046, 2.734547, 2.754704, 2.775585, 2.796429, 2.817705, 2.838589, 2.870972, 2.891141, 2.911522, 2.932097, 2.95224, 2.972596, 2.992696, 3.012764, 3.033799, 3.053875, 3.074004, 3.094074, 3.114756, 3.135656, 3.156414, 3.176534, 3.197098, 3.217584, 3.238128, 3.258874, 3.279501, 3.300473, 3.320825, 3.340921, 3.361451, 3.381552, 3.401694, 3.422016, 3.442066, 3.462103, 3.482586, 3.503695, 3.524022, 3.544064, 3.565295, 3.586243, 3.606881, 3.627295, 3.647848, 3.668162, 3.68838, 3.708544, 3.72952, 3.749717, 3.770278, 3.791506, 3.812064, 3.8325, 3.853037, 3.873193, 3.893793, 3.914143, 3.93482, 3.955326, 3.975863, 3.996034, 4.01626, 4.036403, 4.05668, 4.077115, 4.097527, 4.117831, 4.137972, 4.158178, 4.178377, 4.19926, 4.220257, 4.240571, 4.260591, 4.28078, 4.301613, 4.322134, 4.342436, 4.362711, 4.382773, 4.403231, 4.423545, 4.443566, 4.465164, 4.485677, 4.505874, 4.526034, 4.546749, 4.567372, 4.58805, 4.608631, 4.628769, 4.649664, 4.670454, 4.690531, 4.710619, 4.731549, 4.751893, 4.772099, 4.792927, 4.813689, 4.835303, 4.856237, 4.876275, 4.896355, 4.917554, 4.938105, 4.958329, 4.978477, 4.998802, 5.018813, 5.039249, 5.059555, 5.079683, 5.100083, 5.120295, 5.142066, 5.162658, 5.183015, 5.203163, 5.22326, 5.243797, 5.264282, 5.285055, 5.306222, 5.327267, 5.347324, 5.368545, 5.389245, 5.409684, 5.430296, 5.450392, 5.470678, 5.491523, 5.512232, 5.533103, 5.553157, 5.57355, 5.59423, 5.615054, 5.635516, 5.655612, 5.675838, 5.696034, 5.716224, 5.736463, 5.757062, 5.777071, 5.79707, 5.817689, 5.838717, 5.85996, 5.880107, 5.900877, 5.921145, 5.941753, 5.962769, 5.983649, 6.003704, 6.023976, 6.044341, 6.065197, 6.085976, 6.106366, 6.127069, 6.148357, 6.168628, 6.189452, 6.209764, 6.230766, 6.251013, 6.271698, 6.291827, 6.313663, 6.334122, 6.354385, 6.374875, 6.39505, 6.415566, 6.436241, 6.456446, 6.476434, 6.497035, 6.51771, 6.537871, 6.558418, 6.578592, 6.599424, 6.620339, 6.641074, 6.661858, 6.682721, 6.703567, 6.725728, 6.747037, 6.768273, 6.78946, 6.810626], "total": 6.810625510249442, "min": 1304.57, "max": 1967.83, "date": ""}],mountains=["./mountain1.png", "./mountain2.png"],photos=["./route1.png", "./route2.png"];
+let j=0,style=4,color=0,data=samples[0],product=1,example=0,uploadId=0;
+const imgs=mountains.map(src=>{const img=new Image();img.src=src;return img});
+const group=(id,i)=>[...$(id).children].forEach((b,n)=>b.setAttribute('aria-pressed',n===i));
+function draw(cv,k,c,ppm){
+ if(k!==4||j===2)return paint(cv,k,c,ppm);
+ cv.width=180*ppm;cv.height=120*ppm;const ctx=cv.getContext('2d'),img=imgs[example];
+ ctx.scale(cv.width/1200,cv.height/800);ctx.fillStyle='#f7f0de';ctx.fillRect(0,0,1200,800);
+ if(img.naturalWidth){let r=Math.min(1050/img.width,610/img.height);ctx.drawImage(img,600-img.width*r/2,390-img.height*r/2,img.width*r,img.height*r)}
+ ctx.fillStyle='#133b36';ctx.font='bold 31px sans-serif';ctx.fillText('FLG   /   0'+(example+1),53,67);
+ ctx.fillText(data.total.toFixed(2)+' KM    /    MAX '+Math.round(data.max)+' M',702,67,442);
+ ctx.font='22px sans-serif';ctx.fillText('国土地理院の標高タイルを加工  /  DEM10B',53,750);
+}
+function gallery(){
+ group('products',product);
+ const img=$('mock'),pos=example?[.04,.335,.636]:[.016,.341,.653];
+ img.src=photos[example];img.style.top='0';img.style.transform='translateY(-'+100*pos[product]+'%)';
+ $('productnote').textContent=(example?'見本 02':'見本 01')+'の記録を使ったAI生成の仕上がり見本です。上の図案の変更は写真には反映されません。';
+}
+function refresh(){
+ $('relief').src=mountains[example];$('caption').textContent=(example?'02　 /　6.81 km':'01　 /　20.81 km');
+ group('routes',j);group('colors',color);group('looks',style);
+ $('custom').hidden=style===4&&j!==2;$('rotate').hidden=style!==3;
+ $('gpxTrack').disabled=style===0||style===3;if($('gpxTrack').disabled)$('gpxTrack').checked=true;
+ $('gpxMax').disabled=data.max===null;$('gpxDate').disabled=!data.date;$('gpxDate').parentElement.style.display=j===2?'':'none';
+ $('explain').textContent=['軌跡の形を主役に。丸印は出発点と到着点です。','距離と最高標高を読みやすく。標高記録があればグラフも描きます。','歩いた順の標高グラフを、山並みとして重ねました。','歩いた線を標高に合わせて立ち上げた図です。側面は実際の山肌ではありません。','国土地理院の標高から描いた周囲の山肌と登山軌跡。自分の記録でも作れます。'][style];
+ $('summary').textContent=(j===2?'自分の記録':'見本 0'+(j+1))+'　/　'+data.total.toFixed(2)+' km'+(data.max===null?'':'　/　最高 '+Math.round(data.max)+' m');
+ [...$('looks').children].forEach((b,i)=>{
+ b.disabled=(i===2&&data.heights.length<2)||(i===3&&!data.full);
+ const cv=b.querySelector('canvas');cv.hidden=b.disabled||(i===4&&j===2&&!data.terrain);if(!cv.hidden)draw(cv,i,i===style?color:i%3,1);
+ });
+ if(j===2&&style===4)$('explain').textContent='国土地理院の標高タイルを加工。高さ1.3倍、等高線100m間隔。'+(data.terrain.partial?'欠測部分は空白です。':'');
+ draw($('main'),style,color,6);
+ for(const id of ['pouch','tray']){
+   const cv=$(id);cv.width=1080;cv.height=720;cv.getContext('2d').drawImage($('main'),0,0);
+ }
+ document.documentElement.style.setProperty('--fabric',style===4&&j!==2?'#f7f0de':palettes[color][1]);
+}
+function select(i){uploadId++;stopTerrain();j=example=i;data=samples[i];$('notice').textContent='';refresh();gallery()}
+$('swap').onclick=()=>{if(j===2){example=1-example;refresh();gallery()}else select(1-example)};
+['A 軌跡','B 登山記録','C 山並み','D 立体軌跡','E 立体地形'].forEach((label,i)=>{
+ const b=document.createElement('button');b.append(document.createElement('canvas'),label);$('looks').append(b);
+ b.onclick=()=>{
+ stopTerrain();
+ const apply=()=>{style=i;color=i%3;if(i<3){product=i;gallery()}refresh()};
+ if(i===4&&j===2&&!data.terrain){askTerrain(data,apply);$('demNote').scrollIntoView({block:'nearest'});}
+ else apply();
+ };
+});
+for(let i=0;i<3;i++){
+ $('products').children[i].onclick=()=>{product=i;gallery()};
+ $('colors').children[i].onclick=()=>{color=i;refresh()};
+ if(i<2)$('routes').children[i].onclick=()=>{select(i)};
+}
+$('custom').oninput=refresh;
+$('open').onclick=()=>$('upload').click();
+$('upload').onchange=async e=>{
+ let f=e.target.files[0];if(!f)return;stopTerrain();e.target.value='';const id=++uploadId;
+ try{
+ const result=await readTrail(f);if(id!==uploadId)return;
+ data=result;j=2;style=data.full?3:0;color=0;$('notice').textContent=data.full?'':'標高に欠測があるため立体軌跡は使えません。';refresh();
+ }catch(err){if(id!==uploadId)return;$('notice').textContent=err.message}
+};
+$('save').onclick=()=>{
+ const cv=document.createElement('canvas');draw(cv,style,color,16);
+ const a=document.createElement('a');a.download='FLG-'+('ABCDE'[style])+'.png';a.href=cv.toDataURL();a.click();cv.width=1;
+};
+imgs.forEach(im=>im.onload=refresh);refresh();gallery();
+
+document.querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>{
+ if(location.protocol==='file:'){$('transferError').textContent='単体プレビューでは商品への引き継ぎは使えません。テスト用URLから開いてください。';return}
+ const cv=document.createElement('canvas'),out=document.createElement('canvas');
+ try{
+  if(style===4&&j!==2&&!imgs[example].naturalWidth)throw Error();
+  const item=b.dataset.item,tray=item==='168876400',id=crypto.randomUUID();
+  draw(cv,style,color,14);
+  out.width=(tray?279:216)*13;out.height=(tray?216:140)*13;
+  const c=out.getContext('2d'),w=(tray?180:188)*13,h=w*2/3;
+  c.fillStyle=document.documentElement.style.getPropertyValue('--fabric');c.fillRect(0,0,out.width,out.height);
+  c.drawImage(cv,(out.width-w)/2,(out.height-h)/2+(tray?0:65),w,h);
+  sessionStorage.setItem('flg.trail',JSON.stringify({id,item,until:Date.now()+300000,png:out.toDataURL()}));
+  location.assign('../../?item='+item+'&gpxDesign='+id);
+ }catch{$('transferError').textContent='図案の読み込み後に再度お試しください。引き継げない場合はPNGを保存し、スタジオで画像を選んでください。'}
+ finally{cv.width=out.width=1}
+});
+
+</script></html>
