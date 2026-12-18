@@ -232,7 +232,12 @@
 #ridgeEditor .gpxFields,#ridgeEditor .gpxFields+p,#ridgeEditor #gpxPeakEdit,#ridgeEditor #gpxUse{display:none!important}
 #studio.ridge-mode>div:first-child,#studio.ridge-mode #productCard{min-width:0;grid-template-columns:minmax(0,1fr)}
 #ridgeEditor{scroll-margin-top:64px;min-width:0}
-#ridgeEditor #ridgeOpen,#ridgeEditor #gpxPick{background:#143e34;color:white;width:100%;font-size:16px;margin:10px 0}
+#ridgeActions>:not(#ridgeButtons),#ridgeDirect{display:none}
+#ridgeEditor #ridgeActions>strong,#ridgeEditor #ridgeDirect,#ridgeEditor #ridgeActions>p{display:block}
+#ridgeEditor #ridgeActions>#ridgePreviewColors{display:flex}
+#ridgeButtons{display:grid;gap:7px}
+#ridgeEditor #ridgeButtons{grid-template-columns:1fr 1fr}
+#ridgeEditor #gpxPick{background:#143e34;color:white;width:100%;font-size:16px;margin:10px 0}
 #gpxStudio{border:1px solid #cadbd6;border-radius:14px;margin:12px 0;padding:12px;background:#f5f9f6;color:#123d38}
 #gpxStudio [hidden],#gpxStudio[hidden]{display:none!important}
 #gpxStudio summary{font-weight:700;cursor:pointer;font-size:15px}
@@ -381,10 +386,10 @@
     <section class="card" id="ridgeEditor" hidden>
       <h2><span class="num">2</span>RIDGE 96 を作る</h2>
       <strong>96 mm角 ｜ 起伏 C</strong>
-      <p style="margin-bottom:6px">模型の色</p>
-      <div id="ridgeColors" role="group" aria-label="模型の色" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+      <p style="margin-bottom:6px">フィラメントの色</p>
+      <div id="ridgeColors" role="group" aria-label="フィラメントの色" style="display:flex;flex-wrap:wrap;gap:6px"></div>
       <p>2,490円（税込・送料込み）</p>
-      <p class="small">登山記録から地形と軌跡を立体にします。範囲を調整し、模型を回して確認してから入稿してください。最高標高などの数値は模型には刻印されません。登山記録は下書きに保存されません。</p>
+      <p class="small">登山記録から地形と軌跡を立体にします。範囲と色を選び、入稿へ進んでください。立体模型は回して確認できます。最高標高などの数値は模型には刻印されません。登山記録は下書きに保存されません。</p>
     </section>
     <section class="card" id="designCard">
       <h2><span class="num">2</span>画像と文字を配置する</h2>
@@ -416,9 +421,17 @@
 <button id="demCancel" type="button">やめる</button>
 </div>
           <button type="button" id="ridgeArea" hidden>印刷範囲を変更</button>
-          <button type="button" id="ridgeOpen" aria-haspopup="dialog" hidden>立体模型 RIDGE を見る・入稿へ</button>
           <p id="ridgeMissing" class="small" hidden>標高に欠測があるため、このコースではRIDGE 96・144・192を試せません。</p>
           <canvas id="gpxPreview" aria-label="選択中のデザイン"></canvas>
+          <section id="ridgeActions" hidden style="margin:12px 0">
+            <strong style="font-size:14px">フィラメントの色　<span id="ridgeSelectedColor" aria-live="polite"></span></strong>
+            <div id="ridgePreviewColors" role="group" aria-label="フィラメントの色" style="flex-wrap:wrap;gap:5px;margin:7px 0 12px"></div>
+            <div id="ridgeButtons">
+              <button type="button" id="ridgeOpen" aria-haspopup="dialog" style="border:1px solid #143e34;background:white;color:#143e34;font-size:14px;min-height:48px">立体模型を見る</button>
+              <button type="button" id="ridgeDirect" aria-haspopup="dialog" style="background:#143e34;color:white;font-size:14px;min-height:48px">入稿へ進む</button>
+            </div>
+            <p class="small" id="ridgeDirectHint" role="status" style="margin:6px 0">RIDGE 96・起伏 C の内容を確認します。ここでは送信されません。</p>
+          </section>
           <div id="gpxViewE" hidden>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><label for="terrainAngle">見る角度　<output id="terrainDegrees" for="terrainAngle">0°</output></label><button id="terrainDefault" type="button" style="width:auto;margin:0;padding:6px 12px">角度を戻す</button></div>
             <input aria-label="立体地形の見る角度" id="terrainAngle" min="-180" max="180" step="1" type="range" value="0" style="display:block;width:100%;height:36px;accent-color:#123e38">
@@ -1017,7 +1030,7 @@ const PRODUCTS = [
   },
 ];
 
-const ridgeIndex=PRODUCTS.push({id:'RIDGE96',oldIds:['169956002'],name:'RIDGE 96',price:2490,thumb:'assets/thumbs/ridge96.jpg'})-1;
+const ridgeIndex=PRODUCTS.push({id:'RIDGE96',oldIds:['169956002'],name:'立体模型 RIDGE 96',price:2490,thumb:'assets/thumbs/ridge96.jpg'})-1;
 let ridgeOnly=false;
 const gpxAnchor=document.createComment('TRAIL GRAPH');
 document.getElementById('gpxStudio').before(gpxAnchor);
@@ -4480,6 +4493,8 @@ const routeStudio = (() => {
   }
   function peakInvalid(){return !!data&&!panel.hidden&&!ridgeOnly&&peakValue()===null;}
   function syncPlacement(){
+    $('ridgeDirect').disabled=!window.RIDGE_ORDER_ENABLED||!$('demNote').hidden;
+    $('ridgeOpen').disabled=!$('demNote').hidden;
     $('gpxUse').disabled=!!placing||!$('demNote').hidden||peakInvalid();
     const message=peakBlock(),applied=placedPeak();
     $('gpxPeakPending').hidden=!message;
@@ -5011,7 +5026,8 @@ const routeStudio = (() => {
     if(!data||panel.hidden)return;
     result.textContent='';
     $('ridgeArea').hidden=style!==4;
-    $('ridgeOpen').hidden=style!==4||!data.terrain||data.terrain.partial;
+    $('ridgeActions').hidden=style!==4||!data.terrain||data.terrain.partial;
+    $('ridgeDirectHint').textContent=window.RIDGE_ORDER_ENABLED?'RIDGE 96・起伏 C の内容を確認します。ここでは送信されません。':'入稿受付は準備中です。';
     $('ridgeMissing').hidden=style!==4||!data.terrain?.partial;
     if(style!==4)closeRidge();
     const three=style===3;
@@ -5065,15 +5081,25 @@ const routeStudio = (() => {
     if(!data||style!==4)return;
     askTerrain(data,refresh,true);$('demNote').scrollIntoView({block:'nearest'});
   };
+  $('ridgeDirect').onclick=async()=>{
+    const terrain=data?.terrain;
+    if(!ridgeOnly||!window.RIDGE_ORDER_ENABLED||style!==4||!terrain||terrain.partial||!$('demNote').hidden)return;
+    const hint=$('ridgeDirectHint');
+    try{
+      const {reviewDirect}=await import('./ridge-order.mjs?v=96direct2');
+      if(!ridgeOnly||terrain!==data?.terrain||style!==4||!$('demNote').hidden||panel.hidden||ridgeDialog.open)return;
+      reviewDirect(ridgeGrid(terrain));
+    }catch(err){hint.textContent=err.message.includes('軌跡のある範囲')?err.message:'確認画面を開けませんでした。もう一度お試しください。';}
+  };
   $('ridgeOpen').onclick=async()=>{
     if(!$('demNote').hidden){$('demNote').scrollIntoView({block:'nearest'});return;}
     const terrain=data?.terrain;
     if(style!==4||!terrain||terrain.partial||ridgeDialog.open)return;
     const host=document.createElement('div');
     ridgeContent.replaceChildren('立体模型を読み込み中…',host);
-    ridgeDialog.showModal();
+    ridgeDialog.showModal();ridgeDialog.scrollTop=0;
     try{
-      const {mountRidge}=await import('./ridge96.js?v=96colors1');
+      const {mountRidge}=await import('./ridge96.js?v=96direct2');
       if(!host.isConnected||!ridgeDialog.open)return;
       ridgeContent.replaceChildren(host);
       await mountRidge(host,ridgeGrid(terrain));
@@ -5248,6 +5274,6 @@ receiveTrail();
 window.RIDGE_ORDER_ENABLED = location.origin === 'https://flg-gear.github.io'
   && /^\/jibunno-studio\/(?:index\.html)?$/.test(location.pathname);
 </script>
-<script type="module" src="./ridge-order.mjs?v=96colors1"></script>
+<script type="module" src="./ridge-order.mjs?v=96direct2"></script>
 </body>
 </html>

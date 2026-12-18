@@ -1,7 +1,8 @@
-import {colors,currentColor,colorPicker} from './ridge-colors.mjs?v=96colors1';
-import {meshGrid,makeExport} from './ridge-export.mjs?v=96colors1';
+import {colors,currentColor,colorPicker} from './ridge-colors.mjs?v=96direct2';
+import {ridgeGeometry,makeExport} from './ridge-export.mjs?v=96direct2';
 import * as T from 'three';
-export function mountRidge(host,{n,heights,tracks}){
+import {reviewRidge} from './ridge-order.mjs?v=96direct2';
+export function mountRidge(host,grid){
  const root=host.attachShadow({mode:'open'});
  root.innerHTML=`<style>
  :host{display:block;color:#133e38;font:14px/1.65 system-ui;text-align:left}
@@ -10,7 +11,7 @@ export function mountRidge(host,{n,heights,tracks}){
  button{font:inherit;color:inherit;background:transparent;border:1px solid #aac1b9;border-radius:10px;padding:8px 0}
  button[aria-pressed=true]{color:white;background:#123e38;border-color:#123e38}
  output{display:block;font-weight:bold;font-size:15px}small{display:block;margin-top:8px;color:#50665d}
- </style><canvas aria-label="山の模型をドラッグで回転"></canvas><small>模型の色</small><div id="modelColors" role="group" aria-label="模型の色" style="display:flex;flex-wrap:wrap;gap:5px"></div><small>ドラッグで回転　／　サイズを選択</small><nav aria-label="一辺の長さ（mm）" style="grid-template-columns:repeat(3,1fr)"></nav><small>起伏の強さ</small><nav aria-label="起伏の強さ"></nav><output aria-live="polite"></output> <button type="button" id="ridgePrepare" style="width:100%;font-weight:bold;padding:12px">この地形で入稿へ</button>
+ </style><div style="position:sticky;top:0;background:#f5f9f6;padding:4px 0 8px;z-index:1"><button type="button" id="ridgePrepare" style="width:100%;font-size:16px;font-weight:bold;padding:12px">入稿へ進む</button></div><canvas aria-label="山の模型をドラッグで回転"></canvas><small>フィラメントの色</small><div id="modelColors" role="group" aria-label="フィラメントの色" style="display:flex;flex-wrap:wrap;gap:5px"></div><small>ドラッグで回転　／　サイズを選択</small><nav aria-label="一辺の長さ（mm）" style="grid-template-columns:repeat(3,1fr)"></nav><small>起伏の強さ</small><nav aria-label="起伏の強さ"></nav><output aria-live="polite"></output>
  <small id="ridgeHint" aria-live="polite"></small><small>各サイズのAを基準に起伏を調整。画面では模型を同じ幅で表示します。</small>
  <section><p><strong>RIDGE 96　起伏 C</strong><br>軌跡も地形と同じ色で盛り上げます。ほかのサイズと起伏は見本です。</p>
  <p>元のGPX・FIT、緯度経度、日時は添付しません。形状から場所を推測できるため、範囲を確認してください。</p>
@@ -25,12 +26,7 @@ export function mountRidge(host,{n,heights,tracks}){
  scene.background=new T.Color(0xe6ebe4);
  const light=new T.DirectionalLight(0xfff4dc,2.5);
  light.position.set(-90,-20,75); scene.add(light,new T.AmbientLight(0xeefaff,1.1));
- const map=document.createElement('canvas');map.width=map.height=n;
- const ctx=map.getContext('2d');ctx.lineWidth=3.75;ctx.lineJoin=ctx.lineCap='round';
- for(const seg of tracks){ctx.beginPath();for(const [x,y] of seg)ctx.lineTo(x+.5,y+.5);ctx.stroke()}
- const mask=ctx.getImageData(0,0,n,n).data;
- const lo=Math.min(...heights),range=Math.max(...heights)-lo;
- const geom=new T.BufferGeometry(),{pts,indices}=meshGrid(n);
+ const geom=new T.BufferGeometry(),{pts,indices,eligibleTrack,shape}=ridgeGeometry(grid);
  const pos=new T.Float32BufferAttribute(pts,3);
  geom.setAttribute('position',pos);geom.setIndex(indices);
  const mat=new T.MeshStandardMaterial({color:colors[currentColor],flatShading:true});
@@ -48,7 +44,6 @@ export function mountRidge(host,{n,heights,tracks}){
   yaw-=e.movementX*.012;pitch=Math.max(.12,Math.min(1.5,pitch+e.movementY*.01));draw();
  };
  const prepare=root.querySelector('#ridgePrepare'),hint=root.querySelector('#ridgeHint');
- const eligibleTrack=tracks.some(seg=>seg.length>1&&seg.some(([x,y])=>x!==seg[0][0]||y!==seg[0][1]))&&mask.some((v,i)=>i%4===3&&v>0);
  const [sizes,nav]=root.querySelectorAll('nav');
  let width=96,selected;
  for(const size of [96,144,192]){
@@ -66,18 +61,14 @@ export function mountRidge(host,{n,heights,tracks}){
    window.dispatchEvent(new CustomEvent('ridge-reset'));
    selected=btn;
    const open=window.RIDGE_ORDER_ENABLED===true;
-   prepare.textContent=open?'この地形で入稿へ':'入稿受付は準備中です';
+   prepare.textContent=open?'入稿へ進む':'入稿受付は準備中です';
    prepare.disabled=!open||!eligibleTrack||width!==96||i!==2;
    prepare.style.background=prepare.disabled?'#e3e7e5':'#123e38';
    prepare.style.color=prepare.disabled?'#59635f':'white';
    hint.textContent=!open?'現在は立体プレビューのみご利用いただけます。':!eligibleTrack?'軌跡のある範囲を選んでください。':prepare.disabled?'この設定は見本です。入稿には96 mm・Cを選んでください。':'次に内容を確認します。ここでは送信・注文されません。';
    status.textContent='保存操作で送信・注文は行われません。';
    for(const b of nav.children)b.setAttribute('aria-pressed',String(btn===b));
-   let max=0;
-   heights.forEach((h,a)=>{
-    const z=2+(range>0?14*factor*width/96*(h-lo)/range:0)+1.1*mask[a*4+3]/255;
-    pos.setZ(a,z*96/width);max=Math.max(max,z);
-   });
+   const max=shape(pos.array,width,factor);
    pos.needsUpdate=true;geom.computeBoundingSphere();draw();
    const mm=Math.round(max*10)/10;
    root.querySelector('output').textContent='模型の高さ　約'+mm.toFixed(1)+' mm';
@@ -86,11 +77,7 @@ export function mountRidge(host,{n,heights,tracks}){
  prepare.onclick=()=>{
   if(width!==96||selected!==nav.children[2]||!eligibleTrack||!host.isConnected||prepare.disabled)return;
   try{
-   const {data,info}=makeExport(pos.array,indices,width,2);
-   const stl=new Blob([data],{type:'model/stl'});
-   const meta={...info,color:currentColor,material:'PLA+',routeIncluded:true};
-   host.closest('dialog')?.close();
-   window.dispatchEvent(new CustomEvent('ridge-ready',{detail:{stl,meta}}));
+   reviewRidge(pos.array,indices,()=>host.closest('dialog')?.close());
   }catch{hint.textContent='形状を作成できませんでした。印刷範囲を確認してください。'}
  };
  const status=root.querySelector('[role=status]');

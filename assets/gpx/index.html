@@ -497,7 +497,7 @@ const $=id=>document.getElementById(id),state={product:{shape:'flat',finish:{x:0
       cancelFetch();plan=null;
       try{
         plan=planTerrain(view,box);
-        info.textContent='一辺 約'+(plan.N*plan.metres/1000).toFixed(2)+' km ／ 地図 '+plan.tiles.length+' 区画';
+        info.textContent='一辺 約'+(plan.N*plan.metres/1000).toFixed(2)+' km';
       }catch(e){info.textContent=e.message;}
     }
     let drag;

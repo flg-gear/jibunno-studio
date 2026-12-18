@@ -1,5 +1,25 @@
-import {colorPicker,validColor} from './ridge-colors.mjs?v=96colors1';
+import {ridgeGeometry,makeExport} from './ridge-export.mjs?v=96direct2';
+import {colorPicker,validColor,currentColor} from './ridge-colors.mjs?v=96direct2';
 colorPicker(document.getElementById('ridgeColors'));
+colorPicker(document.getElementById('ridgePreviewColors'));
+function showSelectedColor(){document.getElementById('ridgeSelectedColor').textContent=currentColor;}
+window.addEventListener('ridge-color',showSelectedColor);
+showSelectedColor();
+export function reviewDirect(grid){
+ const {pts,indices,eligibleTrack,shape}=ridgeGeometry(grid);
+ if(!eligibleTrack)throw Error('軌跡のある範囲を選んでください。');
+ const vertices=Float32Array.from(pts);
+ shape(vertices,96,2);
+ reviewRidge(vertices,indices);
+}
+export function reviewRidge(vertices,indices,closeModel){
+ if(!window.RIDGE_ORDER_ENABLED||busy||dialog.open)return;
+ const {data,info}=makeExport(vertices,indices,96,2);
+ const stl=new Blob([data],{type:'model/stl'});
+ const meta={...info,color:currentColor,material:'PLA+',routeIncluded:true};
+ closeModel?.();
+ window.dispatchEvent(new CustomEvent('ridge-ready',{detail:{stl,meta}}));
+}
 const local=['127.0.0.1','localhost'].includes(location.hostname);
 const dialog=document.createElement('dialog');document.body.append(dialog);
 const root=dialog.appendChild(document.createElement('div')).attachShadow({mode:'open'});
@@ -28,7 +48,7 @@ async function send(){
  try{
  let result;
  if(local){let f=new FormData();f.append('stl',job.stl,'ridge.stl');f.append('meta',JSON.stringify(job.meta));const r=await fetch('/api/ridge',{method:'POST',body:f});result=await r.json();if(!r.ok||result.item!==item||!/^RG-[A-Z0-9]{12}$/.test(result.id))throw Error(result.error||'受付に失敗しました。')}
- else{if(location.origin!=='https://flg-gear.github.io' || !window.RIDGE_ORDER_ENABLED)throw Error('現在は受付準備中です。');const {sendProduction}=await import('./ridge-gas.mjs?v=96colors1');receipt ||= makeReceipt();result=await sendProduction(job,receipt,ENDPOINT);if(result.id!==receipt)throw Error('受付番号を確認できませんでした。')}
+ else{if(location.origin!=='https://flg-gear.github.io' || !window.RIDGE_ORDER_ENABLED)throw Error('現在は受付準備中です。');const {sendProduction}=await import('./ridge-gas.mjs?v=96direct2');receipt ||= makeReceipt();result=await sendProduction(job,receipt,ENDPOINT);if(result.id!==receipt)throw Error('受付番号を確認できませんでした。')}
  if(version!==rev)return;receipt=result.id;confirmed=true;paint();dialog.scrollTop=0;
  }catch(e){if(version===rev){q('[role=status]').textContent='入稿できませんでした。'+e.message;q('.back').disabled=false;q('#send').disabled=false;q('input').disabled=false}}
  finally{busy=false}

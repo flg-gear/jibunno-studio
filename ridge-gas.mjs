@@ -1,6 +1,6 @@
-import {validColor} from './ridge-colors.mjs?v=96colors1';
+import {validColor} from './ridge-colors.mjs?v=96direct2';
 // RGB24 is a digital height field. No GPX, customer filename, or location metadata.
-import {meshGrid} from './ridge-export.mjs?v=96colors1';
+import {meshGrid} from './ridge-export.mjs?v=96direct2';
 const N=241, COUNT=118080, SCALE=100000;
 export async function ridgePayload({stl,meta},receipt){
   if(!validColor(meta?.color)||!/^JB-\d{4}-[A-Z2-9]{4}$/.test(receipt)||meta?.model!=='RIDGE-96-C'||meta.routeIncluded!==true||
