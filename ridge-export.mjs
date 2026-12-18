@@ -26,7 +26,7 @@ export function makeExport(positions,indices,width,level){
  const name='RIDGE-'+width+'-'+'ABCD'[level];
  const count=indices.length/3;
  const data=new ArrayBuffer(84+50*count),v=new DataView(data);
- new Uint8Array(data).set(new TextEncoder().encode(name+' mm | processed GSI elevation tiles'));
+ new Uint8Array(data).set(new TextEncoder().encode(name+' mm'));
  v.setUint32(80,count,true);
  const xyz=Float32Array.from(positions,p=>p*width/96);
  let height=0,off=84;
@@ -42,6 +42,6 @@ export function makeExport(positions,indices,width,level){
   for(const p of [a,b,c]){put(xyz[p]);put(xyz[p+1]);put(xyz[p+2])}
   off+=2;
  }
- const info={model:name,unit:'mm',width,depth:width,height:+height.toFixed(5),reliefFactor:factor,baseThickness:2,routeReliefMax:1.1,triangles:count,source:'地理院タイル（標高タイル）を加工',sourceURL:'https://maps.gsi.go.jp/development/ichiran.html'};
+ const info={model:name,unit:'mm',width,depth:width,height:+height.toFixed(5),reliefFactor:factor,baseThickness:2,routeReliefMax:1.1,triangles:count};
  return {name,data,info};
 }

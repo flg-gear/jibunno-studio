@@ -258,7 +258,7 @@
     <strong id="ridgeTitle">RIDGE　地形と軌跡を立体に</strong>
     <button type="button" id="ridgeClose" style="width:auto;min-height:44px">閉じる</button>
   </div>
-  <p class="small">入稿できるのは96 mm・起伏 C・オリーブのみです。布製品とは別に手続きします。</p>
+  <p class="small">入稿できるのは96 mm・起伏 Cのみです。布製品とは別に手続きします。</p>
   <div id="ridgeContent"></div>
 </dialog>
 <header class="topbar">
@@ -380,7 +380,9 @@
 
     <section class="card" id="ridgeEditor" hidden>
       <h2><span class="num">2</span>RIDGE 96 を作る</h2>
-      <strong>オリーブ ｜ 96 mm角 ｜ 起伏 C</strong>
+      <strong>96 mm角 ｜ 起伏 C</strong>
+      <p style="margin-bottom:6px">模型の色</p>
+      <div id="ridgeColors" role="group" aria-label="模型の色" style="display:flex;flex-wrap:wrap;gap:6px"></div>
       <p>2,490円（税込・送料込み）</p>
       <p class="small">登山記録から地形と軌跡を立体にします。範囲を調整し、模型を回して確認してから入稿してください。登山記録は下書きに保存されません。</p>
     </section>
@@ -413,7 +415,6 @@
 <button id="demStart" hidden type="button">再試行</button>
 <button id="demCancel" type="button">やめる</button>
 </div>
-<p id="demLegend" class="small" hidden></p>
           <button type="button" id="ridgeArea" hidden>印刷範囲を変更</button>
           <button type="button" id="ridgeOpen" aria-haspopup="dialog" hidden>立体模型 RIDGE を見る・入稿へ</button>
           <p id="ridgeMissing" class="small" hidden>標高に欠測があるため、このコースではRIDGE 96・144・192を試せません。</p>
@@ -597,6 +598,7 @@
 <footer class="foot">
   <svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><g fill="currentColor"><path d="M20 6h58v50l-8 1.4V14H28v45.6L20 61z"/><path d="M16 96l4-37 50-9 2 46z"/><path d="M70 50l17 33-15 13z"/><rect x="63" y="1" width="7" height="15" rx="3.5"/></g></svg>
   <p>ジブンノ・シリーズ by FLG ― DIGITAL CRAFT × ANALOG CRAFT<br><a href="https://shop.flg-gear.jp/" target="_top">shop.flg-gear.jp</a></p>
+  <p><a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">地形の出典　地理院タイルを加工</a></p>
 </footer>
 
 <script src="parts-rules.js?v=202612151830_sidetab"></script>
@@ -4520,7 +4522,7 @@ const routeStudio = (() => {
     const date=[...new Set(days.map(t=>dayFmt.format(t).replaceAll('-','.')))].join(' – ');
     return {lat0,lon0,full:heights.length===count,parts,left,right,top,bottom,heights,distances,total,min,max,date};
   }
-  // GSI DEM10B: Web Mercator tile pixels, elevation in metres.
+  // Web Mercator tile pixels, elevation in metres.
   // Normalized Web Mercator coordinates, shared by the overview and DEM planner.
   function terrainOverview(d){
     const cos=Math.cos(d.lat0*Math.PI/180);
@@ -4690,9 +4692,6 @@ const routeStudio = (() => {
     c.restore();c.fillStyle=ink;c.font='bold 32px sans-serif';c.textBaseline='top';
     c.fillText(date,65,58,572);
     c.textAlign='right';c.fillText([km&&km+' KM',high&&'MAX '+high].filter(Boolean).join('   /   '),1135,58,470);
-    if(forPrint)return;
-    c.textAlign='left';c.font='23px sans-serif';c.fillText('地理院タイル（標高タイル）を加工　/　DEM10B',65,709,720);
-    c.fillText('標高差 ×1.3',955,709,180);
   }
   let demJob=null,demDelay=0;
   function stopTerrain(){
@@ -4749,7 +4748,7 @@ const routeStudio = (() => {
       try{
         plan=planTerrain(view,box);start.disabled=false;
         if(!opening||!editing)demDelay=setTimeout(()=>{if(!drag)start.click();},opening?0:400);
-        info.textContent='一辺 約'+(plan.N*plan.metres/1000).toFixed(2)+' km ／ 地図 '+plan.tiles.length+' 区画';
+        info.textContent='一辺 約'+(plan.N*plan.metres/1000).toFixed(2)+' km';
       }catch(e){info.textContent=e.message;}
     }
     let opening=true,drag;
@@ -4888,7 +4887,7 @@ const routeStudio = (() => {
         c.beginPath();c.moveTo(...top);c.lineTo(...end);c.lineWidth=8;c.strokeStyle=accent;c.stroke();
       }
       for(const v of edges){c.beginPath();c.arc(...pos(v,v.head),11,0,Math.PI*2);c.fillStyle=ink;c.fill();c.lineWidth=3;c.strokeStyle=bg;c.stroke();}
-      text(date||'TRAIL',68,66,32);text('3D    '+ex+'×',955,66,32,ink,176);
+      text(date||'TRAIL',68,66,32);
       text(km?km+' KM':'',68,680,46);text(high?'MAX   '+high:'',835,687,33,ink,300);
       return;
     }else{
@@ -4918,12 +4917,10 @@ const routeStudio = (() => {
   function refresh(){
     if(!data||panel.hidden)return;
     result.textContent='';
-    $('demLegend').hidden=style!==4;
     $('ridgeArea').hidden=style!==4;
     $('ridgeOpen').hidden=style!==4||!data.terrain||data.terrain.partial;
     $('ridgeMissing').hidden=style!==4||!data.terrain?.partial;
     if(style!==4)closeRidge();
-    $('demLegend').innerHTML='<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">地理院タイル（標高タイル）を加工</a>。高さ1.3倍、等高線100m間隔。軌跡は見やすく山肌に重ねています。'+(data.terrain?.partial?'標高のない箇所は空白です。':'');
     const three=style===3;
     $('gpx3d').hidden=!three;
     $('gpxViewE').hidden=style!==4||!data.terrain;
@@ -4980,7 +4977,7 @@ const routeStudio = (() => {
     ridgeContent.replaceChildren('立体模型を読み込み中…',host);
     ridgeDialog.showModal();
     try{
-      const {mountRidge}=await import('./ridge96.js?v=96c1');
+      const {mountRidge}=await import('./ridge96.js?v=96colors1');
       if(!host.isConnected||!ridgeDialog.open)return;
       ridgeContent.replaceChildren(host);
       await mountRidge(host,ridgeGrid(terrain));
@@ -5047,7 +5044,7 @@ const routeStudio = (() => {
       status.textContent='軌跡を読み込み中…';
       const result=await readTrail(f);if(id!==request)return;
       data=result;style=0;color=0;
-      status.textContent=data.total.toFixed(2)+' km　'+(data.max===null?'標高なし':'最高 '+Math.round(data.max)+' m')+(data.full?'':'　標高の欠測があるためDは使えません。Eは標高タイルから作れます。');
+      status.textContent=data.total.toFixed(2)+' km　'+(data.max===null?'標高なし':'記録上の最高 '+Math.round(data.max)+' m')+(data.full?'':'　標高の欠測があるためDは使えません。Eは利用できます。');
       $('gpxEdit').hidden=false;refresh();$('gpxStyles').children[4].click();
     }catch(err){if(id!==request)return;reset();status.textContent=err.message;}
   };
@@ -5144,6 +5141,6 @@ receiveTrail();
 window.RIDGE_ORDER_ENABLED = location.origin === 'https://flg-gear.github.io'
   && /^\/jibunno-studio\/(?:index\.html)?$/.test(location.pathname);
 </script>
-<script type="module" src="./ridge-order.mjs"></script>
+<script type="module" src="./ridge-order.mjs?v=96colors1"></script>
 </body>
 </html>

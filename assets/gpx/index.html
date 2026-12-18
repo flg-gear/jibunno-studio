@@ -58,7 +58,7 @@ footer{border-top:1px solid #b9c2b8;padding:24px 0 40px}#notice{color:#973518}bu
 <p>スマホに残した軌跡を、ポーチや巾着、ケースなどにプリント。歩いた日の記憶を、次の山へ。</p>
 <a href="#try" class="cta">自分の軌跡で試す　↓</a></div>
 <figure><img id="relief" alt="標高データから描いた山並みと、朱色で重ねた登山軌跡"><figcaption><span id="caption"></span><button id="swap">別の山を見る →</button></figcaption>
-<div style="font-size:11px;color:#c5dcd2;margin-top:6px"><a href="https://maps.gsi.go.jp/development/ichiran.html" style="color:inherit">地理院タイル（標高タイル）</a>を加工。高さは1.3倍、等高線は100m間隔。</div></figure></section></div>
+</figure></section></div>
 <section id="try"><span class="tag">01　 /　 TRAIL GRAPH</span><h2>軌跡から、柄を選ぶ。</h2>
 <p>見本を切り替えるか、ご自身のGPX・FITを選んでください。コースの形も標高のグラフも、記録に合わせて変わります。</p>
 <div class="howgpx" id="get-gpx">
@@ -69,7 +69,7 @@ footer{border-top:1px solid #b9c2b8;padding:24px 0 40px}#notice{color:#973518}bu
 <details><summary>Garmin GPSウォッチ</summary><p>時計の記録をGarmin Connectに同期 → パソコンのブラウザでGarmin Connectを開く →「アクティビティ」→「すべてのアクティビティ」→ 歩いた記録を選ぶ → 歯車から「GPXにエクスポート」を選びます。</p><p>「オリジナルをエクスポート」で取得した .fit も直接使えます。ZIPの場合は「ファイル」アプリでタップして展開し、中の .fit を選びます。GPSを記録した屋外アクティビティが対象です。TCXには対応していません。</p><a href="https://support.garmin.com/en-US/?faq=W1TvTPW8JZ6LfJSfK512Q8" target="_blank" rel="noopener noreferrer">Garmin公式ヘルプ（英語） ↗</a></details>
 <p><b>iPhoneで図案にする</b><br>共有画面で「ファイルに保存」を選ぶか、「ファイル」アプリの「ダウンロード」を確認。パソコンで取得した場合はiCloud Driveなどに保存します。</p>
 <p>このページの「＋ 自分のGPX・FIT」から .gpx または .fit（10MB以内）を選んでください。自宅付近など、見せたくない区間が含まれていないかご確認ください。</p></div>
-<p id="terrainPrivacy">ファイルを選ぶと、Eの立体地形を自動で作ります。選択時と範囲変更時に、標高データの配信先（地理院タイル）へ地図の区画番号だけを送るため、登山エリアが伝わります。原本・軌跡の座標・記録日時は送りません。</p>
+<p id="terrainPrivacy">ファイルを選ぶと、Eの立体地形を自動で作ります。選択時と範囲変更時に、標高データの配信先へ地図の区画番号だけを送るため、登山エリアが伝わります。原本・軌跡の座標・記録日時は送りません。</p>
 <div class="options" id="routes"><button>見本 01</button><button>見本 02</button><button id="open" aria-describedby="terrainPrivacy">＋ 自分のGPX・FIT</button></div>
 <input id="upload" type="file" hidden><div id="notice" role="status"></div>
 <div class="lab"><div class="stage"><canvas id="main" aria-label="選択中の図案"></canvas><div id="terrainRotation" hidden>
@@ -114,7 +114,7 @@ footer{border-top:1px solid #b9c2b8;padding:24px 0 40px}#notice{color:#973518}bu
 <section id="guide"><span class="tag">03　 /　 HOW TO</span><h2>登山記録を、手元に。</h2>
 <div class="step"><div><strong>01</strong><h3>記録を選ぶ</h3><a href="#get-gpx">GPX・FITの入手方法を見る ↑</a></div><div><strong>02</strong><h3>柄をつくる</h3>軌跡や立体地形から好きな図案を選び、色や表示項目を調整します。</div><div><strong>03</strong><h3>商品を選ぶ</h3>商品とサイズを選ぶと、形に合わせて柄を自動で配置します。</div><div><strong>04</strong><h3>仕上げて入稿</h3>パーツの色と仕上がりを確認して入稿し、受付番号を使ってショップで注文します。</div></div>
 <a class="cta" href="#try">図案を作ってみる　↑</a></section>
-<footer class="note">FLG　/　ジブンノ・シリーズ　　ご注文の前にスタジオで仕上がりをご確認ください。<br>地形図は<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル（標高タイル）</a>を加工して作成。軌跡は登山記録から投影したイメージで、登山用地図には使えません。</footer>
+<footer class="note">FLG　/　ジブンノ・シリーズ　　ご注文の前にスタジオで仕上がりをご確認ください。<br><a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>を加工。軌跡は登山記録から投影したイメージで、登山用地図には使えません。</footer>
 <script>
 const $=id=>document.getElementById(id),state={product:{shape:'flat',finish:{x:0,y:0,w:180,h:120}}},curSide=()=>({w:180,h:120});
 
@@ -406,9 +406,6 @@ const $=id=>document.getElementById(id),state={product:{shape:'flat',finish:{x:0
     c.restore();c.fillStyle=ink;c.font='bold 32px sans-serif';c.textBaseline='top';
     c.fillText(date,65,58,572);
     c.textAlign='right';c.fillText([km&&km+' KM',high&&'MAX '+high].filter(Boolean).join('   /   '),1135,58,470);
-    if(forPrint)return;
-    c.textAlign='left';c.font='23px sans-serif';c.fillText('地理院タイル（標高タイル）を加工　/　DEM10B',65,709,720);
-    c.fillText('標高差 ×1.3',955,709,180);
   }
   let demJob=null,demDelay,terrainPending=false,terrainRevision=0;
   function setTerrainPending(pending){
@@ -618,7 +615,7 @@ const $=id=>document.getElementById(id),state={product:{shape:'flat',finish:{x:0
         c.beginPath();c.moveTo(...top);c.lineTo(...end);c.lineWidth=8;c.strokeStyle=accent;c.stroke();
       }
       for(const v of edges){c.beginPath();c.arc(...pos(v,v.head),11,0,Math.PI*2);c.fillStyle=ink;c.fill();c.lineWidth=3;c.strokeStyle=bg;c.stroke();}
-      text(date||'TRAIL',68,66,32);text('3D    '+ex+'×',955,66,32,ink,176);
+      text(date||'TRAIL',68,66,32);
       text(km?km+' KM':'',68,680,46);text(high?'MAX   '+high:'',835,687,33,ink,300);
       return;
     }else{
@@ -675,8 +672,6 @@ function draw(cv,k,c,ppm,forPrint=false){
  ctx.lineWidth=9/r;ctx.strokeStyle='#fff6d9';ctx.stroke();ctx.lineWidth=5/r;ctx.strokeStyle='#e37240';ctx.stroke();ctx.restore();
  ctx.fillStyle='#133b36';ctx.font='bold 31px sans-serif';ctx.fillText('0'+(example+1),53,67);
  ctx.fillText(data.total.toFixed(2)+' KM    /    MAX '+Math.round(data.max)+' M',702,67,442);
- if(forPrint)return;
- ctx.font='22px sans-serif';ctx.fillText('地理院タイル（標高タイル）を加工  /  DEM10B',53,750);
 }
 function adjustTerrain(drag){
  draggingTerrain=drag;
@@ -705,13 +700,13 @@ function refresh(){
  $('gpxTrack').disabled=style===0||style===3;if($('gpxTrack').disabled)$('gpxTrack').checked=true;
  $('gpxMax').disabled=data.max===null;$('gpxDate').disabled=!data.date;$('gpxDate').parentElement.style.display=j===2?'':'none';
  $('explain').textContent=['軌跡の形を主役に。丸印は出発点と到着点です。','距離と最高標高を読みやすく。標高記録があればグラフも描きます。','歩いた順の標高グラフを、山並みとして重ねました。','歩いた線を標高に合わせて立ち上げた図です。側面は実際の山肌ではありません。','標高データから描いた周囲の山肌と登山軌跡。自分の記録でも作れます。'][style];
- $('summary').textContent=(j===2?'自分の記録':'見本 0'+(j+1))+'　/　'+data.total.toFixed(2)+' km'+(data.max===null?'':'　/　最高 '+Math.round(data.max)+' m');
+ $('summary').textContent=(j===2?'自分の記録':'見本 0'+(j+1))+'　/　'+data.total.toFixed(2)+' km'+(data.max===null?'':'　/　記録上の最高 '+Math.round(data.max)+' m');
  [...$('looks').children].forEach((b,i)=>{
  b.disabled=(i===2&&data.heights.length<2)||(i===3&&!data.full);
  const cv=b.querySelector('canvas');cv.hidden=b.disabled||(i===4&&j===2&&!data.terrain);if(!cv.hidden)draw(cv,i,i===style?color:i%3,1);
  });
  $('editRange').hidden=!(j===2&&style===4);
- if(j===2&&style===4)$('explain').textContent='地理院タイル（標高タイル）を加工。高さ1.3倍、等高線100m間隔。'+(data.terrain.partial?'欠測部分は空白です。':'');
+ if(j===2&&style===4)$('explain').textContent=data.terrain.partial?'欠測部分は空白です。':'範囲と見る角度を調整できます。';
  draw($('main'),style,color,6);
  if(!$('twoDesigns').hidden)$('nextArt').src=$('main').toDataURL();
  for(const id of ['pouch','tray']){

@@ -1,8 +1,9 @@
+import {validColor} from './ridge-colors.mjs?v=96colors1';
 // RGB24 is a digital height field. No GPX, customer filename, or location metadata.
-import {meshGrid} from './ridge-export.mjs';
+import {meshGrid} from './ridge-export.mjs?v=96colors1';
 const N=241, COUNT=118080, SCALE=100000;
 export async function ridgePayload({stl,meta},receipt){
-  if(!/^JB-\d{4}-[A-Z2-9]{4}$/.test(receipt)||meta?.model!=='RIDGE-96-C'||meta.routeIncluded!==true||
+  if(!validColor(meta?.color)||!/^JB-\d{4}-[A-Z2-9]{4}$/.test(receipt)||meta?.model!=='RIDGE-96-C'||meta.routeIncluded!==true||
     meta.width!==96||meta.depth!==96||meta.reliefFactor!==2||meta.unit!=='mm'||meta.triangles!==COUNT||
     stl.size!==84+50*COUNT)throw Error('RIDGE 96・起伏Cの入稿情報を確認してください。');
   const bytes=new DataView(await stl.arrayBuffer());
@@ -23,8 +24,8 @@ export async function ridgePayload({stl,meta},receipt){
   const ctx=canvas.getContext('2d'),img=ctx.createImageData(N,N);
   heights.forEach((z,i)=>img.data.set([z>>>16,(z>>>8)&255,z&255,255],i*4));
   ctx.putImageData(img,0,0);
-  return {receipt,productId:'169956002',productName:'TRAIL GRAPH RIDGE 96 C',color:'オリーブ',
-    memo:'PLA+、地理院タイル（標高タイル）を加工。高さPNGは加工せず原本を復元用に使用。',
+  return {receipt,productId:'169956002',productName:'TRAIL GRAPH RIDGE 96 C',color:meta.color,
+    memo:'PLA+、高さPNGは加工せず原本を復元用に使用。',
     checks:['RIDGE-v1 RGB24 241×241 0.00001mm','96×96×'+max/SCALE+' mm','軌跡あり'],
     files:[{name:receipt+'_RIDGE96C_v1.png',data:canvas.toDataURL('image/png')}]};
 }
