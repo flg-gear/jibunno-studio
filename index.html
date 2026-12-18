@@ -406,6 +406,10 @@
           <button type="button" id="ridgeOpen" aria-haspopup="dialog" hidden>別商品「RIDGE 96・144・192」の試作を見る</button>
           <p id="ridgeMissing" class="small" hidden>標高に欠測があるため、このコースではRIDGE 96・144・192を試せません。</p>
           <canvas id="gpxPreview" aria-label="選択中のデザイン"></canvas>
+          <div id="gpxViewE" hidden>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><label for="terrainAngle">見る角度　<output id="terrainDegrees" for="terrainAngle">0°</output></label><button id="terrainDefault" type="button" style="width:auto;margin:0;padding:6px 12px">角度を戻す</button></div>
+            <input aria-label="立体地形の見る角度" id="terrainAngle" min="-180" max="180" step="1" type="range" value="0" style="display:block;width:100%;height:36px;accent-color:#123e38">
+          </div>
           <div id="gpx3d" hidden>
             <label>見る角度<input id="gpxAngle" type="range" min="-180" max="180" value="-35"></label>
             <label>標高差の強調<input id="gpxHeight" type="range" min="1" max="8" value="3"></label>
@@ -4568,12 +4572,15 @@ const routeStudio = (() => {
     return {...plan,grid,lo,hi,partial:valid<N*N};
   }
   // Draw back to front in oblique projection. Missing DEM cells remain transparent.
-  function renderTerrain(m){
+  function renderTerrain(m,angle=0,quality=1){
     const {N,grid:g,lo,hi,metres}=m,n=N-1;
     const cv=document.createElement('canvas');
-    const scale=1000/n,vertical=scale*1.3/metres,base=(hi-lo)*vertical+4;
+    const theta=angle*Math.PI/180;
+    const A=Math.cos(theta)-Math.sin(theta),B=Math.cos(theta)+Math.sin(theta);
+    const centre=n/2,span=centre*(Math.abs(A)+Math.abs(B));
+    const half=Math.ceil(1000*quality),scale=half/n,vertical=scale*1.3/metres,base=(hi-lo)*vertical+4;
     if(!Number.isFinite(base)||base>4600)throw Error('地形の高低差が大きすぎます。より広い範囲の記録を選んでください。');
-    cv.width=2004;cv.height=Math.ceil(base+1060);
+    cv.width=2*half+4;cv.height=Math.ceil(base+1060*quality);
     const c=cv.getContext('2d'),im=c.createImageData(cv.width,cv.height),rgba=im.data;
     const stops=[[20,57,60],[41,89,82],[92,133,112],[163,177,141],[216,208,171],[250,245,224]];
     function sample(x,y){
@@ -4582,7 +4589,7 @@ const routeStudio = (() => {
       x-=a;y-=b;
       return (1-y)*((1-x)*g[i]+x*g[i+1])+y*((1-x)*g[i+N]+x*g[i+N+1]);
     }
-    const project=(depth,h)=>Math.round(base+depth*scale*.49-(h-lo)*vertical);
+    const project=(depth,h)=>Math.round(base+(depth+n)*scale*.49-(h-lo)*vertical);
     const ramp=new Uint8Array(256*3);
     for(let i=0;i<256;i++){
       const p=i/51,j=Math.min(4,Math.floor(p));
@@ -4592,13 +4599,23 @@ const routeStudio = (() => {
       const i=(y*cv.width+x)*4;
       rgba[i]=r;rgba[i+1]=g;rgba[i+2]=b;rgba[i+3]=255;
     };
-    for(let u=-1000;u<=1000;u++){
-      const dx=u/scale,start=Math.abs(dx),end=2*n-start,px=u+1002;
+    for(let u=-Math.floor(span*scale);u<=span*scale;u++){
+      // Invert the rotated projection, clipping each screen column to the source square.
+      const dx=u/scale,px=u+half+2;
+      const x0=centre+A*dx/2,y0=centre-B*dx/2;
+      let start=-span,end=span;
+      for(const [v,k] of [[x0,B/2],[y0,A/2]]){
+        if(Math.abs(k)<1e-10)continue;
+        const l=-v/k,r=(n-v)/k;
+        start=Math.max(start,Math.min(l,r));end=Math.min(end,Math.max(l,r));
+      }
+      if(end<start-1e-7)continue;
+      const frontX=Math.abs(B)>1e-10 && Math.abs(x0+B*end/2-(B>0?n:0))<1e-6;
       const steps=Math.ceil((end-start)*scale);
       let last=-1;
       for(let j=0;j<=steps;j++){
         const depth=steps?start+(end-start)*j/steps:start;
-        const x=(depth+dx)/2,y=(depth-dx)/2,h=sample(x,y);
+        const x=x0+B*depth/2,y=y0+A*depth/2,h=sample(x,y);
         if(!Number.isFinite(h)){last=-1;continue;}
         const py=project(depth,h);
         const a=(sample(x+1,y)-sample(x-1,y))/(2*metres)||0;
@@ -4610,14 +4627,14 @@ const routeStudio = (() => {
         for(let v=Math.min(py,last);v<=Math.max(py,last);v++)put(px,v,ramp[k]*shade,ramp[k+1]*shade,ramp[k+2]*shade);
         last=py;
       }
-      if(last>=0)for(let v=last+1;v<=project(end,lo)+65;v++)put(px,v,u<0?19:32,u<0?54:70,u<0?59:70);
+      if(last>=0)for(let v=last+1;v<=project(end,lo)+65*quality;v++)put(px,v,frontX?32:19,frontX?70:54,frontX?70:59);
     }
     c.putImageData(im,0,0);
     m.lines=m.paths.map(seg=>seg.map(([x,y])=>{
       let h=sample(x,y);if(!Number.isFinite(h))h=g[Math.round(y)*N+Math.round(x)];
-      return [1002+(x-y)*scale,project(x+y,h)];
+      return [half+2+(A*(x-centre)-B*(y-centre))*scale,project(B*(x-centre)+A*(y-centre),h)];
     }));
-    m.image=cv;
+    m.image=cv;m.angle=angle;m.quality=quality;
   }
   function paintTerrain(c,d,ink,accent,date,km,high,path,forPrint=false){
     const m=d.terrain,img=m.image,r=Math.min(1060/img.width,562/img.height);
@@ -4724,7 +4741,7 @@ const routeStudio = (() => {
         info.textContent='立体地形を描いています…';
         await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
         if(demJob!==job||job.signal.aborted)return;
-        renderTerrain(m);
+        renderTerrain(m,d.terrain?.angle??0);
         m.box={...box};d.terrain=m;
         note.hidden=true;ready();
       }catch(err){
@@ -4860,6 +4877,8 @@ const routeStudio = (() => {
     $('demLegend').textContent='国土地理院の標高タイルを加工。高さ1.3倍、等高線100m間隔。軌跡は見やすく山肌に重ねています。'+(data.terrain?.partial?'標高のない箇所は空白です。':'');
     const three=style===3;
     $('gpx3d').hidden=!three;
+    $('gpxViewE').hidden=style!==4||!data.terrain;
+    if(style===4&&data.terrain)showTerrainAngle(data.terrain.angle??0);
     $('gpxTrack').disabled=three||style===0;
     if($('gpxTrack').disabled)$('gpxTrack').checked=true;
     $('gpxDate').disabled=!data.date;
@@ -4942,6 +4961,27 @@ const routeStudio = (() => {
     b.append(dot,label);b.onclick=()=>{color=i;refresh();};$('gpxColors').append(b);
   });
   for(const id of ['Date','Km','Max','Track','Angle','Height'])$('gpx'+id).oninput=refresh;
+  let terrainFrame=0;
+  function showTerrainAngle(v){
+    $('terrainAngle').value=v;
+    $('terrainDegrees').textContent=v+'°';
+    $('terrainAngle').setAttribute('aria-valuetext',v+'度');
+  }
+  function faceTerrain(quality=1){
+    cancelAnimationFrame(terrainFrame);
+    if(style!==4||!data?.terrain)return;
+    const v=Number($('terrainAngle').value);
+    if(data.terrain.angle===v&&data.terrain.quality===quality)return;
+    renderTerrain(data.terrain,v,quality);
+    refresh();
+  }
+  $('terrainAngle').oninput=e=>{
+    showTerrainAngle(Number(e.target.value));
+    cancelAnimationFrame(terrainFrame);
+    terrainFrame=requestAnimationFrame(()=>faceTerrain(.35));
+  };
+  $('terrainAngle').onchange=()=>faceTerrain();
+  $('terrainDefault').onclick=()=>{showTerrainAngle(0);faceTerrain()};
   $('gpxPick').onclick=()=>$('gpxFile').click();
   function reset(){
     closeRidge();stopTerrain();request++;data=null;$('gpxEdit').hidden=true;status.textContent='';
@@ -4961,6 +5001,7 @@ const routeStudio = (() => {
   };
   $('gpxUse').onclick=async()=>{
     if(!data||panel.hidden)return;
+    faceTerrain();
     const target=curSide(),prior=state.layers[target.key],id=request;
     const face=bagMode()?bagIndex:null,faceName=trailFaceName(),ridge=trailProfile(data);
     if(prior?.img&&!confirm(faceName+'の画像を置き換えます。文字とロゴは残ります。'))return;
