@@ -246,6 +246,14 @@
 </style>
 </head>
 <body>
+<dialog id="ridgeDialog" aria-labelledby="ridgeTitle" style="width:min(92vw,860px);box-sizing:border-box;max-height:90dvh;border:0;border-radius:16px;padding:16px;background:#f5f9f6;color:#103735">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+    <strong id="ridgeTitle">RIDGE 96・144・192　試作プレビュー</strong>
+    <button type="button" id="ridgeClose" style="width:auto;min-height:44px">閉じる</button>
+  </div>
+  <p class="small">別商品の試作です。現在のデザインや注文内容には反映されません。</p>
+  <div id="ridgeContent"></div>
+</dialog>
 <header class="topbar">
   <div class="topbar-in">
     <a class="brand" href="https://shop.flg-gear.jp/categories/7368975" target="_top" aria-label="ジブンノ・シリーズ（FLGショップ）">
@@ -394,6 +402,9 @@
 <button id="demCancel" type="button">やめる</button>
 </div>
 <p id="demLegend" class="small" hidden></p>
+          <button type="button" id="ridgeArea" hidden>印刷範囲を変更</button>
+          <button type="button" id="ridgeOpen" aria-haspopup="dialog" hidden>別商品「RIDGE 96・144・192」の試作を見る</button>
+          <p id="ridgeMissing" class="small" hidden>標高に欠測があるため、このコースではRIDGE 96・144・192を試せません。</p>
           <canvas id="gpxPreview" aria-label="選択中のデザイン"></canvas>
           <div id="gpx3d" hidden>
             <label>見る角度<input id="gpxAngle" type="range" min="-180" max="180" value="-35"></label>
@@ -4467,7 +4478,8 @@ const routeStudio = (() => {
     return {lat0,lon0,full:heights.length===count,parts,left,right,top,bottom,heights,distances,total,min,max,date};
   }
   // GSI DEM10B: Web Mercator tile pixels, elevation in metres.
-  function planTerrain(d){
+  // Normalized Web Mercator coordinates, shared by the overview and DEM planner.
+  function terrainOverview(d){
     const cos=Math.cos(d.lat0*Math.PI/180);
     function merc(x,y){
       const lat=d.lat0-y,lon=d.lon0+x/cos;
@@ -4475,21 +4487,50 @@ const routeStudio = (() => {
       return [(lon+180)/360,(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2];
     }
     const [x1,y1]=merc(d.left,d.top),[x2,y2]=merc(d.right,d.bottom);
-    const span=Math.max(x2-x1,y2-y1);
-    const z=Math.min(14,Math.floor(Math.log2(620/(span*1.36*256))));
-    if(z<9)throw Error('範囲が広いため、短い区間の記録を選んでください。');
-    const unit=256*2**z,N=Math.max(96,Math.ceil(span*unit*1.36));
-    const L=Math.floor((x1+x2)*unit/2-N/2),T=Math.floor((y1+y2)*unit/2-N/2);
+    const minSide=96/(256*2**14);
+    const side=Math.max(minSide,Math.max(x2-x1,y2-y1)*1.36);
+    const left=(x1+x2-side)/2,top=(y1+y2-side)/2;
+    const paths=d.parts.map(seg=>seg.map(([x,y])=>merc(x,y)));
+    return {side,left,top,paths,minSide};
+  }
+  // Clip individual line segments, never connect separate visits outside the window.
+  function clipTerrain(paths,max){
+    const result=[],clamp=x=>Math.max(0,Math.min(max,x));
+    for(const seg of paths){
+      let run=null;
+      for(let i=1;i<seg.length;i++){
+        const [x,y]=seg[i-1],[u,v]=seg[i],dx=u-x,dy=v-y;
+        let lo=0,hi=1;
+        for(const [a,b] of [[x,dx],[y,dy]]){
+          if(!b){if(a<0||a>max)hi=-1;continue;}
+          const l=-a/b,r=(max-a)/b;
+          lo=Math.max(lo,Math.min(l,r));hi=Math.min(hi,Math.max(l,r));
+        }
+        if(lo>=hi||(!dx&&!dy)){if(hi<1)run=null;continue;}
+        const at=t=>[clamp(x+t*dx),clamp(y+t*dy)];
+        if(!run||lo>0){run=[at(lo)];result.push(run);}
+        run.push(at(hi));
+        if(hi<1)run=null;
+      }
+    }
+    return result;
+  }
+  function planTerrain(view,box){
+    const side=view.side*box.size;
+    const z=Math.min(14,Math.floor(Math.log2(620/(side*256))));
+    if(z<9)throw Error('広すぎるため、枠を小さくしてください。');
+    const unit=256*2**z,N=Math.max(96,Math.ceil(side*unit));
+    const cx=view.left+view.side*box.x,cy=view.top+view.side*box.y;
+    const L=Math.floor(cx*unit-N/2),T=Math.floor(cy*unit-N/2);
     const tiles=[];
     for(let x=Math.floor(L/256);x<=Math.floor((L+N-1)/256);x++)
       for(let y=Math.floor(T/256);y<=Math.floor((T+N-1)/256);y++)tiles.push({x,y});
-    const paths=d.parts.map(seg=>seg.map(([x,y])=>{
-      const [u,v]=merc(x,y);return [u*unit-L-.5,v*unit-T-.5];
-    }));
-    return {z,N,L,T,tiles,paths,metres:40075016.686*Math.cos((d.lat0-(d.top+d.bottom)/2)*Math.PI/180)/unit};
+    const paths=clipTerrain(view.paths.map(seg=>seg.map(([u,v])=>[u*unit-L-.5,v*unit-T-.5])),N-1);
+    if(!paths.length)throw Error('軌跡が入るように枠を移動してください。');
+    return {z,N,L,T,tiles,paths,metres:40075016.686/Math.cosh(Math.PI*(1-2*cy))/unit};
   }
-  async function terrainGrid(d,signal,progress){
-    const plan=planTerrain(d),{N,L,T,z,tiles}=plan;
+  async function terrainGrid(plan,signal,progress){
+    const {N,L,T,z,tiles}=plan;
     const grid=new Float32Array(N*N).fill(NaN);
     let next=0,done=0;
     const missing='この地域には標高の欠測があります。別のコースまたはA〜Dをお選びください。';
@@ -4578,7 +4619,7 @@ const routeStudio = (() => {
     }));
     m.image=cv;
   }
-  function paintTerrain(c,d,ink,accent,date,km,high,path){
+  function paintTerrain(c,d,ink,accent,date,km,high,path,forPrint=false){
     const m=d.terrain,img=m.image,r=Math.min(1060/img.width,562/img.height);
     c.save();c.translate(600,393);c.scale(r,r);c.translate(-img.width/2,-img.height/2);c.drawImage(img,0,0);
     if(path){
@@ -4591,8 +4632,9 @@ const routeStudio = (() => {
       }
     }
     c.restore();c.fillStyle=ink;c.font='bold 32px sans-serif';c.textBaseline='top';
-    c.fillText('FLG   '+date,65,58,572);
+    c.fillText(date,65,58,572);
     c.textAlign='right';c.fillText([km&&km+' KM',high&&'MAX '+high].filter(Boolean).join('   /   '),1135,58,470);
+    if(forPrint)return;
     c.textAlign='left';c.font='23px sans-serif';c.fillText('国土地理院の標高タイルを加工　/　DEM10B',65,709,720);
     c.fillText('標高差 ×1.3',955,709,180);
   }
@@ -4609,29 +4651,86 @@ const routeStudio = (() => {
     const note=$('demNote'),info=$('demInfo'),start=$('demStart');
     note.hidden=false;
     $('demCancel').onclick=stopTerrain;
-    let count;
-    try{count=planTerrain(d).tiles.length;}
+    $('demCrop')?.remove();
+    let view,plan;
+    try{view=terrainOverview(d);}
     catch(e){info.textContent=e.message;start.disabled=true;return;}
-    info.textContent='周辺の地図 '+count+' 区画から山肌を描きます。';
+    const picker=document.createElement('div');picker.id='demCrop';
+    picker.innerHTML=`<strong>印刷する範囲</strong>
+      <p>枠を小さくして、残したい山まで指で移動。日付・距離・最高標高は全行程の記録です。</p>
+      <canvas width="640" height="640" tabindex="0" aria-label="軌跡と印刷範囲。タップ、ドラッグ、矢印キーで移動" style="display:block;width:100%;max-width:310px;height:auto;aspect-ratio:1;margin:auto;touch-action:none;cursor:move;border-radius:8px"></canvas>
+      <label style="display:block;margin-top:10px">枠の大きさ　<output></output>
+      <input type="range" min="0" max="1000" value="1000" style="display:block;width:100%;height:36px;padding:0;margin:0;accent-color:#166255"></label>
+      <button type="button">全体に戻す</button>`;
+    info.before(picker);
+    const cv=picker.querySelector('canvas'),ctx=cv.getContext('2d'),zoom=picker.querySelector('input');
+    const box={x:.5,y:.5,size:1,...d.terrain?.box};
+    const min=view.minSide/view.side;
+    zoom.disabled=min>=1;
+    if(min<1)zoom.value=1000*(1-Math.log(box.size)/Math.log(min));
+    const line=new Path2D();
+    for(const seg of view.paths)seg.forEach(([u,v],i)=>{
+      const x=(u-view.left)/view.side*640,y=(v-view.top)/view.side*640;
+      if(i)line.lineTo(x,y);else line.moveTo(x,y);
+    });
+    function redraw(){
+      const h=box.size/2,limit=v=>Math.max(h,Math.min(1-h,v));
+      box.x=limit(box.x);box.y=limit(box.y);
+      const x=(box.x-h)*640,y=(box.y-h)*640,w=box.size*640;
+      ctx.fillStyle='#fffaf0';ctx.fillRect(0,0,640,640);
+      ctx.lineWidth=5;ctx.strokeStyle='#ad4219';ctx.stroke(line);
+      ctx.fillStyle='rgba(12,59,55,.38)';ctx.beginPath();ctx.rect(0,0,640,640);ctx.rect(x,y,w,w);ctx.fill('evenodd');
+      ctx.strokeStyle='#09544a';ctx.lineWidth=7;ctx.strokeRect(x,y,w,w);
+      ctx.fillStyle='#103735';ctx.font='bold 28px sans-serif';ctx.fillText('北 ↑',18,42);
+      picker.querySelector('output').textContent=Math.max(.1,Math.round(box.size*1000)/10)+'%';
+      plan=null;start.disabled=true;
+      try{
+        plan=planTerrain(view,box);start.disabled=false;
+        info.textContent='一辺 約'+(plan.N*plan.metres/1000).toFixed(2)+' km ／ 地図 '+plan.tiles.length+' 区画';
+      }catch(e){info.textContent=e.message;}
+    }
+    let drag;
+    cv.onpointerdown=e=>{
+      if(demJob||!e.isPrimary)return;
+      const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+      const inside=Math.max(Math.abs(x-box.x),Math.abs(y-box.y))<=box.size/2;
+      drag={x:inside?box.x-x:0,y:inside?box.y-y:0};
+      cv.setPointerCapture(e.pointerId);cv.onpointermove(e);
+    };
+    cv.onpointermove=e=>{
+      if(demJob||!cv.hasPointerCapture(e.pointerId))return;
+      const r=cv.getBoundingClientRect();
+      box.x=(e.clientX-r.left)/r.width+drag.x;box.y=(e.clientY-r.top)/r.height+drag.y;redraw();
+    };
+    cv.onkeydown=e=>{
+      if(demJob||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+      e.preventDefault();
+      box.x+=((e.key==='ArrowRight')-(e.key==='ArrowLeft'))*box.size/10;
+      box.y+=((e.key==='ArrowDown')-(e.key==='ArrowUp'))*box.size/10;redraw();
+    };
+    zoom.oninput=()=>{if(!demJob){box.size=min**(1-zoom.value/1000);redraw();}};
+    picker.querySelector('button').onclick=()=>{if(!demJob){zoom.value=1000;zoom.oninput();}};
+    redraw();
     start.onclick=async()=>{
-      if(demJob)return;
+      if(demJob||!plan)return;
+      picker.inert=true;
       const job=new AbortController();demJob=job;
       start.disabled=true;
       const timer=setTimeout(()=>job.abort(),35000);
       try{
         info.textContent='地形を取得中…';
-        const m=await terrainGrid(d,job.signal,(n,total)=>{info.textContent='標高を取得中　'+n+' / '+total;});
+        const m=await terrainGrid(plan,job.signal,(n,total)=>{info.textContent='標高を取得中　'+n+' / '+total;});
         if(demJob!==job||job.signal.aborted)return;
         info.textContent='立体地形を描いています…';
         await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
         if(demJob!==job||job.signal.aborted)return;
         renderTerrain(m);
-        d.terrain=m;
+        m.box={...box};d.terrain=m;
         note.hidden=true;ready();
       }catch(err){
         if(demJob===job)info.textContent=job.signal.aborted?'時間がかかっています。通信状態を確認して再試行してください。':err.message;
       }finally{
-        clearTimeout(timer);
+        picker.inert=false;clearTimeout(timer);
         if(demJob===job){if(job.signal.aborted)info.textContent='通信時間を超えました。再試行してください。';job.abort();demJob=null;start.disabled=false;}
       }
     };
@@ -4647,7 +4746,7 @@ const routeStudio = (() => {
     });
     return out;
   }
-  function paint(cv,kind,col,ppm){
+  function paint(cv,kind,col,ppm,forPrint=false){
     const d=data,s={w:180,h:120},box={x:0,y:0,...s};
     cv.width=Math.ceil(s.w*ppm);cv.height=Math.ceil(s.h*ppm);
     const c=cv.getContext('2d'),[,bg,ink,accent,...mountains]=palettes[col];
@@ -4673,17 +4772,17 @@ const routeStudio = (() => {
     const date=$('gpxDate').checked?d.date:'',km=$('gpxKm').checked?d.total.toFixed(2):'';
     const high=$('gpxMax').checked&&d.max!==null?Math.round(d.max)+' M':'';
     const path=$('gpxTrack').checked;
-    if(kind===4)return paintTerrain(c,d,ink,accent,date,km,high,path);
+    if(kind===4)return paintTerrain(c,d,ink,accent,date,km,high,path,forPrint);
     let cx=600,cy=400,w=780,h=525,stroke=ink;
     if(kind===0){
-      text('FLG',65,68,36,accent);text(date,65,680,31);
+      text(date,65,680,31);
       text(km?km+' KM':'',900,675,38,ink,240);text(high,935,70,32,ink,195);
     }else if(kind===1){
       c.fillStyle=ink+'38';
       for(let x=-400;x<1600;x+=62)for(let y=-300;y<1200;y+=62)c.fillRect(x,y,4,4);
       cx=345;w=520;h=560;
       const a=path?685:130,W=path?445:940;
-      text('FLG   /   '+(date||'TRAIL'),a,105,30,ink,W);
+      text(date||'TRAIL',a,105,30,ink,W);
       text(km?km+' KM':'',a,202,97,ink,W);text(high?'MAX   '+high:'',a,355,43);
       if(d.heights.length>1)profile(a,675,W,193);
     }else if(kind===3){
@@ -4723,7 +4822,7 @@ const routeStudio = (() => {
         c.beginPath();c.moveTo(...top);c.lineTo(...end);c.lineWidth=8;c.strokeStyle=accent;c.stroke();
       }
       for(const v of edges){c.beginPath();c.arc(...pos(v,v.head),11,0,Math.PI*2);c.fillStyle=ink;c.fill();c.lineWidth=3;c.strokeStyle=bg;c.stroke();}
-      text('FLG   /   '+(date||'TRAIL'),68,66,32);text('3D    '+ex+'×',955,66,32,ink,176);
+      text(date||'TRAIL',68,66,32);text('3D    '+ex+'×',955,66,32,ink,176);
       text(km?km+' KM':'',68,680,46);text(high?'MAX   '+high:'',835,687,33,ink,300);
       return;
     }else{
@@ -4735,7 +4834,7 @@ const routeStudio = (() => {
         c.fillRect(-1200,y-180*(d.heights[0]-d.min)/(d.max-d.min||1),1201,1900);
         c.fillRect(1199,y-180*(d.heights.at(-1)-d.min)/(d.max-d.min||1),1200,1900);
       });
-      text('FLG   '+date,65,75,29,ink,535);text(high,65,139,75,ink,495);
+      text(date,65,75,29,ink,535);text(high,65,139,75,ink,495);
       text(km?km+' KM':'',65,690,40,'#fff6e2');cx=818;w=505;h=555;stroke='#fff8da';
     }
     if(path){
@@ -4754,6 +4853,10 @@ const routeStudio = (() => {
     if(!data||panel.hidden)return;
     result.textContent='';
     $('demLegend').hidden=style!==4;
+    $('ridgeArea').hidden=style!==4;
+    $('ridgeOpen').hidden=style!==4||!data.terrain||data.terrain.partial;
+    $('ridgeMissing').hidden=style!==4||!data.terrain?.partial;
+    if(style!==4)closeRidge();
     $('demLegend').textContent='国土地理院の標高タイルを加工。高さ1.3倍、等高線100m間隔。軌跡は見やすく山肌に重ねています。'+(data.terrain?.partial?'標高のない箇所は空白です。':'');
     const three=style===3;
     $('gpx3d').hidden=!three;
@@ -4772,6 +4875,53 @@ const routeStudio = (() => {
     paint($('gpxPreview'),style,color,3.2);
     $('gpxUse').textContent=trailFaceName()+'にこのデザインを配置';
   }
+  // Resample DEM pixel centres and trail vertices in the same north-up frame.
+  function ridgeGrid({N,grid,paths}){
+    const n=241,step=(N-1)/(n-1),heights=new Float32Array(n*n);
+    for(let j=0;j<n;j++){
+      const y=Math.min(j*step,N-1),row=Math.min(Math.floor(y),N-2),fy=y-row;
+      for(let i=0;i<n;i++){
+        const x=Math.min(i*step,N-1),col=Math.min(Math.floor(x),N-2),fx=x-col;
+        const k=row*N+col;
+        const top=grid[k]*(1-fx)+grid[k+1]*fx;
+        const bottom=grid[k+N]*(1-fx)+grid[k+N+1]*fx;
+        heights[j*n+i]=top*(1-fy)+bottom*fy;
+      }
+    }
+    const coord=v=>Math.max(0,Math.min(n-1,v/step));
+    return {n,heights,tracks:paths.map(seg=>seg.map(([x,y])=>[coord(x),coord(y)]))};
+  }
+  const ridgeDialog=$('ridgeDialog'),ridgeContent=$('ridgeContent');
+  function closeRidge(){
+    const host=ridgeContent.firstElementChild;
+    ridgeContent.replaceChildren();
+    if(ridgeDialog.open)ridgeDialog.close();
+    host?._dispose?.();
+  }
+  $('ridgeClose').onclick=closeRidge;
+  ridgeDialog.onclose=()=>{if(!ridgeDialog.open)closeRidge();};
+  $('ridgeArea').onclick=()=>{
+    if(!data||style!==4)return;
+    askTerrain(data,refresh);$('demNote').scrollIntoView({block:'nearest'});
+  };
+  $('ridgeOpen').onclick=async()=>{
+    const terrain=data?.terrain;
+    if(style!==4||!terrain||terrain.partial||ridgeDialog.open)return;
+    const host=document.createElement('div');
+    ridgeContent.replaceChildren('試作を読み込み中…',host);
+    ridgeDialog.showModal();
+    try{
+      const {mountRidge}=await import('./ridge96.js');
+      if(!host.isConnected||!ridgeDialog.open)return;
+      ridgeContent.replaceChildren(host);
+      await mountRidge(host,ridgeGrid(terrain));
+      if(!host.isConnected)host._dispose?.();
+    }catch(err){
+      if(!host.isConnected)return;
+      host._dispose?.();
+      ridgeContent.textContent='試作を表示できませんでした。閉じてからもう一度お試しください。';
+    }
+  };
   function sync(){
     panel.hidden=!['flat','tray','box','drawstring','can','stackSack'].includes(state.product?.shape);
     if(side!==curSide()){stopTerrain();side=curSide();refresh();}
@@ -4794,7 +4944,7 @@ const routeStudio = (() => {
   for(const id of ['Date','Km','Max','Track','Angle','Height'])$('gpx'+id).oninput=refresh;
   $('gpxPick').onclick=()=>$('gpxFile').click();
   function reset(){
-    stopTerrain();request++;data=null;$('gpxEdit').hidden=true;status.textContent='';
+    closeRidge();stopTerrain();request++;data=null;$('gpxEdit').hidden=true;status.textContent='';
     panel.querySelectorAll('canvas').forEach(cv=>cv.width=1);
   }
   $('gpxReset').onclick=reset;
@@ -4817,7 +4967,7 @@ const routeStudio = (() => {
     const cv=document.createElement('canvas'),button=$('gpxUse');
     button.disabled=true;
     try{
-      paint(cv,style,color,17);const fabric=palettes[color][1];
+      paint(cv,style,color,17,true);const fabric=palettes[color][1];
       const blob=await new Promise(resolve=>cv.toBlob(resolve,'image/png'));
       if(!blob)throw Error();
       const img=await decodeImage(blob);
