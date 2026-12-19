@@ -24,10 +24,11 @@ export async function ridgePayload({stl,meta},receipt){
   const ctx=canvas.getContext('2d'),img=ctx.createImageData(N,N);
   heights.forEach((z,i)=>img.data.set([z>>>16,(z>>>8)&255,z&255,255],i*4));
   ctx.putImageData(img,0,0);
-  return {receipt,productId:'169956002',productName:'TRAIL GRAPH RIDGE 96 C',color:meta.color,routeIncluded:meta.routeIncluded,
+  const engraving=meta.ridgeEngraving;
+  return {...(engraving?{ridgeEngraving:engraving}:{}),receipt,productId:'169956002',productName:'TRAIL GRAPH RIDGE 96 C',color:meta.color,routeIncluded:meta.routeIncluded,
     memo:'PLA+、高さPNGは加工せず原本を復元用に使用。',
     checks:['RIDGE-v1 RGB24 241×241 0.00001mm','96×96×'+max/SCALE+' mm',meta.routeIncluded?'軌跡あり':'軌跡なし'],
-    files:[{name:receipt+'_RIDGE96C_v1.png',data:canvas.toDataURL('image/png')}]};
+    files:[{name:receipt+(engraving?'_RIDGE96C_engraved_v1.png':'_RIDGE96C_v1.png'),data:canvas.toDataURL('image/png')}]};
 }
 export async function sendProduction(input,receipt,endpoint){
   const payload=await ridgePayload(input,receipt);
@@ -36,5 +37,9 @@ export async function sendProduction(input,receipt,endpoint){
   if(!res.ok)throw Error('入稿結果を確認できませんでした。');
   const json=await res.json();
   if(json.ok!==true||json.receipt!==receipt)throw Error(json.error||'受付番号が一致しません。');
+  const requested=payload.ridgeEngraving,received=json.ridgeEngraving;
+  if(requested&&(!received||Object.keys(requested).length!==Object.keys(received).length||
+    Object.entries(requested).some(([key,value])=>received[key]!==value)))
+    throw Error('底面刻印の受付内容が一致しません。購入手続きに進まず、店舗へお問い合わせください。');
   return {id:receipt};
 }

@@ -1,7 +1,7 @@
 import {colors,currentColor,colorPicker} from './ridge-colors.mjs?v=96route1';
 import {ridgeGeometry,makeExport} from './ridge-export.mjs?v=96route1';
 import * as T from 'three';
-import {reviewRidge} from './ridge-order.mjs?v=96route1';
+import {reviewRidge} from './ridge-order.mjs?v=96engrave1';
 export function mountRidge(host,grid){
  const root=host.attachShadow({mode:'open'});
  root.innerHTML=`<style>
@@ -19,7 +19,7 @@ export function mountRidge(host,grid){
  </div><small>フィラメントの色</small><div id="modelColors" role="group" aria-label="フィラメントの色" style="display:flex;flex-wrap:wrap;gap:5px"></div><small>ドラッグで回転　／　サイズを選択</small><nav aria-label="一辺の長さ（mm）" style="grid-template-columns:repeat(3,1fr)"></nav><small>起伏の強さ</small><nav aria-label="起伏の強さ"></nav><output aria-live="polite"></output>
  <small id="ridgeHint" aria-live="polite"></small><small>各サイズのAを基準に起伏を調整。画面では模型を同じ幅で表示します。</small>
  <section><p><strong>RIDGE 96　起伏 C</strong><br>「あり」では軌跡を地形と同じ色で盛り上げます。ほかのサイズと起伏は見本です。</p>
- <p>元のGPX・FIT、緯度経度、日時は添付しません。形状から場所を推測できるため、範囲を確認してください。</p>
+ <p>元のGPX・FIT、緯度経度、時刻は添付しません。底面刻印を選ぶと、入稿時に刻印内容も送ります。形状から場所を推測できるため、範囲を確認してください。</p>
 </section>
  <details><summary>製作用データを端末に保存</summary>
  <small>選択した設定の模型をSTLに保存します。元のGPX・FIT、緯度経度、日時は添付しませんが、形状から場所を推測できます。共有する前に範囲を確認してください。</small>
@@ -96,7 +96,7 @@ export function mountRidge(host,grid){
  prepare.onclick=()=>{
   if(width!==96||selected!==nav.children[2]||!eligibleTrack||!host.isConnected||prepare.disabled)return;
   try{
-   reviewRidge(pos.array,indices,grid.routeIncluded,()=>host.closest('dialog')?.close());
+   reviewRidge(pos.array,indices,grid.routeIncluded,()=>host.closest('dialog')?.close(),grid.engravingOptions,grid.summitOptions);
   }catch{hint.textContent='形状を作成できませんでした。印刷範囲を確認してください。'}
  };
  const status=root.querySelector('details [role=status]');
