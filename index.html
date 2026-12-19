@@ -1337,7 +1337,7 @@ const finishOf = (s) => s.finish || state.product.finish;
 
 /* 素材の説明（注文前に違いが分かるように。2026-12-11 ユーザー指示） */
 function materialHtml(p) {
-  if (p.fieldLeg || p.asym) return '';
+  if (p.fieldLeg) return '';
   if (p.staffSack) return '<b>素材</b><ul><li>側面：DCF 1.43ozのみ（張りを持たせるため）</li><li>底面：DCF 1.43oz（基本価格）／DCFハイブリッド（＋¥1,500）</li></ul>';
   const dcf = '<li><b>DCF 1.0oz／DCF 1.43oz</b>（同じ価格）：2つの違いは厚みと生地の硬さです（1.43ozのほうが厚く、ハリがあります）。どちらも半透明で、透けやすい素材です。</li>';
   const hybrid = p.noHybrid
