@@ -29,3 +29,14 @@ test('ボックスとアシンメは1柄、ケースと巾着は2柄、模型と
   }
   assert.equal(catalog.describe({name:'未対応',shape:'new'}).mode,'other');
 });
+test('TRAIL GRAPHには図案対応品と立体模型を掲載し、Tiは固定型紙のままクッカーに分類',()=>{
+ const trail=Array.from(catalog.trailItems());
+ assert.deepEqual(trail.map(p=>p.id),rows.filter(p=>!p.fieldLeg).map(p=>p.id));
+ assert.ok(trail.some(p=>p.ridge));
+ for(const id of ['168905184','168905201']){
+  const item=trail.find(p=>p.id===id);
+  assert.equal(catalog.describe(item).title,'クッカーケース');
+  assert.equal(item.shape,'can');
+  assert.ok(!item.cooker);
+ }
+});

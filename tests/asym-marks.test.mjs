@@ -22,7 +22,7 @@ test('アシンメの旧ID・マチ・販売先の整合性',()=>{
     assert.equal(p.previewOnly,false);
     assert.equal(p.price,[4900,5900,5900,6900][i]);
     assert.ok(p.oldIds.includes(['ASYM4','ASYM4V','ASYM3','ASYM3V'][i]));
-    if(i%2)assert.deepEqual([p.gusset.min,p.gusset.max,p.gusset.step,p.gusset.def],[d-10,d+10,5,d]);
+    if(i%2)assert.deepEqual([p.gusset.min,p.gusset.max,p.gusset.step,p.gusset.def],[d-10,d+10,1,d]);
     else assert.ok(p.oldIds.includes(i===0?'145634821':'145634822'));
     if(!p.previewOnly){
       assert.ok(p.price>0);
@@ -35,7 +35,7 @@ test('アシンメの旧ID・マチ・販売先の整合性',()=>{
     test(p.id+' 横折り位置すべてに左右6mmの印',()=>{
       assert.equal(p.previewOnly,!p.url);
       const side = p.sides[0];
-      const depths = p.gusset ? [-10,-5,0,5,10].map(d=>p.gusset.def+d) : [p.pattern.D];
+      const depths = p.gusset ? Array.from({length:21},(_,i)=>p.gusset.min+i) : [p.pattern.D];
       for (const depth of depths) {
         const product = p.gusset ? {...p,...api.geometry(p.pattern,depth)} : p;
         // A4はT34、A3は標準マチの試縫いを確認済み。可変はシート上端から測る2つの固定位置を基準にする。
@@ -62,7 +62,7 @@ test('アシンメ編集ガイドと入稿JPEGで同じ左右印を使う',()=>{
   const ctx=new Proxy({measureText:()=>({width:0})},{get:(c,key)=>c[key]||(()=>{})});
   for(const p of api.products()){
     const side=p.sides[0];
-    for(let d=p.gusset?.min??p.pattern.D;d<=(p.gusset?.max??p.pattern.D);d+=5){
+    for(let d=p.gusset?.min??p.pattern.D;d<=(p.gusset?.max??p.pattern.D);d++){
       const product={...p,...api.geometry(p.pattern,d)};
       draw(ctx,side,product);
       assert.deepEqual(calls.shift(),lines(product,side));

@@ -441,8 +441,11 @@
             <p class="small" id="ridgeDirectHint" role="status" style="margin:6px 0">RIDGE 96・起伏 C の内容を確認します。ここでは送信されません。</p>
           </section>
           <div id="gpxViewE" hidden>
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><label for="terrainAngle">見る角度　<output id="terrainDegrees" for="terrainAngle">0°</output></label><button id="terrainDefault" type="button" style="width:auto;margin:0;padding:6px 12px">角度を戻す</button></div>
-            <input aria-label="立体地形の見る角度" id="terrainAngle" min="-180" max="180" step="1" type="range" value="0" style="display:block;width:100%;height:36px;accent-color:#123e38">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><label for="terrainAngle">左右の回転　<output id="terrainDegrees" for="terrainAngle">0°</output></label><button id="terrainDefault" type="button" style="width:auto;margin:0;padding:6px 12px">角度を戻す</button></div>
+            <input aria-label="立体地形の左右の回転" id="terrainAngle" min="-180" max="180" step="1" type="range" value="0" style="display:block;width:100%;height:40px;accent-color:#123e38">
+<label for="terrainTilt">上から見る角度　<output id="terrainElevation" for="terrainTilt">30°</output></label>
+<input type="range" id="terrainTilt" min="5" max="90" step="1" value="30" style="display:block;width:100%;height:40px;margin:0;accent-color:#123e38">
+<small>地形を指で上下左右に動かしても調整できます。</small>
           </div>
           <div id="gpx3d" hidden>
             <label>見る角度<input id="gpxAngle" type="range" min="-180" max="180" value="-35"></label>
@@ -464,7 +467,7 @@
               <input type="text" id="gpxPeak" inputmode="numeric" autocomplete="off" aria-describedby="gpxPeakHint gpxPeakError" style="font-size:16px;min-width:0;flex:1 1 90px;height:44px">
               <button type="button" id="gpxPeakReset">記録値に戻す</button>
             </div>
-            <p class="small" id="gpxPeakHint">配置済みの図案を変更するには、修正後にもう一度配置してください。地形と標高グラフは変わりません。</p>
+            <p class="small" id="gpxPeakHint">初期値はGPXなどの記録に含まれる最高標高です。測位誤差や通過地点によって、山頂の公表標高と異なる場合があります。図案に載せたい標高に変更できます。配置済みの図案を変更するには、修正後にもう一度配置してください。地形と標高グラフは変わりません。</p>
             <p class="small" id="gpxPeakError" role="alert" style="color:#9a3412" hidden>−500〜9000 mの整数を入力してください。</p>
           </div>
           <div id="gpxPeakPending" hidden style="margin:8px 0">
@@ -636,8 +639,8 @@
   <p><a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">地形の出典　地理院タイルを加工</a></p>
 </footer>
 
-<script src="asym-pouch.js?v=catalog19"></script>
-<script src="studio-catalog.js?v=catalog19"></script>
+<script src="asym-pouch.js?v=catalog19b"></script>
+<script src="studio-catalog.js?v=catalog19b"></script>
 <script src="parts-rules.js?v=202612151830_sidetab"></script>
 <script>
 /* ================================================================
@@ -4495,15 +4498,19 @@ const routeStudio = (() => {
     return {...plan,grid,lo,hi,partial:valid<N*N};
   }
   // Draw back to front in oblique projection. Missing DEM cells remain transparent.
-  function renderTerrain(m,angle=0,quality=1){
+  function renderTerrain(m,angle=0,quality=1,tilt=30){
     const {N,grid:g,lo,hi,metres}=m,n=N-1;
     const cv=document.createElement('canvas');
     const theta=angle*Math.PI/180;
     const A=Math.cos(theta)-Math.sin(theta),B=Math.cos(theta)+Math.sin(theta);
     const centre=n/2,span=centre*(Math.abs(A)+Math.abs(B));
-    const half=Math.ceil(1000*quality),scale=half/n,vertical=scale*1.3/metres,base=(hi-lo)*vertical+4;
+    // 30°は従来の投影と一致。視点を上げると地面の奥行きが広がり、垂直方向は縮む。
+    const pitch=tilt*Math.PI/180,depthScale=tilt===30?.49:.98*Math.sin(pitch);
+    const relief=tilt===90?0:Math.cos(pitch)/Math.cos(Math.PI/6);
+    const half=Math.ceil(1000*quality),scale=half/n,vertical=scale*1.3/metres*relief,base=(hi-lo)*vertical+4;
+    const wall=65*quality*relief;
     if(!Number.isFinite(base)||base>4600)throw Error('地形の高低差が大きすぎます。より広い範囲の記録を選んでください。');
-    cv.width=2*half+4;cv.height=Math.ceil(base+1060*quality);
+    cv.width=2*half+4;cv.height=Math.ceil(base+2*half*depthScale+wall+15*quality);
     const c=cv.getContext('2d'),im=c.createImageData(cv.width,cv.height),rgba=im.data;
     const stops=[[20,57,60],[41,89,82],[92,133,112],[163,177,141],[216,208,171],[250,245,224]];
     function sample(x,y){
@@ -4512,7 +4519,7 @@ const routeStudio = (() => {
       x-=a;y-=b;
       return (1-y)*((1-x)*g[i]+x*g[i+1])+y*((1-x)*g[i+N]+x*g[i+N+1]);
     }
-    const project=(depth,h)=>Math.round(base+(depth+n)*scale*.49-(h-lo)*vertical);
+    const project=(depth,h)=>Math.round(base+(depth+n)*scale*depthScale-(h-lo)*vertical);
     const ramp=new Uint8Array(256*3);
     for(let i=0;i<256;i++){
       const p=i/51,j=Math.min(4,Math.floor(p));
@@ -4550,14 +4557,14 @@ const routeStudio = (() => {
         for(let v=Math.min(py,last);v<=Math.max(py,last);v++)put(px,v,ramp[k]*shade,ramp[k+1]*shade,ramp[k+2]*shade);
         last=py;
       }
-      if(last>=0)for(let v=last+1;v<=project(end,lo)+65*quality;v++)put(px,v,frontX?32:19,frontX?70:54,frontX?70:59);
+      if(last>=0)for(let v=last+1;v<=project(end,lo)+wall;v++)put(px,v,frontX?32:19,frontX?70:54,frontX?70:59);
     }
     c.putImageData(im,0,0);
     m.lines=m.paths.map(seg=>seg.map(([x,y])=>{
       let h=sample(x,y);if(!Number.isFinite(h))h=g[Math.round(y)*N+Math.round(x)];
       return [half+2+(A*(x-centre)-B*(y-centre))*scale,project(B*(x-centre)+A*(y-centre),h)];
     }));
-    m.image=cv;m.angle=angle;m.quality=quality;
+    m.image=cv;m.angle=angle;m.tilt=tilt;m.quality=quality;
   }
   function paintTerrain(c,d,ink,accent,date,km,high,path,forPrint=false){
     const m=d.terrain,img=m.image,r=Math.min(1060/img.width,562/img.height);
@@ -4669,7 +4676,7 @@ const routeStudio = (() => {
         info.textContent='立体地形を描いています…';
         await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
         if(demJob!==job||job.signal.aborted)return;
-        renderTerrain(m,d.terrain?.angle??0);
+        renderTerrain(m,d.terrain?.angle??0,1,d.terrain?.tilt??30);
         window.dispatchEvent(new CustomEvent('ridge-reset'));
         m.box={...box};d.terrain=m;
         note.hidden=true;syncPlacement();ready();
@@ -4807,7 +4814,8 @@ const routeStudio = (() => {
     const three=style===3;
     $('gpx3d').hidden=!three;
     $('gpxViewE').hidden=style!==4||!data.terrain;
-    if(style===4&&data.terrain)showTerrainAngle(data.terrain.angle??0);
+    $('gpxPreview').style.touchAction=style===4?'none':'auto';
+    if(style===4&&data.terrain)showTerrainAngle(data.terrain.angle??0,data.terrain.tilt??30);
     $('gpxTrack').disabled=ridgeOnly||three||style===0;
     if(!ridgeOnly&&$('gpxTrack').disabled)$('gpxTrack').checked=true;
     $('gpxDate').disabled=!data.date;
@@ -4923,7 +4931,10 @@ const routeStudio = (() => {
   });
   for(const id of ['Date','Km','Track','Angle','Height'])$('gpx'+id).oninput=refresh;
   let terrainFrame=0;
-  function showTerrainAngle(v){
+  function showTerrainAngle(v,tilt){
+    $('terrainTilt').value=tilt;
+    $('terrainElevation').textContent=tilt+'°';
+    $('terrainTilt').setAttribute('aria-valuetext',tilt+'度');
     $('terrainAngle').value=v;
     $('terrainDegrees').textContent=v+'°';
     $('terrainAngle').setAttribute('aria-valuetext',v+'度');
@@ -4932,17 +4943,40 @@ const routeStudio = (() => {
     cancelAnimationFrame(terrainFrame);
     if(style!==4||!data?.terrain)return;
     const v=Number($('terrainAngle').value);
-    if(data.terrain.angle===v&&data.terrain.quality===quality)return;
-    renderTerrain(data.terrain,v,quality);
+    const tilt=Number($('terrainTilt').value);
+    if(data.terrain.angle===v&&data.terrain.tilt===tilt&&data.terrain.quality===quality)return;
+    renderTerrain(data.terrain,v,quality,tilt);
     refresh();
   }
-  $('terrainAngle').oninput=e=>{
-    showTerrainAngle(Number(e.target.value));
+  function adjustTerrain(drag){
+    showTerrainAngle(+$('terrainAngle').value,+$('terrainTilt').value);
     cancelAnimationFrame(terrainFrame);
-    terrainFrame=requestAnimationFrame(()=>faceTerrain(.35));
+    if(drag)terrainFrame=requestAnimationFrame(()=>faceTerrain(.35));else faceTerrain();
+  }
+  const terrainCanvas=$('gpxPreview');
+  let terrainDrag;
+  terrainCanvas.onpointerdown=e=>{
+    if(!e.isPrimary||e.button!==0||style!==4||!data?.terrain)return;
+    terrainDrag={id:e.pointerId,x:e.clientX,y:e.clientY,angle:+$('terrainAngle').value,tilt:+$('terrainTilt').value};
+    terrainCanvas.setPointerCapture(e.pointerId);
   };
-  $('terrainAngle').onchange=()=>faceTerrain();
-  $('terrainDefault').onclick=()=>{showTerrainAngle(0);faceTerrain()};
+  terrainCanvas.onpointermove=e=>{
+    const d=terrainDrag;
+    if(!d||e.pointerId!==d.id)return;
+    const yaw=d.angle+Math.round((e.clientX-d.x)*270/terrainCanvas.clientWidth);
+    $('terrainAngle').value=((yaw+180)%360+360)%360-180;
+    $('terrainTilt').value=d.tilt+Math.round((e.clientY-d.y)*90/terrainCanvas.clientHeight);
+    adjustTerrain(true);
+  };
+  terrainCanvas.onlostpointercapture=e=>{
+    if(terrainDrag?.id!==e.pointerId)return;
+    terrainDrag=null;adjustTerrain(false);
+  };
+  for(const slider of [$('terrainAngle'),$('terrainTilt')]){
+    slider.oninput=()=>adjustTerrain(true);
+    slider.onchange=()=>adjustTerrain(false);
+  }
+  $('terrainDefault').onclick=()=>{showTerrainAngle(0,30);faceTerrain()};
   $('gpxPick').onclick=()=>$('gpxFile').click();
   function reset(){
     window.dispatchEvent(new CustomEvent('ridge-reset'));

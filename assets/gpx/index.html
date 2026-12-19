@@ -76,8 +76,11 @@ footer{border-top:1px solid #b9c2b8;padding:24px 0 40px}#notice{color:#973518}bu
 <div class="options" id="routes"><button>見本 01</button><button>見本 02</button><button id="open" aria-describedby="terrainPrivacy">＋ 自分のGPX・FIT</button></div>
 <input id="upload" type="file" hidden><div id="notice" role="status"></div>
 <div class="lab"><div class="stage"><canvas id="main" aria-label="選択中の図案"></canvas><div id="terrainRotation" hidden>
-<div style="display:flex;align-items:center;justify-content:space-between;margin:12px 0 4px"><label for="terrainAngle">見る角度　<output id="terrainDegrees" for="terrainAngle">0°</output></label><button id="terrainReset" type="button" style="padding:6px 12px;font-size:13px">元に戻す</button></div>
-<input type="range" id="terrainAngle" min="-180" max="180" step="1" value="0" style="display:block;height:32px;margin:0">
+<div style="display:flex;align-items:center;justify-content:space-between;margin:12px 0 4px"><label for="terrainAngle">左右の回転　<output id="terrainDegrees" for="terrainAngle">0°</output></label><button id="terrainReset" type="button" style="padding:6px 12px;font-size:13px">元に戻す</button></div>
+<input type="range" id="terrainAngle" min="-180" max="180" step="1" value="0" style="display:block;height:40px;margin:0">
+<label for="terrainTilt">上から見る角度　<output id="terrainElevation" for="terrainTilt">30°</output></label>
+<input type="range" id="terrainTilt" min="5" max="90" step="1" value="30" style="display:block;width:100%;height:40px;margin:0;accent-color:#123e38">
+<small>地形を指で上下左右に動かしても調整できます。</small>
 </div><div id="summary" class="note"></div><a href="#gallery" style="font-size:14px">この柄で作る道具を選ぶ ↓</a></div>
 <div class="controls"><b>図案を選ぶ</b><div id="looks" class="options"></div><button type="button" id="editRange" hidden>印刷範囲を変更</button><div id="demNote" hidden style="margin:12px 0;padding:14px;border:1px solid #a1bcb5;border-radius:12px;background:#f0f6f3;color:#103735;font-size:14px">
 <strong>E　立体地形をつくる</strong>
@@ -97,7 +100,7 @@ footer{border-top:1px solid #b9c2b8;padding:24px 0 40px}#notice{color:#973518}bu
 <button type="button" id="maxSign" aria-label="最高標高の正負を切り替える" style="min-height:44px">±</button>
 <button type="button" id="maxRestore">記録値に戻す</button></div>
 <div id="maxError" role="alert" style="color:#973518"></div>
-<div class="note" id="maxHelp">−500〜9000 mの整数。地形や標高グラフは変わりません。</div>
+<div class="note" id="maxHelp">初期値はGPXなどの記録に含まれる最高標高です。測位誤差や通過地点によって、山頂の公表標高と異なる場合があります。図案に載せたい標高に変更できます。−500〜9000 mの整数。地形や標高グラフは変わりません。</div>
 </div></div>
 <a class="cta" href="#gallery">商品を選ぶ ↓</a></div></div>
 <p class="note">記録ファイルの原本は端末内で処理します。保存画像から行動範囲が推測できることがあります。距離はGPS点間の概算、日付は日本時間です。Eは通信が必要です。地形と軌跡は観賞用です。</p></section>
@@ -115,7 +118,7 @@ footer{border-top:1px solid #b9c2b8;padding:24px 0 40px}#notice{color:#973518}bu
 <figure><div class="tray"><canvas id="tray"></canvas></div><figcaption>A4 マルチトレー</figcaption><button class="make" data-live="tray">トレーで作る →</button><small>底面中央に配置</small></figure></div>
 <p class="note">簡易プレビューです。生地の透け方、縫製や折り返しの位置は実物と異なります。</p>
 <h3 class="gearTitle">ほかのサイズ・道具で作る</h3>
-<p class="note">写真は形の見本です。布製品は選んだ柄を型紙に合わせて配置します。立体模型とプレートレッグはスタジオで別に設定します。</p>
+<p class="note">写真は形の見本です。布製品は選んだ柄を型紙に合わせて配置します。立体模型はスタジオで登山記録を読み込んで作ります。</p>
 <div class="gearGrid" id="gearGrid"></div>
 <p id="transferError" role="alert"></p>
 <p class="note">フラットポーチの裏面は写真にも変更できます。スタジオでは下書きが端末に保存されます。</p>
@@ -129,8 +132,8 @@ footer{border-top:1px solid #b9c2b8;padding:24px 0 40px}#notice{color:#973518}bu
 <div class="step"><div><strong>01</strong><h3>記録を選ぶ</h3><a href="#get-gpx">GPX・FITの入手方法を見る ↑</a></div><div><strong>02</strong><h3>柄をつくる</h3>軌跡や立体地形から好きな図案を選び、色や表示項目を調整します。</div><div><strong>03</strong><h3>商品を選ぶ</h3>商品とサイズを選ぶと、形に合わせて柄を自動で配置します。</div><div><strong>04</strong><h3>仕上げて入稿</h3>パーツの色と仕上がりを確認して入稿し、受付番号を使ってショップで注文します。</div></div>
 <a class="cta" href="#try">図案を作ってみる　↑</a></section>
 <footer class="note">FLG　/　ジブンノ・シリーズ　　ご注文の前にスタジオで仕上がりをご確認ください。<br><a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>を加工。軌跡は登山記録から投影したイメージで、登山用地図には使えません。</footer>
-<script src="../../asym-pouch.js?v=catalog19"></script>
-<script src="../../studio-catalog.js?v=catalog19"></script>
+<script src="../../asym-pouch.js?v=catalog19b"></script>
+<script src="../../studio-catalog.js?v=catalog19b"></script>
 <script>
 const $=id=>document.getElementById(id),state={product:{shape:'flat',finish:{x:0,y:0,w:180,h:120}}},curSide=()=>({w:180,h:120});
 
@@ -343,15 +346,19 @@ const $=id=>document.getElementById(id),state={product:{shape:'flat',finish:{x:0
     return {...plan,grid,lo,hi,partial:valid<N*N};
   }
   // Draw back to front in oblique projection. Missing DEM cells remain transparent.
-  function renderTerrain(m,angle=0,quality=1){
+  function renderTerrain(m,angle=0,quality=1,tilt=30){
     const {N,grid:g,lo,hi,metres}=m,n=N-1;
     const cv=document.createElement('canvas');
     const theta=angle*Math.PI/180;
     const A=Math.cos(theta)-Math.sin(theta),B=Math.cos(theta)+Math.sin(theta);
     const centre=n/2,span=centre*(Math.abs(A)+Math.abs(B));
-    const half=Math.ceil(1000*quality),scale=half/n,vertical=scale*1.3/metres,base=(hi-lo)*vertical+4;
+    // 30°は従来の投影と一致。視点を上げると地面の奥行きが広がり、垂直方向は縮む。
+    const pitch=tilt*Math.PI/180,depthScale=tilt===30?.49:.98*Math.sin(pitch);
+    const relief=tilt===90?0:Math.cos(pitch)/Math.cos(Math.PI/6);
+    const half=Math.ceil(1000*quality),scale=half/n,vertical=scale*1.3/metres*relief,base=(hi-lo)*vertical+4;
+    const wall=65*quality*relief;
     if(!Number.isFinite(base)||base>4600)throw Error('地形の高低差が大きすぎます。より広い範囲の記録を選んでください。');
-    cv.width=2*half+4;cv.height=Math.ceil(base+1060*quality);
+    cv.width=2*half+4;cv.height=Math.ceil(base+2*half*depthScale+wall+15*quality);
     const c=cv.getContext('2d'),im=c.createImageData(cv.width,cv.height),rgba=im.data;
     const stops=[[20,57,60],[41,89,82],[92,133,112],[163,177,141],[216,208,171],[250,245,224]];
     function sample(x,y){
@@ -360,7 +367,7 @@ const $=id=>document.getElementById(id),state={product:{shape:'flat',finish:{x:0
       x-=a;y-=b;
       return (1-y)*((1-x)*g[i]+x*g[i+1])+y*((1-x)*g[i+N]+x*g[i+N+1]);
     }
-    const project=(depth,h)=>Math.round(base+(depth+n)*scale*.49-(h-lo)*vertical);
+    const project=(depth,h)=>Math.round(base+(depth+n)*scale*depthScale-(h-lo)*vertical);
     const ramp=new Uint8Array(256*3);
     for(let i=0;i<256;i++){
       const p=i/51,j=Math.min(4,Math.floor(p));
@@ -398,14 +405,14 @@ const $=id=>document.getElementById(id),state={product:{shape:'flat',finish:{x:0
         for(let v=Math.min(py,last);v<=Math.max(py,last);v++)put(px,v,ramp[k]*shade,ramp[k+1]*shade,ramp[k+2]*shade);
         last=py;
       }
-      if(last>=0)for(let v=last+1;v<=project(end,lo)+65*quality;v++)put(px,v,frontX?32:19,frontX?70:54,frontX?70:59);
+      if(last>=0)for(let v=last+1;v<=project(end,lo)+wall;v++)put(px,v,frontX?32:19,frontX?70:54,frontX?70:59);
     }
     c.putImageData(im,0,0);
     m.lines=m.paths.map(seg=>seg.map(([x,y])=>{
       let h=sample(x,y);if(!Number.isFinite(h))h=g[Math.round(y)*N+Math.round(x)];
       return [half+2+(A*(x-centre)-B*(y-centre))*scale,project(B*(x-centre)+A*(y-centre),h)];
     }));
-    m.image=cv;m.angle=angle;m.quality=quality;
+    m.image=cv;m.angle=angle;m.tilt=tilt;m.quality=quality;
   }
   function paintTerrain(c,d,ink,accent,date,km,high,path,forPrint=false){
     const m=d.terrain,img=m.image,r=Math.min(1060/img.width,562/img.height);
@@ -549,7 +556,7 @@ const $=id=>document.getElementById(id),state={product:{shape:'flat',finish:{x:0
         info.textContent='立体地形を描いています…';
         await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
         if(demJob!==job||job.signal.aborted)return;
-        renderTerrain(m,Number($('terrainAngle').value));
+        renderTerrain(m,Number($('terrainAngle').value),1,+$('terrainTilt').value);
         m.box={...box};d.terrain=m;
         note.hidden=!editing;
         info.textContent='地形を更新しました。';
@@ -692,7 +699,8 @@ function terrainForView(forPrint){
   data.terrain=m;
  }
  const m=data.terrain,angle=Number($('terrainAngle').value),quality=draggingTerrain&&!forPrint ? .35 : 1;
- if(m&&(m.angle!==angle||m.quality!==quality))renderTerrain(m,angle,quality);
+ const tilt=+$('terrainTilt').value;
+ if(m&&(m.angle!==angle||m.tilt!==tilt||m.quality!==quality))renderTerrain(m,angle,quality,tilt);
 }
 function draw(cv,k,c,ppm,forPrint=false){
  if(k===4)terrainForView(forPrint);
@@ -710,6 +718,8 @@ function draw(cv,k,c,ppm,forPrint=false){
 }
 function adjustTerrain(drag){
  draggingTerrain=drag;
+ artRevision++;
+ $('terrainElevation').textContent=$('terrainTilt').value+'°';
  $('terrainDegrees').textContent=$('terrainAngle').value+'°';
  cancelAnimationFrame(terrainFrame);
  if(!drag){refresh();return;}
@@ -718,9 +728,30 @@ function adjustTerrain(drag){
    draw($('main'),4,color,6);
  });
 }
-$('terrainAngle').oninput=()=>adjustTerrain(true);
-$('terrainAngle').onchange=()=>adjustTerrain(false);
-$('terrainReset').onclick=()=>{$('terrainAngle').value=0;adjustTerrain(false)};
+  const terrainCanvas=$('main');
+  let terrainDrag;
+  terrainCanvas.onpointerdown=e=>{
+    if(!e.isPrimary||e.button!==0||style!==4||!data?.terrain)return;
+    terrainDrag={id:e.pointerId,x:e.clientX,y:e.clientY,angle:+$('terrainAngle').value,tilt:+$('terrainTilt').value};
+    terrainCanvas.setPointerCapture(e.pointerId);
+  };
+  terrainCanvas.onpointermove=e=>{
+    const d=terrainDrag;
+    if(!d||e.pointerId!==d.id)return;
+    const yaw=d.angle+Math.round((e.clientX-d.x)*270/terrainCanvas.clientWidth);
+    $('terrainAngle').value=((yaw+180)%360+360)%360-180;
+    $('terrainTilt').value=d.tilt+Math.round((e.clientY-d.y)*90/terrainCanvas.clientHeight);
+    adjustTerrain(true);
+  };
+  terrainCanvas.onlostpointercapture=e=>{
+    if(terrainDrag?.id!==e.pointerId)return;
+    terrainDrag=null;adjustTerrain(false);
+  };
+  for(const slider of [$('terrainAngle'),$('terrainTilt')]){
+    slider.oninput=()=>adjustTerrain(true);
+    slider.onchange=()=>adjustTerrain(false);
+  }
+$('terrainReset').onclick=()=>{$('terrainAngle').value=0;$('terrainTilt').value=30;adjustTerrain(false)};
 function gallery(){
  group('products',product);
  const img=$('mock'),pos=example?[.04,.335,.636]:[.016,.341,.653];
@@ -731,6 +762,7 @@ function refresh(){
  $('relief').src=mountains[example];$('caption').textContent=(example?'02　 /　6.81 km':'01　 /　20.81 km');
  group('routes',j);group('colors',color);group('looks',style);
  $('terrainRotation').hidden=style!==4;
+ $('main').style.touchAction=style===4?'none':'auto';
  $('custom').hidden=style===4&&j!==2;$('rotate').hidden=style!==3;
  $('gpxTrack').disabled=style===0||style===3;if($('gpxTrack').disabled)$('gpxTrack').checked=true;
  $('maxEdit').hidden=j!==2||!$('gpxMax').checked;
@@ -794,7 +826,7 @@ $('upload').onchange=async e=>{
 };
 $('save').onclick=()=>{
  if(terrainPending||maxInvalid())return;
- const cv=document.createElement('canvas');draw(cv,style,color,16);
+ const cv=document.createElement('canvas');draw(cv,style,color,16,true);
  const a=document.createElement('a');a.download='FLG-'+('ABCDE'[style])+'.png';a.href=cv.toDataURL();a.click();cv.width=1;
 };
 refresh();gallery();
@@ -831,7 +863,7 @@ async function compactArt(a){
  try{cv.getContext('2d').drawImage(img,0,0);return {...a,png:cv.toDataURL('image/jpeg',.96)}}
  finally{cv.width=1}
 }
-const studioItems=StudioCatalog.create(),transferModes=new Map();
+const studioItems=StudioCatalog.trailItems(),transferModes=new Map();
 for(const button of document.querySelectorAll('[data-live]')){
  const item=studioItems.find(p=>p.shape===button.dataset.live&&StudioCatalog.describe(p).size==='A4'&&!p.gusset);
  if(item)button.dataset.item=item.id;else button.closest('figure').hidden=true;
@@ -853,7 +885,7 @@ for(const p of studioItems){
    transferModes.set(p.id,mode);body.append(button);
  }else{
    const link=document.createElement('a');link.href='../../?item='+encodeURIComponent(p.id)+'#studio';
-   link.textContent=mode==='ridge'?'登山記録から作る →':mode==='fieldLeg'?'脚の高さと色を選ぶ →':'スタジオで開く →';
+   link.textContent=mode==='ridge'?'登山記録から作る →':'スタジオで開く →';
    body.append(link);
  }
  card.append(img,body);$('gearGrid').append(card);

@@ -23,7 +23,7 @@ const AsymPouch = (() => {
   }
   function note(g, variable) {
     return '側面ファスナー ／ 約 長さ' + g.L/10 + 'cm × 高さ' + g.H/10 + 'cm × マチ' + g.D/10 +
-      'cm。' + (variable ? 'マチは5mm刻みで選べます。マチを広げると長さと高さが小さくなります。' : '');
+      'cm。' + (variable ? 'マチは1mm刻みで選べます。マチを広げると長さと高さが小さくなります。' : '');
   }
   function products(catalog,boxPartsFactory) {
     return sizes.flatMap(s => [false,true].map(variable => {
@@ -39,7 +39,7 @@ const AsymPouch = (() => {
         sheet:{ w,h, label:'全面シート', cut:{poly:[[0,0],[w,0],[w,h],[0,h]]},
           place:[{ key:'sheet', x:0,y:0,rot:0 }], marks:{ ys:g.marks,len:6,inset:0 } },
         folds:g.folds, box:g.box, faces:g.faces, stitches:[[[l,7],[r,7]],[[l,h-7],[r,h-7]]],
-        ...(variable ? { gusset:{ min:D-10,max:D+10,step:5,def:D,zip:s.zip } } : {}),
+        ...(variable ? { gusset:{ min:D-10,max:D+10,step:1,def:D,zip:s.zip } } : {}),
       };
     }));
   }

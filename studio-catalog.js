@@ -318,22 +318,23 @@ return products.filter(p=>!p.previewOnly).sort(compare);
    drawstring:['巾着','bag','pair','表面と裏面に配置'],
    stackSack:['スタッフサック','bag','pair','側面と底面に配置'],
    tray:['マルチトレー','camp','single','底面中央に配置'],
-   can:['缶・カップケース','kitchen','pair','側面と底面に配置'],
+   can:['ガス缶ケース','kitchen','pair','側面と底面に配置'],
    cooker:['クッカーケース','kitchen','pair','寸法に合わせて側面と底面に配置'],
    ridge:['立体模型','camp','ridge','図案は引き継ぎません。スタジオでGPX・FITを選び直してください。'],
    fieldLeg:['プレートレッグ','camp','fieldLeg','図案の印刷には対応していません。脚の高さと色を選べます。'],
    other:['その他','camp','other','スタジオで仕様を確認してください。図案は引き継ぎません。']
  };
  function describe(p){
-   const key=p.asym?'asym':p.cooker?'cooker':Object.hasOwn(families,p.shape)?p.shape:'other';
+   const key=p.asym?'asym':(p.cooker||['168905184','168905201'].includes(p.id))?'cooker':Object.hasOwn(families,p.shape)?p.shape:'other';
    const [title,group,mode,note]=families[key];
    const size=p.pattern?.size||p.name.match(/^A[34]/)?.[0]||p.cookerSize;
    const order={A4:0,A3:1,M:0,L:1}[size]??2;
-   return {title,group,mode,note,size,order,rank:Object.keys(families).indexOf(key)};
+   return {title,group,mode,note:key==='cooker'&&!p.cooker?'側面と底面に配置':note,size,order,rank:Object.keys(families).indexOf(key)};
  }
  function compare(a,b){
    const x=describe(a),y=describe(b);
    return x.rank-y.rank||x.order-y.order||Number(!!a.gusset)-Number(!!b.gusset)||a.name.localeCompare(b.name,'ja',{numeric:true});
  }
- return {create,describe,compare};
+ function trailItems(){return create().filter(p=>['single','pair','ridge'].includes(describe(p).mode))}
+ return {create,describe,compare,trailItems};
 })();
