@@ -374,6 +374,7 @@
       : three.shape === 'stackSack' ? { yaw: -0.48, pitch: 0.18, dist: Math.max(500, sackH * 3) }
       : three.shape === 'can' ? { yaw: 0.35, pitch: 0.42, dist: canSize * 3.1 }
       : three.shape === 'fieldLeg' ? { yaw: 0.48, pitch: 0.48, dist: 135 }
+      : state.product.asym ? { yaw: -0.49, pitch: 0.30, dist: Math.max(boxDims().L * 2.0, boxDims().H * 3.05) }
       : three.shape === 'box' ? { yaw: -0.6, pitch: 0.32, dist: state.product.sides[0].h > 300 ? 400 : 300 }
       : three.shape === 'tray' ? { yaw: -0.35, pitch: 0.62, dist: traySize * 1.36 } : { yaw: -0.5, pitch: 0.18, dist: 420 };
     Object.assign(three, three.home);
@@ -894,6 +895,29 @@
   }
 
   /* ボックスポーチ：直方体を少しふくらませ、6面それぞれにシートから切り出した画像を貼る */
+  // アシンメは左短辺中央から正面を横切り、右短辺中央まで。生地と同じ分割点を通る。
+  function sideZipRibbon(L, D, y, width, lift, shapePoint) {
+    const verts = [], idx = [], rows = Math.ceil(width / 2);
+    const step = (x, z, nx, nz) => {
+      const start = verts.length / 3;
+      for (let j = 0; j <= rows; j++) {
+        const v = shapePoint(new T.Vector3(x, y + width * (j / rows - 0.5), z));
+        verts.push(v.x + nx * lift, v.y, v.z + nz * lift);
+        if (start && j) {
+          const a = start + j, b = a - rows - 1;
+          idx.push(b - 1, a - 1, a, b - 1, a, b);
+        }
+      }
+    };
+    for (let i = 0; i < 16; i++) step(-L/2, i*D/32, -1, 0);
+    for (let i = 0; i <= 64; i++) step(L*(i/64-0.5), D/2, i === 0 ? -1 : i === 64 ? 1 : 0, 1);
+    for (let i = 15; i >= 0; i--) step(L/2, i*D/32, 1, 0);
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(verts, 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    return g;
+  }
+
   function buildBox(pouch, fabric) {
     const { L, H, D } = boxDims(), PUFF = 3.5;
     three.ground.position.y = -H / 2 - PUFF - 0.5;
@@ -901,8 +925,8 @@
     const geo = new T.BoxGeometry(L, H, D, 64, 32, 32);
     const pos = geo.attributes.position, v = new T.Vector3(), inner = new T.Vector3(), d = new T.Vector3();
     const half = new T.Vector3(L / 2 - R, H / 2 - R, D / 2 - R);
-    for (let i = 0; i < pos.count; i++) {
-      v.fromBufferAttribute(pos, i);
+    // 生地と側面ファスナーを同じ丸み・膨らみで変形する。
+    function shapePoint(v) {
       const n = [v.x / (L / 2), v.y / (H / 2), v.z / (D / 2)];
       // 角を丸める：内側の箱に一番近い点から、半径Rの位置へ
       inner.set(Math.max(-half.x, Math.min(half.x, v.x)), Math.max(-half.y, Math.min(half.y, v.y)), Math.max(-half.z, Math.min(half.z, v.z)));
@@ -911,6 +935,10 @@
       const o = [0, 1, 2].filter((k) => k !== ax);
       const bulge = PUFF * (1 - n[o[0]] ** 2) * (1 - n[o[1]] ** 2) * (ax === 1 && v.y < 0 ? 0.25 : 1);
       if (ax === 0) v.x += Math.sign(v.x) * bulge; else if (ax === 1) v.y += Math.sign(v.y) * bulge; else v.z += Math.sign(v.z) * bulge;
+      return v;
+    }
+    for (let i = 0; i < pos.count; i++) {
+      shapePoint(v.fromBufferAttribute(pos, i));
       pos.setXYZ(i, v.x, v.y, v.z);
     }
     geo.computeVertexNormals();
@@ -918,18 +946,21 @@
     const mats = keys.map(fabric);
     const mesh = new T.Mesh(geo, mats); mesh.castShadow = true; mesh.receiveShadow = true; pouch.add(mesh);
     // スライダー・金属プルタブ・引き手・端のタブ
-    const b = state.product.box, zc = -D / 2 + (b.topF[1] - b.topF[0]) + b.zip / 2, yTop = H / 2 + PUFF;
+    const b = state.product.box, asym = state.product.asym;
+    const zc = asym ? 0 : -D / 2 + (b.topF[1] - b.topF[0]) + b.zip / 2, yTop = H / 2 + PUFF;
     const sliderMat = new T.MeshStandardMaterial({ color: partColor('slider'), metalness: 0.55, roughness: 0.38 });
     const cordMat = new T.MeshStandardMaterial({ color: partColor('cord'), roughness: 0.7 });
     const tpuMat = new T.MeshStandardMaterial({ color: partColor('tpu'), roughness: 0.48 });
     const cordOn = !isPartNone3d('cord'), tpuOn = cordOn && !isPartNone3d('tpu');
+    const zipY = asym ? H / 2 - b.zipY : 0;
     const sx = -L / 2 + L * 0.3;
     [-1, 1].forEach((d) => {
       const x0 = sx + d * 4.2;
+      const surface = asym && shapePoint(new T.Vector3(x0, zipY, D / 2));
       addAquaguardPull3D(pouch, {
         sliderMat, cordMat, tpuMat, x0,
-        bodyY: yTop + 1.2, bodyZ: zc,
-        faceRot: { x: -Math.PI / 2, y: 0, z: 0 },
+        bodyY: asym ? surface.y : yTop + 1.2, bodyZ: asym ? surface.z + 2.0 : zc,
+        faceRot: asym ? null : { x: -Math.PI / 2, y: 0, z: 0 },
         noseFlip: d > 0,
         hangAxis: 'y',
         cordOn, tpuOn,
@@ -949,8 +980,9 @@
       for (let k = 12; k >= 0; k--) { const y = 1.5 + (ys - 1.5) * k / 12, ny = y / (H / 2); path.push([L / 2, y, 1, 0, 1 - ny * ny]); }
       return pz;
     };
-    const pz = ribbonPts();
+    const pz = !asym && ribbonPts();
     const ribbon = (w, lift) => {
+      if (asym) return sideZipRibbon(L, D, zipY, w, lift, shapePoint);
       const verts = [], idx = [];
       path.forEach(([x, y, nx, ny, f], k) => {
         [-w / 2, w / 2].forEach((dz) => {
@@ -973,7 +1005,16 @@
       transparent: sideVis.kind === 'tpu', opacity: sideVis.kind === 'tpu' ? 0.9 : 1,
     });
     [-1, 1].forEach((s) => {
-      if (sideVis.kind === 'nylon') {
+      if (asym) {
+        const end = shapePoint(new T.Vector3(s * L / 2, zipY, 0));
+        const nylon = sideVis.kind === 'nylon';
+        const tab = nylon ? new T.Mesh(new T.BoxGeometry(20, 10, 1.8), sideTabMat) : makeBoxSideTabTpu3D(sideTabMat);
+        tab.position.set(end.x + s * (nylon ? 9 : -0.4), end.y - (nylon ? 1.4 : 0), 0);
+        if (!nylon) tab.rotation.x = Math.PI / 2;
+        if (!nylon && s < 0) tab.rotation.y = Math.PI;
+        tab.rotateZ(nylon ? -s * 0.15 : 0);
+        tab.castShadow = true; pouch.add(tab);
+      } else if (sideVis.kind === 'nylon') {
         // 横向き帯（Y薄・Z長・X突き出し）。傾きは控えめ
         const t = new T.Mesh(new T.BoxGeometry(11, 2.2, 10), sideTabMat);
         t.position.set(s * (L / 2 + PUFF + 4.5), -1.5, zc);
@@ -1217,7 +1258,7 @@
       return;
     }
     if (three.boxMats) {
-      const F = boxFaces(5);
+      const F=boxFaces(5,{noZip:!!state.product.asym});
       three.boxKeys.forEach((k, i) => { const m = three.boxMats[i]; m.map.image = F[k]; m.map.needsUpdate = true; });
       const c = state.product.parts.find((x) => x.key === 'slider').colors[state.colors.slider || 0];
       applyPartMat(three.sliderMat, 'slider', { metalness: c && c.paint ? 0.15 : 1, roughness: c && c.paint ? 0.45 : 0.28 });

@@ -635,6 +635,7 @@
   <p><a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">地形の出典　地理院タイルを加工</a></p>
 </footer>
 
+<script src="asym-pouch.js?v=asym19a"></script>
 <script src="parts-rules.js?v=202612151830_sidetab"></script>
 <script>
 /* ================================================================
@@ -1037,16 +1038,27 @@ const PRODUCTS = [
   },
 ];
 
+if(typeof AsymPouch!=='undefined'){
+  const local=['127.0.0.1','localhost'].includes(location.hostname);
+  PRODUCTS.push(...AsymPouch.products().filter(p=>local||!p.previewOnly));
+}
 const ridgeIndex=PRODUCTS.push({id:'RIDGE96',oldIds:['169956002'],name:'立体模型 RIDGE 96',price:2490,thumb:'assets/thumbs/ridge96.jpg'})-1;
 let ridgeOnly=false;
 const gpxAnchor=document.createComment('TRAIL GRAPH');
 document.getElementById('gpxStudio').before(gpxAnchor);
-function chooseProduct(i){
+async function chooseProduct(i){
   if(i===ridgeIndex){
     selectProduct(i);
     $('ridgeEditor').scrollIntoView({block:'start'});
   }else if(ridgeOnly && PRODUCTS[i]===state.product){
     setRidgeMode(false);syncProductPicker(i);renderAll();
+  }else if(PRODUCTS[i]?.asym||state.product?.asym){
+    const previous=state.product;
+    if(PRODUCTS[i]===previous)return;
+    clearTimeout(saveTimer);
+    if(hasContent())await saveDraft();
+    if(state.product!==previous)return;
+    selectProduct(i);startNewDraft();refreshDraftList();
   }else{selectProduct(i);scheduleSave();}
 }
 function setRidgeMode(on){
@@ -1325,7 +1337,7 @@ const finishOf = (s) => s.finish || state.product.finish;
 
 /* 素材の説明（注文前に違いが分かるように。2026-12-11 ユーザー指示） */
 function materialHtml(p) {
-  if (p.fieldLeg) return '';
+  if (p.fieldLeg || p.asym) return '';
   if (p.staffSack) return '<b>素材</b><ul><li>側面：DCF 1.43ozのみ（張りを持たせるため）</li><li>底面：DCF 1.43oz（基本価格）／DCFハイブリッド（＋¥1,500）</li></ul>';
   const dcf = '<li><b>DCF 1.0oz／DCF 1.43oz</b>（同じ価格）：2つの違いは厚みと生地の硬さです（1.43ozのほうが厚く、ハリがあります）。どちらも半透明で、透けやすい素材です。</li>';
   const hybrid = p.noHybrid
@@ -1491,10 +1503,11 @@ function boxGeometry(D) {
 function applyGusset(D) {
   const p = state.product; if (!p.gusset) return;
   D = Math.max(p.gusset.min, Math.min(p.gusset.max, Math.round(+D || p.gusset.def)));
+  if(p.gusset.step)D=p.gusset.min+Math.round((D-p.gusset.min)/p.gusset.step)*p.gusset.step;
   state.gusset = D;
-  const g = boxGeometry(D);
+  const g = p.asym ? AsymPouch.geometry(p.pattern,D) : boxGeometry(D);
   p.box = g.box; p.folds = g.folds; p.faces = g.faces; p.sheet.marks.ys = g.marks;
-  p.note = `仕上がり 約 長さ${(g.L / 10).toFixed(1)}cm × 高さ${(g.H / 10).toFixed(1)}cm × マチ${(D / 10).toFixed(1)}cm（型紙上の寸法）／マチは5〜9cmで1mm刻みに選べます。生地はA4サイズ1枚のままなので、マチを広げると高さが低く、長さが長くなります／点線が折り目です`;
+  p.note = p.asym ? AsymPouch.note(g,true) : `仕上がり 約 長さ${(g.L / 10).toFixed(1)}cm × 高さ${(g.H / 10).toFixed(1)}cm × マチ${(D / 10).toFixed(1)}cm（型紙上の寸法）／マチは5〜9cmで1mm刻みに選べます。生地はA4サイズ1枚のままなので、マチを広げると高さが低く、長さが長くなります／点線が折り目です`;
   $('productNote').textContent = p.note;
   $('gussetVal').textContent = (D / 10).toFixed(1);
   $('gussetDims').textContent = `長さ ${(g.L / 10).toFixed(1)}cm × 高さ ${(g.H / 10).toFixed(1)}cm × マチ ${(D / 10).toFixed(1)}cm`;
@@ -1744,7 +1757,16 @@ function selectProduct(i) {
   state.tpuStockVerified = !state.product.parts.some((pt) => pt.key === 'tpu');
   syncProductPicker(i);
   $('gussetBox').classList.toggle('hidden', !state.product.gusset);
-  if (state.product.gusset) { const g = state.product.gusset; $('gusset').min = g.min; $('gusset').max = g.max; applyGusset(g.def); } else state.gusset = null;
+  if (state.product.gusset) {
+    const p = state.product, g = p.gusset;
+    $('gusset').min = g.min; $('gusset').max = g.max; $('gusset').step = g.step || 1;
+    $('gusset').nextElementSibling.querySelectorAll('span').forEach((span,i) => {
+      const d = i ? g.max : g.min;
+      const geom = p.asym?AsymPouch.geometry(p.pattern,d):boxGeometry(d);
+      span.textContent = d/10 + 'cm（高さ' + geom.H/10 + 'cm）';
+    });
+    applyGusset(g.def);
+  } else state.gusset = null;
   $('stackHeightBox').classList.toggle('hidden', !state.product.staffSack);
   $('stackBottomBox').classList.toggle('hidden', !state.product.staffSack);
   $('fieldLegBox').classList.toggle('hidden', !state.product.fieldLeg);
@@ -1761,7 +1783,9 @@ function selectProduct(i) {
   }
   $('productNote').textContent = state.product.note;
   $('materialInfo').innerHTML = materialHtml(state.product);
-  $('placeHint').textContent = state.product.shape === 'stackSack'
+  $('placeHint').textContent = state.product.asym
+    ? 'シートの上下を正面のファスナーでつなぎます。背面の柄は上下を逆に配置してください。'
+    : state.product.shape === 'stackSack'
     ? '側面と底面を別々に編集します。底面タブには添付形状のカットラインが表示されます。'
     : state.product.shape === 'drawstring'
     ? `${state.product.sides[0].w}×${state.product.sides[0].h}mmの全面シートにデザインします。中央の折り目と、上端から15mm折り返して10mm下を縫うパラコード通しを表示します。`
@@ -2705,6 +2729,18 @@ function drawFoldGuides(c, s, p) {
   };
   const b = p.box, mid = (b.x0 + b.x1) / 2;
   p.faces.forEach((fc) => tag(fc.label, mid, (fc.y[0] + fc.y[1]) / 2));
+  if (p.asym) {
+    for (const [x0,x1] of [[b.xe[0],b.x0],[b.x1,b.xe[1]]]) {
+      for (const [a,z] of [b.front,b.back]) tag('端の面',(x0+x1)/2,(a+z)/2);
+      for (const [a,z] of [b.top,b.bottom]) {
+        c.fillStyle='rgba(60,60,60,.15)'; c.fillRect(x0,a,x1-x0,z-a);
+        tag('折り込み',(x0+x1)/2,(a+z)/2);
+      }
+    }
+    strokeFoldMarks(c, foldMarkLines(p, s));
+    c.restore();
+    return;
+  }
   // 側面の帯の両端は内側に折り込まれて見えない → 斜線で示す
   c.save(); c.strokeStyle = 'rgba(60,60,60,.35)'; c.lineWidth = 0.35;
   [[b.xe[0], b.x0], [b.x1, b.xe[1]]].forEach(([x0, x1]) => [b.front, b.back].forEach(([y0, y1]) => {
@@ -2848,7 +2884,8 @@ function runChecks() {
   if (p.cookerError) out.unshift(['bad', `寸法：${p.cookerError}`]);
   $('checks').innerHTML = out.map(([k, t]) => `<div class="check ${k}">${t}</div>`).join('');
   const ready = !peakWarning && !p.cookerError && p.sides.every((s) => s.optional || (state.layers[s.key] && state.layers[s.key].img) || textsOf(s.key).some((t) => String(t.text).trim()));
-  $('submitBtn').disabled = !(ready && $('agreeRights').checked && $('agreeTerms').checked && $('agreeCancel').checked);
+  $('submitBtn').textContent=p.previewOnly?'入稿受付は準備中です':'デザインを送信して受付番号を受け取る';
+  $('submitBtn').disabled = p.previewOnly || !(ready && $('agreeRights').checked && $('agreeTerms').checked && $('agreeCancel').checked);
 }
 function textChecks(s, out) {
   const f = state.product.finish, m = state.product.safe;
@@ -3245,6 +3282,7 @@ function drawTri(ctx, img, s0, s1, s2, d0, d1, d2) {
 }
 function boxDims() {
   const b = state.product.box;
+  if (b.dims) return b.dims;
   const top = (b.topN[1] - b.topN[0]) + b.zip + (b.topF[1] - b.topF[0]);
   return { L: b.x1 - b.x0, H: b.front[1] - b.front[0], D: top, B: b.bottom[1] - b.bottom[0] };
 }
@@ -3255,6 +3293,7 @@ function boxFaces(k, opt = {}) {
   sc.setTransform(k, 0, 0, k, 0, 0); drawSide(sc, s.key); drawStitches(sc);
   const { L, H, D } = boxDims();
   const tape = p.parts.find((x) => x.key === 'tape').colors[state.colors.tape].hex;
+  if (p.asym) return AsymPouch.textures(src,b,k,tape,opt.noZip);
   const crop = (y0, y1, rot) => {
     const cv = mkCanvas(L * k, (y1 - y0) * k), c = cv.getContext('2d');
     if (rot) { c.translate(cv.width, cv.height); c.rotate(Math.PI); }
@@ -3680,9 +3719,11 @@ function renderBoxPreview() {
     return [x0, y0];
   };
   const drawZipAndPulls = (ox, oy, flip) => {
+    if (p.box.dims && flip) return;
     c.save(); c.setTransform(K, 0, 0, K, 0, 0);
-    const zyTex = (p.box.topF[1] - p.box.topF[0] + p.box.zip / 2) / D;
+    const zyTex = p.box.dims ? p.box.zipY / H : (p.box.topF[1] - p.box.topF[0] + p.box.zip / 2) / D;
     const zy = flip ? 1 - zyTex : zyTex;
+    if (!p.box.dims) {
     const zipHalf = (p.box.zip / D) * 0.48;
     const a0 = topPt(ox, oy, 0.015, zy - zipHalf, flip);
     const a1 = topPt(ox, oy, 0.985, zy - zipHalf, flip);
@@ -3701,10 +3742,11 @@ function renderBoxPreview() {
       c.beginPath(); c.moveTo(...topPt(ox, oy, 0.04, v, flip)); c.lineTo(...topPt(ox, oy, 0.96, v, flip)); c.stroke();
     });
     c.setLineDash([]);
+    }
 
     [-1, 1].forEach((d) => {
       const u = 0.32 + d * 3.8 / L;
-      const [sx, sy] = topPt(ox, oy, u, zy, flip);
+      const [sx, sy] = p.box.dims ? [ox + u*L, oy + p.box.zipY] : topPt(ox, oy, u, zy, flip);
       const nose = flip ? d : -d;
       const eye = drawAquaguardSlider2D(c, sx, sy, nose, slider);
       if (!cordOn) return;
@@ -3746,7 +3788,7 @@ function renderBoxPreview() {
   const drawBoxSideTab = (ox, oy, onRight) => {
     c.save(); c.setTransform(K, 0, 0, K, 0, 0);
     const vis = sideTabVisual();
-    const zyTex = (p.box.topF[1] - p.box.topF[0] + p.box.zip / 2) / D;
+    const zyTex = p.asym ? 0.5 : (p.box.topF[1] - p.box.topF[0] + p.box.zip / 2) / D;
     // 端面の四隅（イラストの put(end) と同じ）
     const FR = [ox + L, oy], BR = [ox + L + dx, oy + dy];
     const FRb = [ox + L, oy + H], BRb = [ox + L + dx, oy + H + dy];
@@ -3755,7 +3797,7 @@ function renderBoxPreview() {
     const depthT = onRight ? zyTex : 1 - zyTex;
     const topE = lerp(FR, BR, depthT);
     const botE = lerp(FRb, BRb, depthT);
-    const anchor = lerp(topE, botE, 0.5);
+    const anchor = lerp(topE, botE, p.asym ? p.box.zipY/H : 0.5);
     if (vis.kind === 'nylon') {
       // 横向き：端面から外へ薄い帯（下へ垂らさない）
       const tw = 10, th = 2.8;
@@ -3826,7 +3868,7 @@ function renderBoxPreview() {
     }
     c.save(); c.setTransform(K, 0, 0, K, 0, 0);
     c.fillStyle = '#6a6560'; c.font = '5.2px sans-serif'; c.textAlign = 'center';
-    c.fillText(i === 0 ? '側面A側から' : '側面B側から', ox + (L + dx) / 2, oy + H + 11);
+    c.fillText(p.asym ? (i === 0 ? '正面（ファスナー側）' : '背面') : i === 0 ? '側面A側から' : '側面B側から', ox + (L + dx) / 2, oy + H + 11);
     c.restore();
   });
 }
@@ -4090,12 +4132,12 @@ function draftInsightPayload(event) {
   };
 }
 function scheduleDraftInsight(event) {
-  if (!ENDPOINT || !state.draftId || !hasContent()) return;
+  if (state.product.previewOnly || !ENDPOINT || !state.draftId || !hasContent()) return;
   clearTimeout(insightTimer);
   insightTimer = setTimeout(() => { pingDraftInsight(event); }, event === 'submit' ? 0 : 2800);
 }
 async function pingDraftInsight(event) {
-  if (!ENDPOINT || !state.draftId || !hasContent()) return;
+  if (state.product.previewOnly || !ENDPOINT || !state.draftId || !hasContent()) return;
   try {
     const body = draftInsightPayload(event);
     const sig = JSON.stringify(body);
@@ -4216,6 +4258,14 @@ function foldMarkLines(p, side) {
     // 下端折り目×左右縫い代の中（0.5〜6.5）。仕上がり面には出さない
     const seam = p.finish.x, y = side.h - 0.4, tick = Math.min(6, seam - 0.5);
     add(0.5, y, 0.5 + tick, y); add(side.w - 0.5 - tick, y, side.w - 0.5, y);
+    return segs;
+  }
+  if (p.asym) {
+    // T34に合わせ、中央を含め全ての横折り位置を左右端にそのまま記す。
+    for (const y of p.folds.h) {
+      add(0.5, y, 6.5, y);
+      add(side.w - 6.5, y, side.w - 0.5, y);
+    }
     return segs;
   }
   if (p.shape === 'box' && p.folds && p.box) {
@@ -4360,6 +4410,7 @@ function download(dataUrl, name) {
 $('submitBtn').onclick = async () => {
   if(routeStudio.peakBlock())return;
   const p = state.product, btn = $('submitBtn');
+  if(p.previewOnly)return;
   if (p.parts.some((x) => x.key === 'tpu') && !state.tpuStockVerified && !isPartNone('tpu')) { $('submitStatus').textContent = 'パラコードつまみの在庫を確認できていません。公開スタジオで在庫確認を完了してから入稿してください。'; return; }
   const email = $('email').value.trim();
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $('submitStatus').textContent = 'メールアドレスの形式を確認してください'; return; }
@@ -5286,7 +5337,7 @@ async function receiveTrail(){
 receiveTrail();
 
 </script>
-<script src="viewer.js?v=20261218g15"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=asym19a"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 <script>
 window.RIDGE_ORDER_ENABLED = location.origin === 'https://flg-gear.github.io'
   && /^\/jibunno-studio\/(?:index\.html)?$/.test(location.pathname);
