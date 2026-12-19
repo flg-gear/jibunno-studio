@@ -10,7 +10,8 @@ const marks = vm.runInNewContext(html.slice(start,html.indexOf('function exportS
 const lines = (p,side) => Array.from(marks(p,side), segment => [...segment]);
 
 // 画像・プリント管理 01_仕様書「T34 印刷画像の端マーク」。原点はシート左上、単位mm。
-const api=vm.runInNewContext(read('asym-pouch.js')+'\nAsymPouch',{boxParts:()=>[]});
+const api=vm.runInNewContext(read('asym-pouch.js')+'\n'+read('studio-catalog.js')+
+  '\n({geometry:AsymPouch.geometry,products:()=>StudioCatalog.create().filter(p=>p.asym)})');
 test('アシンメの旧ID・マチ・販売先の整合性',()=>{
   const items=api.products();
   assert.equal(items.length,4);

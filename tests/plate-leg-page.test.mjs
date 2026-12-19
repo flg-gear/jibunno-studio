@@ -31,7 +31,7 @@ test('プレートレッグ商品ページとBASE用テキストが存在する'
 });
 
 test('デザインスタジオの商品名がプレートレッグに統一されている', () => {
-  const html = readFileSync(join(root, 'index.html'), 'utf8');
+  const html = readFileSync(join(root, 'studio-catalog.js'), 'utf8');
   assert.match(html, /id:'FIELDLEG_CUSTOM'[\s\S]*?name:'プレートレッグ'/);
   assert.match(html, /正式名称：プレートレッグ \/ ジブンノシリーズ/);
   assert.doesNotMatch(html, /name:'ジブンノ カスタムプレート用レッグ'/);

@@ -1,5 +1,5 @@
 <!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="GPX・FITから5種類の図案を作成。ポーチや巾着、ケース、トレーなど16種類の型紙に合わせて配置します。"><title>TRAIL GRAPH｜歩いた山を、道具に。｜FLG ジブンノ・シリーズ</title>
+<meta name="description" content="GPX・FITから5種類の図案を作成。ポーチや巾着、ケース、トレーなどの型紙に合わせて配置します。"><title>TRAIL GRAPH｜歩いた山を、道具に。｜FLG ジブンノ・シリーズ</title>
 <style>
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#faf8f1;color:#113937;font:16px/1.85 -apple-system,'Hiragino Sans',sans-serif}
 body,button{letter-spacing:.025em}a{color:inherit}button,a{touch-action:manipulation}button{min-height:44px;font:inherit;font-size:14px;cursor:pointer;background:transparent;border:1px solid #b1bcb4;color:inherit;border-radius:8px;padding:8px 14px}button[aria-pressed=true],.cta{background:#123e39;color:white;border-color:#123e39}
@@ -41,6 +41,9 @@ footer{border-top:1px solid #b9c2b8;padding:24px 0 40px}#notice{color:#973518}bu
 @media(min-width:761px){.step{grid-template-columns:repeat(4,1fr)}}
 
 .gearTitle{margin:36px 0 6px}.gearGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:12px}
+.gearGrid h4{grid-column:1/-1;margin:14px 0 0;border-bottom:1px solid #c9d5cb;padding-bottom:4px}
+.gearGrid article>div{min-width:0;line-height:1.5;font-size:15px}
+.gearGrid a{display:inline-block;font-size:14px;font-weight:bold;padding:10px 0}
 .gearGrid article{display:flex;align-items:center;gap:12px;background:#fffdf7;padding:14px 10px;border:1px solid #103e3526;border-radius:14px}
 .gearGrid article img{width:23%;aspect-ratio:1;object-fit:contain;mix-blend-mode:multiply}
 .gearGrid small{display:block;margin:4px 0 10px;font-size:12px;line-height:1.6}
@@ -106,12 +109,14 @@ footer{border-top:1px solid #b9c2b8;padding:24px 0 40px}#notice{color:#973518}bu
 <button id="keepDesign" type="button">この柄を表面・側面に残す</button>
 <div id="twoDesigns" hidden><div class="duo"><figure><img id="firstArt" alt="1枚目"><figcaption>表面 ／ 側面</figcaption></figure><figure><img id="nextArt" alt="2枚目"><figcaption>裏面 ／ 底面</figcaption></figure></div>
 <a href="#try">2枚目の柄を選ぶ ↑</a>　<button id="unpin" type="button">1枚に戻す</button>
-<p class="note">この2枚で作る商品を下から選んでください。ボックスポーチとトレーには、今選んでいる2枚目だけを使います。</p></div>
+<p class="note">この2枚で作る商品を下から選んでください。ボックスポーチ・アシンメ・トレーには、今選んでいる2枚目だけを使います。</p></div>
 <p class="note">ケースとスタッフサックの側面は、スタジオで「中央」「横長」を切り替えられます。</p></div>
-<div class="split live"><figure><div class="pouch"><canvas id="pouch"></canvas></div><figcaption>A4 フラットポーチ</figcaption><button class="make" data-item="168876309">ポーチで作る →</button><small>表と裏の柄を選択可能</small></figure>
-<figure><div class="tray"><canvas id="tray"></canvas></div><figcaption>A4 マルチトレー</figcaption><button class="make" data-item="168876400">トレーで作る →</button><small>底面中央に配置</small></figure></div>
+<div class="split live"><figure><div class="pouch"><canvas id="pouch"></canvas></div><figcaption>A4 フラットポーチ</figcaption><button class="make" data-live="flat">ポーチで作る →</button><small>表と裏の柄を選択可能</small></figure>
+<figure><div class="tray"><canvas id="tray"></canvas></div><figcaption>A4 マルチトレー</figcaption><button class="make" data-live="tray">トレーで作る →</button><small>底面中央に配置</small></figure></div>
 <p class="note">簡易プレビューです。生地の透け方、縫製や折り返しの位置は実物と異なります。</p>
-<h3 class="gearTitle">ほかのサイズ・道具で作る</h3><p class="note">写真は形の見本です。商品を選ぶと、今の柄を型紙に合わせて配置します。</p><div class="gearGrid"><article><img loading="lazy" src="../thumbs/flat_a3.jpg" alt=""><div><strong>フラットポーチ</strong><small>表と裏に同じ柄</small><div><button type="button" data-item="169470016" aria-label="フラットポーチ A3で作る">A3 →</button></div></div></article><article><img loading="lazy" src="../thumbs/tray_a3.jpg" alt=""><div><strong>マルチトレー</strong><small>底面の長辺に合わせて配置</small><div><button type="button" data-item="168876444" aria-label="マルチトレー A3で作る">A3 →</button></div></div></article><article><img loading="lazy" src="../thumbs/box.jpg" alt=""><div><strong>ボックスポーチ</strong><small>底を避け、両側面に向きを揃えて配置</small><div><button type="button" data-item="168876366" aria-label="ボックスポーチ A4で作る">A4 →</button><button type="button" data-item="169572411" aria-label="ボックスポーチ A3で作る">A3 →</button><button type="button" data-item="168896224" aria-label="ボックスポーチ A4 マチ可変で作る">A4 マチ可変 →</button></div></div></article><article><img loading="lazy" src="../thumbs/drawstring.jpg" alt=""><div><strong>巾着</strong><small>表と裏の柄を選択可能</small><div><button type="button" data-item="A4DRAWSTRING" aria-label="巾着 A4で作る">A4 →</button><button type="button" data-item="169454507" aria-label="巾着 A3で作る">A3 →</button></div></div></article><article><img loading="lazy" src="../thumbs/can110.jpg" alt=""><div><strong>缶・カップケース</strong><small>胴の中央に配置。底面は自由に編集</small><div><button type="button" data-item="168905103" aria-label="缶・カップケース OD110で作る">OD110 →</button><button type="button" data-item="168905136" aria-label="缶・カップケース OD250で作る">OD250 →</button><button type="button" data-item="168905184" aria-label="缶・カップケース Ti400で作る">Ti400 →</button><button type="button" data-item="168905201" aria-label="缶・カップケース Ti570で作る">Ti570 →</button></div></div></article><article><img loading="lazy" src="../thumbs/cooker_m.jpg" alt=""><div><strong>クッカーケース</strong><small>直径・高さに合わせて側面に配置</small><div><button type="button" data-item="169148879" aria-label="クッカーケース Mで作る">M →</button><button type="button" data-item="169149502" aria-label="クッカーケース Lで作る">L →</button></div></div></article><article><img loading="lazy" src="../thumbs/stack35.jpg" alt=""><div><strong>自立スタッフサック</strong><small>高さに合わせて側面と底面に配置</small><div><button type="button" data-item="STACK35" aria-label="自立スタッフサック STACK35で作る">STACK35 →</button></div></div></article></div>
+<h3 class="gearTitle">ほかのサイズ・道具で作る</h3>
+<p class="note">写真は形の見本です。布製品は選んだ柄を型紙に合わせて配置します。立体模型とプレートレッグはスタジオで別に設定します。</p>
+<div class="gearGrid" id="gearGrid"></div>
 <p id="transferError" role="alert"></p>
 <p class="note">フラットポーチの裏面は写真にも変更できます。スタジオでは下書きが端末に保存されます。</p>
 <div class="tgTools"><a href="#try">↑ 柄を選び直す</a><button id="save">図案だけPNGで保存 ↓</button></div>
@@ -124,6 +129,8 @@ footer{border-top:1px solid #b9c2b8;padding:24px 0 40px}#notice{color:#973518}bu
 <div class="step"><div><strong>01</strong><h3>記録を選ぶ</h3><a href="#get-gpx">GPX・FITの入手方法を見る ↑</a></div><div><strong>02</strong><h3>柄をつくる</h3>軌跡や立体地形から好きな図案を選び、色や表示項目を調整します。</div><div><strong>03</strong><h3>商品を選ぶ</h3>商品とサイズを選ぶと、形に合わせて柄を自動で配置します。</div><div><strong>04</strong><h3>仕上げて入稿</h3>パーツの色と仕上がりを確認して入稿し、受付番号を使ってショップで注文します。</div></div>
 <a class="cta" href="#try">図案を作ってみる　↑</a></section>
 <footer class="note">FLG　/　ジブンノ・シリーズ　　ご注文の前にスタジオで仕上がりをご確認ください。<br><a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>を加工。軌跡は登山記録から投影したイメージで、登山用地図には使えません。</footer>
+<script src="../../asym-pouch.js?v=catalog19"></script>
+<script src="../../studio-catalog.js?v=catalog19"></script>
 <script>
 const $=id=>document.getElementById(id),state={product:{shape:'flat',finish:{x:0,y:0,w:180,h:120}}},curSide=()=>({w:180,h:120});
 
@@ -824,6 +831,34 @@ async function compactArt(a){
  try{cv.getContext('2d').drawImage(img,0,0);return {...a,png:cv.toDataURL('image/jpeg',.96)}}
  finally{cv.width=1}
 }
+const studioItems=StudioCatalog.create(),transferModes=new Map();
+for(const button of document.querySelectorAll('[data-live]')){
+ const item=studioItems.find(p=>p.shape===button.dataset.live&&StudioCatalog.describe(p).size==='A4'&&!p.gusset);
+ if(item)button.dataset.item=item.id;else button.closest('figure').hidden=true;
+}
+let family;
+for(const p of studioItems){
+ const {title,note,mode}=StudioCatalog.describe(p);
+ if(title!==family){
+   const h=document.createElement('h4');h.textContent=title;$('gearGrid').append(h);family=title;
+ }
+ const card=document.createElement('article'),img=document.createElement('img'),body=document.createElement('div');
+ img.src='../../'+p.thumb;img.loading='lazy';img.alt='';
+ const name=document.createElement('strong'),description=document.createElement('small');
+ name.textContent=p.name;description.textContent=note;body.append(name,description);
+ if(mode==='pair'||mode==='single'){
+   const button=document.createElement('button');button.type='button';button.dataset.item=p.id;
+   button.setAttribute('aria-label',p.name+'で作る');
+   button.textContent=mode==='pair'?'柄を引き継ぐ →':'今の1柄で作る →';
+   transferModes.set(p.id,mode);body.append(button);
+ }else{
+   const link=document.createElement('a');link.href='../../?item='+encodeURIComponent(p.id)+'#studio';
+   link.textContent=mode==='ridge'?'登山記録から作る →':mode==='fieldLeg'?'脚の高さと色を選ぶ →':'スタジオで開く →';
+   body.append(link);
+ }
+ card.append(img,body);$('gearGrid').append(card);
+}
+updateActions();
 document.querySelectorAll('[data-item]').forEach(b=>b.onclick=async()=>{
  if(location.protocol==='file:'){trailError('テスト用URLから開いてください。');return}
  if(terrainPending||maxInvalid()||b.disabled)return;
@@ -831,7 +866,7 @@ document.querySelectorAll('[data-item]').forEach(b=>b.onclick=async()=>{
  b.disabled=true;
  try{
   const item=b.dataset.item,id=crypto.randomUUID(),current=trailArtwork();
-  const pair=pinned&&!['168876400','168876444','168876366','169572411','168896224'].includes(item);
+  const pair=pinned&&transferModes.get(item)==='pair';
   const first=pair?pinned:current,second=pair?current:null;
   const send=(art,other)=>sessionStorage.setItem('flg.trail',JSON.stringify({id,item,until:Date.now()+300000,layout:2,...art,second:other}));
   try{send(first,second)}catch(e){

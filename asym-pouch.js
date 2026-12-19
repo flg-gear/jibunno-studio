@@ -1,12 +1,5 @@
 /* 側面ファスナー。型紙上の長さと、縫製後の公称サイズは別に管理する。 */
 const AsymPouch = (() => {
-  // BASE掲載IDと税込価格が揃った型のみ受注可。旧試作IDでもスタジオを開ける。
-  const catalog = {
-    ASYM4:  { id:'170104007', price:4900, legacy:'145634821' },
-    ASYM4V: { id:'170104016', price:5900 },
-    ASYM3:  { id:'170104015', price:5900, legacy:'145634822' },
-    ASYM3V: { id:'170104019', price:6900 },
-  };
   const sizes = [
     { size: 'A4', w: 216, h: 279, L: 150, H: 90, D: 50, zip: 15, lip: 6 },
     { size: 'A3', w: 279, h: 432, L: 190, H: 140, D: 70, zip: 14, lip: 12 },
@@ -32,16 +25,16 @@ const AsymPouch = (() => {
     return '側面ファスナー ／ 約 長さ' + g.L/10 + 'cm × 高さ' + g.H/10 + 'cm × マチ' + g.D/10 +
       'cm。' + (variable ? 'マチは5mm刻みで選べます。マチを広げると長さと高さが小さくなります。' : '');
   }
-  function products() {
+  function products(catalog,boxPartsFactory) {
     return sizes.flatMap(s => [false,true].map(variable => {
       const { size,w,h,D } = s, g = geometry(s,D), [l,r] = g.box.xe;
-      const code='ASYM'+size[1]+(variable?'V':''), {id,price}=catalog[code];
+      const code='ASYM'+size[1]+(variable?'V':''), {id,price}=catalog[code]||{};
       const available=/^[1-9]\d+$/.test(id)&&Number.isInteger(price)&&price>0;
       return {
-        id:available?id:code,oldIds:[code,catalog[code].legacy].filter(Boolean), shape:'box', asym:true, pattern:s,
+        id:available?id:code,oldIds:[code,catalog[code]?.legacy].filter(Boolean), shape:'box', asym:true, pattern:s,
         previewOnly:!available,price,priceLabel:available?'':'準備中',url:available?'https://shop.flg-gear.jp/items/'+id:'', thumb:'assets/thumbs/asym.jpg?v=mountain1',
         name:size+' アシンメ・スリムポーチ'+(variable?'（マチ可変）':''),
-        note:note(g,variable), parts:boxParts(), zipper:'edges', safe:3,
+        note:note(g,variable), parts:boxPartsFactory(), zipper:'edges', safe:3,
         sides:[{ key:'sheet', label:'全面', w,h }], finish:{ x:l, y:5, w:r-l, h:h-10, r:0 },
         sheet:{ w,h, label:'全面シート', cut:{poly:[[0,0],[w,0],[w,h],[0,h]]},
           place:[{ key:'sheet', x:0,y:0,rot:0 }], marks:{ ys:g.marks,len:6,inset:0 } },

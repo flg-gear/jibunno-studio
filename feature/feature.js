@@ -1,36 +1,20 @@
-const lineup = [
-  ['bag','フラットポーチ','flat',['A4',168876309,4900],['A3',169470016,5900]],
-  ['bag','ボックスポーチ','box',['A4',168876366,4900],['A3',169572411,5900]],
-  ['bag','巾着','drawstring',['A4',168980004,4900],['A3',169454507,5900]],
-  ['camp','マルチトレー','tray_a4',['A4',168876400,4900],['A3',168876444,5900]],
-  ['kitchen','OD缶ケース','can110',['110',168905103,4400],['250',168905136,4900]],
-  ['kitchen','カップケース','ti400',['Ti400',168905184,5300],['Ti570',168905201,5400]],
-  ['kitchen','クッカーケース','cooker_m',['M',169148879,5900],['L',169149502,8900]],
-  ['bag','マチが選べるボックスポーチ','box_gusset',['A4',168896224,5900]],
-  ['bag','自立スタッフサック','stack35',['STACK35',168965301,11900]],
-  ['camp','プレートレッグ','fieldleg',['天板高指定',169376196,2900]]
-];
-const studio='https://flg-gear.github.io/jibunno-studio/?item=';
 const catalog=document.querySelector('#catalog');
-for(const [group,name,img,...sizes] of lineup){
-  const card=document.createElement('article');
-  card.dataset.cat=group;
-  const shop='https://shop.flg-gear.jp/items/';
-  const url=shop+sizes[0][1];
-  card.innerHTML='<a class="product" href="'+url+'"><figure><img src="assets/'+img+'.jpg" alt="" loading="lazy"></figure><h3>'+name+' <span>↗</span></h3></a>';
-  for(const [size,id,yen] of sizes){
-    const link=document.createElement('a');
-    link.className='size';
-    link.href=studio+(id===169376196?'FIELDLEG_CUSTOM':id)+'#studio';
-    link.setAttribute('aria-label',name+' '+size+' ¥'+yen.toLocaleString('ja-JP')+' をスタジオで作る');
-    link.innerHTML='<strong>'+size+'</strong><span>¥'+yen.toLocaleString('ja-JP')+'</span>→';
-    const row=document.createElement('div'),detail=document.createElement('a');
-    row.className='variant';
-    detail.className='detail';detail.href=shop+id;
-    detail.textContent='詳細';detail.setAttribute('aria-label',name+' '+size+' の商品詳細');
-    row.append(link,detail);card.append(row);
-  }
-  catalog.append(card);
+const lineup=StudioCatalog.create();
+document.querySelector('[data-group="all"] b').textContent=lineup.length;
+for(const p of lineup){
+  const {group}=StudioCatalog.describe(p);
+  const card=document.createElement('article');card.dataset.cat=group;
+  const product=document.createElement('a'),image=document.createElement('img'),figure=document.createElement('figure'),title=document.createElement('h3');
+  product.className='product';product.href=p.url;image.src='../'+p.thumb;image.alt='';image.loading='lazy';
+  title.textContent=p.name+' ↗';figure.append(image);product.append(figure,title);card.append(product);
+  const link=document.createElement('a'),row=document.createElement('div'),detail=document.createElement('a');
+  link.className='size';link.href='../?item='+encodeURIComponent(p.id)+'#studio';
+  const price='¥'+p.price.toLocaleString('ja-JP');
+  link.setAttribute('aria-label',p.name+' '+price+' をスタジオで作る');
+  link.innerHTML='<strong>作る</strong><span>'+price+'</span>→';
+  row.className='variant';detail.className='detail';detail.href=p.url;
+  detail.textContent='詳細';detail.setAttribute('aria-label',p.name+' の商品詳細');
+  row.append(link,detail);card.append(row);catalog.append(card);
 }
 const filters=document.querySelectorAll('[data-group]');
 for(const button of filters)button.onclick=()=>{
