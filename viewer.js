@@ -15,6 +15,7 @@
   /* ---------- 表示切り替え（イラスト／3D。写真風はUIから撤去） ---------- */
   function setMode(m) {
     if (m === 'photo') m = 'illust';
+    if(m!=='3d')stopSpot();
     mode = m;
     document.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === m));
     $('preview').classList.toggle('hidden', m !== 'illust');
@@ -27,6 +28,7 @@
 
   /* 商品が変わったら：3Dを作り直す（レッグは3D固定） */
   window.onProductChange = function () {
+    stopSpot();
     if (state.product.fieldLeg) {
       if (mode !== '3d') setMode('3d'); else update3DTextures();
       return;
@@ -37,11 +39,105 @@
   };
 
   /* デザインが変わったら、表示中のビューだけ更新（間引きあり） */
+  let spotPending=false,spotMotion=null,spotTimer;
+  const screen=$('threeWrap'),badge=document.createElement('span');
+  badge.style.cssText='position:absolute;bottom:6px;left:50%;transform:translateX(-50%);padding:4px 10px;border-radius:16px;background:#123a34ee;color:white;font-size:12px;white-space:nowrap;pointer-events:none';
+  badge.hidden=true;screen.append(badge);
+  function stopSpot(){spotMotion?.cancel();spotPending=false;badge.hidden=true;clearTimeout(spotTimer)}
+  screen.addEventListener('pointerdown',stopSpot,true);
+  window.flagPartChange=key=>{
+    stopSpot();
+    if(mode==='3d'&&three)spotPending=key;
+  };
+  const sample=document.createElement('canvas');sample.width=240;sample.height=160;
+  const pen=sample.getContext('2d',{willReadFrequently:true});
+  function snapshot(){
+    const {renderer,camera,scene}=three;
+    renderer.render(scene,camera);
+    pen.clearRect(0,0,240,160);pen.drawImage(renderer.domElement,0,0,240,160);
+    return pen.getImageData(0,0,240,160).data;
+  }
+  // 引き手やコードが隠れない側から、変更前後を同じ角度で見る。
+  function partView(key){
+    const p=state.product, end=p.zipperMode==='right'?1:p.zipperMode==='left'?-1:0;
+    const view={...three.home,auto:false};
+    if(p.shape==='flat')view.dist=Math.max(view.dist,p.finish.h*2.65,p.finish.w*1.95);
+    const pull=['slider','cord','tpu','zipChoice'].includes(key);
+    if(p.zipper && pull){
+      const wrap=p.shape==='box'&&!p.asym;
+      view.yaw=end ? end*(wrap?1.05:.32) : -.32;
+      view.pitch=wrap&&!end ? .65 : .22;
+    }else if(p.shape==='can'){
+      view.yaw=Math.PI-.24;view.pitch=.18;
+    }else if(p.shape==='stackSack'){
+      view.yaw=-.18;view.pitch=.16;
+    }else if(key==='sideTab'){
+      view.yaw=p.shape==='box'?-.78:-.36;view.pitch=.41;
+    }else if(key==='tape'&&p.shape==='box'&&!p.asym){
+      view.pitch=.72;
+    }
+    return view;
+  }
+  function partPoint(key){
+    const m=three.drawstringMats, sack=three.stackMats;
+    const mat=({slider:three.sliderMat,cord:m?.cordMat||sack?.cord||three.cordMat,
+      tpu:m?.tpuMat||sack?.tip||three.tpuMat,sideTab:three.sideTabMat,snap:three.snapMat})[key];
+    if(!mat)return null;
+    three.pouch.updateMatrixWorld(true);
+    const bounds=new T.Box3();
+    three.pouch.traverse(o=>{
+      if(!o.isMesh||o.material!==mat)return;
+      const b=new T.Box3().setFromObject(o), c=b.getCenter(new T.Vector3());
+      if(key==='sideTab'&&c.x>0||key==='snap'&&(c.x>0||c.z<0))return;
+      bounds.union(b);
+    });
+    return bounds.isEmpty()?null:bounds.getCenter(new T.Vector3());
+  }
+  function refreshParts(){
+    if(!spotPending||mode!=='3d'){update3DTextures();return}
+    const key=spotPending, zipper=key==='zipChoice';
+    spotPending=false;
+    const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const view=partView(key);
+    Object.assign(three,view);positionCamera();
+    const previous=partPoint(key);
+    let before;
+    if(!reduce&&(key==='thread'||key==='tape'))try{before=snapshot()}catch{}
+    update3DTextures();
+    Object.assign(three,view);positionCamera();
+    const part=state.product.parts.find(pt=>pt.key===key);
+    badge.textContent=zipper?'ファスナーの仕様　'+zipLabels[state.product.zipperMode]
+      : (part?.label||'')+'　'+(materialName(part?.colors[state.colors[key]])||'確認中');
+    badge.hidden=false;spotTimer=setTimeout(()=>badge.hidden=true,1900);
+    if(reduce||key==='legColor')return;
+    const target=partPoint(zipper?'slider':key)||previous;
+    if(target){
+      if(zipper)target.y-=8;
+      target.project(three.camera);
+      if(Math.abs(target.x)<=1&&Math.abs(target.y)<=1)zoomSpot((1+target.x)/2,(1-target.y)/2);
+      return;
+    }
+    if(!before)return;
+    let after;try{after=snapshot()}catch{return}
+    const bins=new Uint32Array(150);
+    for(let i=0;i<before.length;i+=4){
+      const diff=Math.abs(before[i]-after[i])+Math.abs(before[i+1]-after[i+1])+Math.abs(before[i+2]-after[i+2]);
+      if(diff>10)bins[Math.floor(i/15360)*15+Math.floor((i/4%240)/16)]+=diff;
+    }
+    const peak=Math.max(...bins);if(peak<60)return;
+    const k=bins.indexOf(peak),x=(k%15+.5)/15,y=(Math.floor(k/15)+.5)/10;
+    zoomSpot(x,y);
+  }
+  function zoomSpot(x,y){
+    const at=v=>Math.max(-55,Math.min(55,(.5-v)*210));
+    const zoom='translate('+at(x)+'%,'+at(y)+'%) scale(2.1)';
+    spotMotion=three.renderer.domElement.animate([{transform:'none'},{transform:zoom,offset:.21},{transform:zoom,offset:.75},{transform:'none'}],{duration:1650,easing:'ease-in-out'});
+  }
   window.onDesignChange = function () {
     // Keep an already-created 3D scene current even while another preview tab is active.
     if (!three) return;
     clearTimeout(timer);
-    timer = setTimeout(() => { if (three) update3DTextures(); }, 120);
+    timer = setTimeout(() => { if (three) refreshParts(); }, 120);
   };
 
   /* 面の「見える範囲」（仕上がり線の内側）を画像にする */
@@ -281,9 +377,11 @@
       update3DTextures();
       applyDayNight();
       resize3D();
+      if(compactParts.matches)three.auto=false;
       if (!raf) loop();
     } catch (err) {
       console.error(err);
+      if(compactParts.matches&&!state.product.fieldLeg)setMode('illust');
       $('threeNote').textContent = '3Dを表示できませんでした（通信環境やブラウザの対応をご確認ください）';
     }
   }
@@ -327,16 +425,23 @@
       return { min: 220, max: 800 };
     };
     const clampDist = (d) => { const { min, max } = distRange(); return Math.max(min, Math.min(max, d)); };
+
+  // Keep Safari's native scroll and pinch outside the interactive surface.
+  for (const type of ['touchmove','gesturestart','gesturechange']) {
+    host.addEventListener(type, event => {
+      if ((true) && event.cancelable) event.preventDefault();
+    }, {passive:false, capture:true});
+  }
     const el = renderer.domElement, pts = new Map(); let pinch = null;
     el.addEventListener('pointerdown', (e) => { try { el.setPointerCapture(e.pointerId); } catch (_) {} pts.set(e.pointerId, [e.clientX, e.clientY]); three.auto = false; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), dist: three.dist }; } });
     el.addEventListener('pointermove', (e) => {
       if (!pts.has(e.pointerId)) return;
       const p = pts.get(e.pointerId); const now = [e.clientX, e.clientY]; pts.set(e.pointerId, now);
       if (pts.size === 1) { three.yaw -= (now[0] - p[0]) * 0.01; three.pitch = Math.max(-0.9, Math.min(1.2, three.pitch + (now[1] - p[1]) * 0.008)); }
-      else if (pinch) { const [a, b] = [...pts.values()]; three.dist = clampDist(pinch.dist * pinch.d / Math.hypot(a[0] - b[0], a[1] - b[1])); }
+      else if (pinch) { const [a, b] = [...pts.values()]; three.dist = clampDist(pinch.dist * Math.max(1,pinch.d) / Math.max(1,Math.hypot(a[0] - b[0], a[1] - b[1]))); }
     });
     const end = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; };
-    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
     el.addEventListener('wheel', (e) => { e.preventDefault(); three.auto = false; three.dist = clampDist(three.dist * Math.exp(e.deltaY * 0.001)); }, { passive: false });
     $('threeReset').onclick = () => Object.assign(three, three.fieldLegHome || three.home, { auto: true });
     window.addEventListener('resize', resize3D);
@@ -464,7 +569,7 @@
   }
   /* 側面の楕円TPUつまみ（縫い目から外へ飛び出す半楕円。色は側面つまみで独立選択） */
   function makeSideTabTpu3D(mat) {
-    const sh = new T.Shape(), rx = 4.8, ry = 5.4;
+    const sh = new T.Shape(), {rx,ry} = flatTabProfile;
     sh.moveTo(0, -ry);
     for (let i = 0; i <= 20; i++) {
       const a = -Math.PI / 2 + Math.PI * (i / 20);
@@ -538,6 +643,7 @@
     const side = hangSide >= 0 ? 1 : -1;
 
     const root = new T.Group();
+    root.userData.zipPull=true;
     root.position.set(x0, bodyY, bodyZ);
     if (opts.faceRot) root.rotation.set(opts.faceRot.x || 0, opts.faceRot.y || 0, opts.faceRot.z || 0);
     pouch.add(root);
@@ -550,6 +656,12 @@
     const tab = makeMetalPullTab3D(sliderMat);
     if (hangAxis === 'z') {
       // flat：やや手前に出し、下へ垂らす基準にする
+      // フラットのスライダー前面と引き手の支点を同じ金属でつなぐ。
+      const bridge = new T.Mesh(new T.CylinderGeometry(0.88, 0.88, 3.45, 16), sliderMat);
+      bridge.rotation.x = Math.PI / 2;
+      bridge.position.set(0, -0.55, 4.1);
+      bridge.castShadow = true;
+      root.add(bridge);
       tab.position.set(0, -0.55, 5.2);
       tab.rotation.x = -0.72;
     } else {
@@ -561,6 +673,13 @@
 
     tab.updateMatrix();
     const eye = new T.Vector3(0, METAL_PULL_EYE_Y, 0).applyMatrix4(tab.matrix);
+    // 端面のスライダーはそのまま、引き手の穴を支点にコードだけを下へ向ける。
+    const hanging = opts.endFace ? new T.Group() : root;
+    if (opts.endFace) {
+      root.add(hanging);
+      hanging.rotation.z = opts.endFace * Math.PI / 2;
+      hanging.position.copy(eye).sub(eye.clone().applyQuaternion(hanging.quaternion));
+    }
     const R = 1.25;
     const hx = 0.85;
     // flatは生地膨らみの手前を保ちつつ下へ。boxは local -Y へ。
@@ -570,7 +689,7 @@
       : new T.Vector3(0, -1, 0.12).normalize();
 
     const join = new T.Mesh(new T.SphereGeometry(R * 1.35, 12, 10), cordMat);
-    join.position.copy(eye); join.castShadow = true; root.add(join);
+    join.position.copy(eye); join.castShadow = true; hanging.add(join);
 
     if (tpuOn) {
       // TPU上端：金属穴から hangLen 下。flatは zFront で生地の手前・窓は正面（+Z）
@@ -583,7 +702,7 @@
         tipMesh.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), out);
       }
       tipMesh.position.set(tipX, tipY, tipZ - (hangAxis === 'z' ? 1.15 : 0.2));
-      tipMesh.castShadow = true; root.add(tipMesh);
+      tipMesh.castShadow = true; hanging.add(tipMesh);
 
       // 窓内を通る左右のコード（枠の穴：x±1.9, y=-tl+3.5 … -3.5）
       const winTopY = tipY - 3.6;
@@ -603,10 +722,10 @@
         new T.Vector3(eye.x + hx, eye.y, eye.z),
       ];
       const cord = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 120, R, 10, false), cordMat);
-      cord.castShadow = true; root.add(cord);
+      cord.castShadow = true; hanging.add(cord);
       const knot = new T.Mesh(new T.SphereGeometry(2.15, 14, 10), cordMat);
       knot.scale.set(1.08, 0.92, 0.92);
-      knot.position.set(tipX, knotY, cordZ); knot.castShadow = true; root.add(knot);
+      knot.position.set(tipX, knotY, cordZ); knot.castShadow = true; hanging.add(knot);
     } else {
       const botY = hangAxis === 'z' ? eye.y - hangLen * 0.95 : eye.y + out.y * hangLen * 0.95;
       const botZ = hangAxis === 'z' ? zFront : eye.z + out.z * hangLen * 0.95;
@@ -622,10 +741,10 @@
         new T.Vector3(eye.x + hx, eye.y, eye.z),
       ];
       const cord = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 96, R, 10, false), cordMat);
-      cord.castShadow = true; root.add(cord);
+      cord.castShadow = true; hanging.add(cord);
       const knot = new T.Mesh(new T.SphereGeometry(2.1, 14, 10), cordMat);
       knot.scale.set(1.05, 0.95, 0.95);
-      knot.position.set(eye.x, knotY, botZ); knot.castShadow = true; root.add(knot);
+      knot.position.set(eye.x, knotY, botZ); knot.castShadow = true; hanging.add(knot);
     }
   }
   function drawstringHalfMm() {
@@ -918,6 +1037,17 @@
     return g;
   }
 
+  // 正面は +Z。位置をモデル座標で一度だけ決め、背面はカメラの回転に任せる。
+  function zipperPulls(width, center, spacing, inset) {
+    const mode = state.product.zipperMode;
+    if (mode === 'left' || mode === 'right') {
+      const end = mode === 'left' ? -1 : 1;
+      // ダブルの向かい合う鼻と同じ基準。シングルは閉じる端に鼻を向ける。
+      return [{ x0: end * (width / 2 - inset), d: -end, end }];
+    }
+    return [-1, 1].map(d => ({ x0: center + d * spacing, d, end: 0 }));
+  }
+
   function buildBox(pouch, fabric) {
     const { L, H, D } = boxDims(), PUFF = 3.5;
     three.ground.position.y = -H / 2 - PUFF - 0.5;
@@ -954,14 +1084,18 @@
     const cordOn = !isPartNone3d('cord'), tpuOn = cordOn && !isPartNone3d('tpu');
     const zipY = asym ? H / 2 - b.zipY : 0;
     const sx = -L / 2 + L * 0.3;
-    [-1, 1].forEach((d) => {
-      const x0 = sx + d * 4.2;
-      const surface = asym && shapePoint(new T.Vector3(x0, zipY, D / 2));
+    zipperPulls(L, sx, 4.2, R + 1).forEach(({x0, d, end}) => {
+      // 通常のボックスは上面を越えて左右の端面までテープが続く。
+      const atEnd = !asym && end;
+      const endY = 6.5;
+      const surface = asym ? shapePoint(new T.Vector3(x0, zipY, D / 2))
+        : atEnd ? shapePoint(new T.Vector3(end * L / 2, endY, zc)) : null;
+      if (atEnd) x0 = surface.x + end * 2.0;
       addAquaguardPull3D(pouch, {
         sliderMat, cordMat, tpuMat, x0,
-        bodyY: asym ? surface.y : yTop + 1.2, bodyZ: asym ? surface.z + 2.0 : zc,
-        faceRot: asym ? null : { x: -Math.PI / 2, y: 0, z: 0 },
-        noseFlip: d > 0,
+        bodyY: surface ? surface.y : yTop + 1.2, bodyZ: asym ? surface.z + 2.0 : zc,
+        faceRot: asym ? null : { x: -Math.PI / 2, y: end * Math.PI / 2, z: 0 },
+        noseFlip: d > 0, endFace: atEnd,
         hangAxis: 'y',
         cordOn, tpuOn,
         hangSide: d, hangLen: 24,
@@ -1168,7 +1302,18 @@
       transparent: sideVis.kind === 'tpu', opacity: sideVis.kind === 'tpu' ? 0.9 : 1,
     });
     // 側面つまみはファスナー下の側面縫い目（上端より少し下）
-    const sideTabY = Hh / 2 - 5.5;
+    const seamMaterial=new T.MeshBasicMaterial({color:partColor('thread')});
+    for(const line of state.product.stitches||[]){
+      const y=f.y-line[0][1];
+      if(y<=0||y>5)continue;
+      const dash=new T.BoxGeometry(2.1,.42,.12);
+      const count=Math.floor((W-4)/3.1);
+      const stitches=new T.InstancedMesh(dash,seamMaterial,count*2);
+      for(let n=0;n<count;n++)for(let side=0;side<2;side++)
+        stitches.setMatrixAt(n*2+side,new T.Matrix4().makeTranslation((n-(count-1)/2)*3.1,Hh/2+y,side?2.56:-2.56));
+      pouch.add(stitches);
+    }
+    const sideTabY = Hh / 2 - flatTabProfile.center;
     [-1, 1].forEach((s) => {
       if (sideVis.kind === 'nylon') {
         const t = new T.Mesh(new T.BoxGeometry(10, 5, 1.6), sideTabMat);
@@ -1185,8 +1330,8 @@
     const tpuMat = new T.MeshStandardMaterial({ color: partColor('tpu'), roughness: 0.48 });
     const cordOn = !isPartNone3d('cord'), tpuOn = cordOn && !isPartNone3d('tpu');
     const sx = -W / 2 + W * 0.27;
-    [-1, 1].forEach((d) => {
-      const x0 = sx + d * 4, topY = Hh / 2 + 4.3;
+    zipperPulls(W, sx, 4, 7).forEach(({x0, d}) => {
+      const topY = Hh / 2 + 4.3;
       addAquaguardPull3D(pouch, {
         sliderMat, cordMat, tpuMat, x0,
         bodyY: topY, bodyZ: 0,
@@ -1198,11 +1343,11 @@
       });
     });
 
-    Object.assign(three, { front, back, tapeMat, sliderMat, cordMat, tpuMat, sideTabMat, boxMats: null });
+    Object.assign(three, { seamMaterial, front, back, tapeMat, sliderMat, cordMat, tpuMat, sideTabMat, boxMats: null });
   }
   function resize3D() {
     if (!three) return;
-    const host = $('threeWrap'), w = host.clientWidth || 600, h = Math.round(w * 0.75);
+    const host = $('threeWrap'), w = host.clientWidth || 600, h = Math.round(Math.min(w * 0.75, matchMedia("(max-width:760px)").matches ? innerHeight*.34 : Infinity));
     host.style.height = h + 'px';
     three.renderer.setSize(w, h, false); three.camera.aspect = w / h; three.camera.updateProjectionMatrix();
   }
@@ -1211,7 +1356,7 @@
     return state.product.id + ':' + JSON.stringify(state.product.box || state.product.tray || state.cooker || null)
       + (state.product.staffSack ? `:${state.stackHeight}:${state.bottomMaterial}` : state.product.fieldLeg ? `:${state.fieldLegLength}:${partColor('legColor')}` : '')
       + `:cordNone=${isPartNone3d('cord') ? 1 : 0}:tpuNone=${isPartNone3d('tpu') ? 1 : 0}`
-      + `:sideTab=${sideTabVis3d().kind}`;
+      + `:sideTab=${sideTabVis3d().kind}:zipper=${state.product.zipperMode || 'double'}`;
   }
   function update3DTextures() {
     if (!three) return;
@@ -1274,6 +1419,7 @@
       dimFabricMats(three.boxMats);
       return;
     }
+    three.seamMaterial?.color.set(partColor('thread'));
     const set = (side, key) => { side.tex.image = finishCanvas(key, 5); side.tex.needsUpdate = true; };
     set(three.front, state.product.sides[0].key);
     set(three.back, state.product.sides[1] ? state.product.sides[1].key : state.product.sides[0].key);
@@ -1294,13 +1440,27 @@
   }
   function loop() {
     raf = requestAnimationFrame(loop);
+    if (ridgeOnly || document.hidden) return;
     const now = performance.now(), dt = Math.min(0.05, (now - three.last) / 1000); three.last = now;
     if (three.auto) three.yaw += dt * 0.45;
+    positionCamera();
+    three.renderer.render(three.scene, three.camera);
+  }
+  function positionCamera(){
     const { camera, yaw, pitch, dist } = three;
     camera.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist + 10, Math.cos(yaw) * Math.cos(pitch) * dist);
     camera.lookAt(0, 0, 0);
-    three.renderer.render(three.scene, camera);
+    camera.updateMatrixWorld();
   }
   // 最初に選ばれている商品にも反映（?item= で開いたときなど）
   if (state.product) window.onProductChange();
+  function preferModel(){
+    if(!ridgeOnly&&compactParts.matches&&mode!=='3d'&&!$('viewTabs').classList.contains('hidden')&&$('viewTabs').querySelector('[data-view="3d"]').getClientRects().length)setMode('3d');
+  }
+  if(compactParts.matches){
+    if(stepMode==='color')preferModel();
+    const startView=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){startView.disconnect();preferModel()}});
+    startView.observe($('finishView'));
+    $('editJump').addEventListener('click',e=>{if(e.target.closest('[data-jump="parts"]'))preferModel()},true);
+  }
 })();

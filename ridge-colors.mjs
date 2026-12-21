@@ -10,14 +10,17 @@ export function colorPicker(group,onChange){
       b.setAttribute('aria-pressed',String(active));
       b.style.border=active?'2px solid #123e38':'1px solid #aac1b9';
       b.style.color='#123e38';
-      b.style.background=active?'#e3eee7':'white';
+      b.style.background='white';
     }
   }
   for(const [name,hex] of Object.entries(colors)){
     const b=document.createElement('button'),dot=document.createElement('span');
     b.type='button';b.style.cssText='flex:1 0 72px;min-height:44px;font-size:13px;padding:6px 2px;border-radius:9px';
     dot.style.cssText='display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:4px;vertical-align:-1px;background:'+hex;
-    b.append(dot,name);buttons.set(name,b);group.append(b);
+    const sample=document.createElement('img');
+    sample.alt='';sample.src='assets/thumbs/ridge96.jpg';
+    sample.style.filter=name==='グレー'?'grayscale(1) brightness(1.23)':name==='ブラック'?'grayscale(1) contrast(1.55) brightness(.82)':'none';
+    b.append(sample,dot,name);buttons.set(name,b);group.append(b);
     b.onclick=()=>{
       if(name===currentColor)return;
       currentColor=name;

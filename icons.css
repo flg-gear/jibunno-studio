@@ -1,0 +1,51 @@
+.intro{display:grid;grid-template-columns:46% 54%;background:#f0ede2;isolation:isolate;overflow:hidden;border-radius:6px;align-items:center}
+.intro-copy{padding:10% 0 10% 11%;position:relative;z-index:1}
+.intro h1{color:#17372f;font-size:clamp(37px,4.35vw,62px);line-height:1.22;letter-spacing:.015em;margin:19px 0}
+.intro p{font-size:clamp(13px,1.15vw,16px);line-height:1.95;margin:0 0 24px}
+.intro .caps{letter-spacing:.08em;font-family:inherit;font-size:12px}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:15px 20px}
+.alt-link{font-weight:700;font-size:13px;border-bottom:1px solid;padding:4px 0}
+.collection{position:relative;aspect-ratio:1.5;mix-blend-mode:multiply}
+.collection img{position:absolute;mix-blend-mode:multiply;mask-image:radial-gradient(ellipse closest-side,#000 84%,transparent 100%)}
+.collection .gear1{width:59%;left:-4%;top:-13%;transform:rotate(-10deg)}
+.collection .gear2{width:46%;right:2%;top:-7%;transform:rotate(13deg)}
+.collection .gear3{width:56%;left:30%;bottom:-15%;transform:rotate(6deg)}
+.collection .gear4{width:33%;left:0;bottom:-4%;transform:rotate(-11deg)}
+.collection .gear1,.collection .gear3{mask-image:linear-gradient(to bottom,transparent 8%,black 22%,black 78%,transparent 92%),linear-gradient(to right,transparent,black 4%,black 95%,transparent);mask-composite:intersect}
+#make,#products,#trail,#examples,#steps,#faq{scroll-margin-top:18px}
+.methods{grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);padding:0;row-gap:0}
+.methods button:nth-child(n){padding:20px 5%;border:0;gap:14px}
+.methods button:nth-child(n+4){border-top:1px solid var(--line)}
+.methods button:hover,.methods button.chosen{background:#f1efe6}
+.methods button small{font-size:12px;white-space:normal;line-height:1.55}
+.methods b{font-size:16px}
+.methods .ico{width:37px}
+.methods .arrow{display:block;margin-left:auto}
+.card .tools{font-size:11px;color:#396554;margin-top:5px;display:block;line-height:1.6}
+.card .price:after{content:'デザインする →';font:600 12px/1.5 inherit;float:right;font-size:12px}
+#trail{margin-top:64px}
+#trail h2{font-size:clamp(29px,3.3vw,50px);margin:14px 0;line-height:1.25}
+#trail .content{max-width:52%}
+.showcase,.orderlist{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.showcase img{display:block;width:100%;aspect-ratio:1.5;object-fit:cover;border-radius:4px}
+.showcase b{display:block;margin:13px 0 5px;font-size:16px}
+.showcase span,.orderlist p,details p{font-size:13px;color:#56645d;line-height:1.75}
+.orderlist{grid-template-columns:repeat(4,1fr);padding:0;list-style:none}
+.orderlist li{border-top:1px solid #789383;padding-top:14px}
+.orderlist b{display:block;font-size:16px}
+.orderlist em{display:block;font:700 12px Arial;color:var(--a);margin-bottom:9px;letter-spacing:.12em}
+details{border-top:1px solid var(--line);padding:17px 0}
+summary{cursor:pointer;font-weight:bold;font-size:15px}
+details p{margin:12px 0 0}
+.note3{font-size:13px;margin:0;line-height:1.7}
+@media(max-width:1000px){.intro-copy{padding:8% 0 8% 8%}.intro{grid-template-columns:49% 51%}.methods button:nth-child(n){gap:9px;padding:16px 3%}.methods button small{font-size:11px}.methods b{font-size:14px}.methods .arrow{display:none}.intro .cta{padding:13px 14px;font-size:13px}.actions{gap:12px}.orderlist{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){.intro{display:flex;flex-direction:column}.intro-copy{padding:23px 6% 0;width:100%}.intro h1{font-size:clamp(29px,7.6vw,41px);margin:11px 0;line-height:1.28}.intro h1 br{display:none}.intro p{font-size:13px;margin:0 0 13px;line-height:1.8}.intro .caps{font-size:11px}.collection{width:min(91%,420px);margin:3% 0 1%}.actions{gap:10px 14px}.alt-link,.intro .cta{font-size:12px}.intro .cta{padding:12px}.methods{grid-template-columns:1fr 1fr}.methods button:nth-child(n){padding:13px 2%;gap:7px}.methods button:nth-child(n+3){border-top:1px solid var(--line)}.methods .ico{width:26px}.methods b{font-size:13px}.methods button small{font-size:10px}.card .price:after{content:'→';font-size:15px}.card .tools{font-size:10px}#trail{margin-top:36px}#trail .content{max-width:none}.showcase{grid-template-columns:1fr;gap:14px}.showcase button{display:grid;grid-template-columns:36% auto;column-gap:13px;align-items:center}.showcase img{grid-row:span 2;aspect-ratio:1.27}.showcase b{font-size:14px;margin:0;align-self:end}.showcase span{font-size:12px;align-self:start}.orderlist{gap:10px}.orderlist b,summary{font-size:14px}.orderlist p{font-size:12px;margin:6px 0}.sectionhead h2{font-size:clamp(17px,4.7vw,23px)}}
+@media(max-width:390px){.intro h1 br{display:block}.intro h1{font-size:32px}.intro p br{display:none}.methods b{font-size:12px}.methods .ico{width:22px}.methods button:nth-child(n){gap:4px}.actions{gap:10px}.alt-link,.intro .cta{font-size:11px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.pic img{transition:none}}
+
+.intro-copy{container-type:inline-size}.intro h1{font-size:min(10.5cqw,56px);letter-spacing:0}
+
+#make .methods button>span:not(.arrow){min-width:0}
+#make .methods .ico{flex-shrink:0}
+#make .methods small{display:block;line-height:1.6;white-space:normal;text-wrap:pretty}
+@media(max-width:760px){#make .methods button small{font-size:12px}#make .methods button:nth-child(n){align-items:start}#make .methods .ico{margin-top:3px}}

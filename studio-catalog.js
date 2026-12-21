@@ -181,7 +181,7 @@ const products = [
     thumb: 'assets/thumbs/box_gusset.jpg?v=202612150754',
     /* マチ（上面・底面の幅）を5〜9cmで1mm刻みに選べる。生地は216×279mmのまま、
        高さ＝144mm−マチ、長さ＝202mm−高さ。型紙は boxGeometry() で作る */
-    gusset: { min: 50, max: 90, def: 70 },
+    gusset: { min: 50, max: 90, def: 73, zip: 19 },
     note: '',
     sides: [ { key: 'sheet', label: '全面', w: 216, h: 279 } ],
     finish: { x: 7, y: 5, w: 202, h: 269, r: 0 },
@@ -299,6 +299,22 @@ const products = [
   },
 ];
 
+  // T-081。初期寸法は固定版と同じ。編集で型紙を書き換えるため独立したコピーを使う。
+  const fixedBox = products.find(p => p.id === '169572411');
+  // 公開用BASE商品が確定したら、ここだけに可変版のIDを設定。既存のスタジオURLは維持。
+  const a3OrderId = '170446177';
+  const a3Ready = /^[1-9]\d+$/.test(a3OrderId) && !products.some(p => p.id === a3OrderId);
+  const variableBox = structuredClone({ ...fixedBox, parts: [] });
+  products.push({
+    ...variableBox, id: 'A3GUSSET', customId: a3Ready ? a3OrderId : null, oldIds: a3Ready ? [a3OrderId] : [],
+    url: a3Ready ? 'https://shop.flg-gear.jp/items/' + a3OrderId : '',
+    name: 'A3-FRAME マチが選べるボックスポーチ',
+    price: 6900, priceLabel: 'DCF 1.0oz・1.43oz ¥6,900／DCFハイブリッド ¥7,900',
+    gusset: { min: 90, max: 130, step: 1, def: 108, zip: fixedBox.box.zip, prototype: !a3Ready },
+    note: (a3Ready ? '' : '試作寸法。') + 'マチ（底の幅）は90〜130mmから1mm刻みで選べます。',
+    parts: boxParts(),
+  });
+
   // BASE掲載IDと税込価格が揃った型のみ受注可。旧試作IDでもスタジオを開ける。
   const catalog = {
     ASYM4:  { id:'170104007', price:4900, legacy:'145634821' },
@@ -309,7 +325,24 @@ const products = [
 if(typeof AsymPouch!=='undefined')products.push(...AsymPouch.products(catalog,boxParts));
 products.push({id:'RIDGE96',oldIds:['169956002'],name:'立体模型 RIDGE 96',price:2490,thumb:'assets/thumbs/ridge96.jpg',
   url:'https://shop.flg-gear.jp/items/169956002',ridge:true,shape:'ridge'});
-return products.filter(p=>!p.previewOnly).sort(compare);
+// 一覧では一商品にまとめ、通常版の型紙・注文先と旧リンクを保持する。
+const standardIds=new Set();
+for(const [standardId,customId] of [['168876366','168896224'],['169572411','A3GUSSET'],['170104007','170104016'],['170104015','170104019']]){
+  const standard=products.find(p=>p.id===standardId),item=products.find(p=>p.id===customId);
+  if(!standard||!item||item.previewOnly)continue;
+  standardIds.add(standardId);
+  const yen=n=>'¥'+n.toLocaleString('ja-JP');
+  Object.assign(item,{
+    standardProduct:standard,standardPrice:standard.price,customPrice:item.price,customUrl:item.url,
+    oldIds:[...new Set([...(item.oldIds||[]),standard.id,...(standard.oldIds||[])])],
+    name:standard.name,thumb:standard.thumb,price:standard.price,
+    priceLabel:'FLG標準 '+yen(standard.price)+'／マチ変更 '+yen(item.price)+'（DCFハイブリッドは各＋1,000円）'
+  });
+}
+for(const item of products){
+  if(['168905184','168905201'].includes(item.id))item.dedicatedCup='エバニュー Ti '+(item.id==='168905184'?'400':'570')+'FD Cup専用';
+}
+return products.filter(p=>!p.previewOnly&&!standardIds.has(p.id)).sort(compare);
  }
  const families={
    flat:['フラットポーチ','bag','pair','表面と裏面に配置'],

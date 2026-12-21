@@ -1,0 +1,52 @@
+#home header,.feature header{border-bottom:1px solid var(--line)}
+#make .sectionhead{margin:32px 0 18px}
+#make h1{font-size:clamp(22px,3vw,34px);margin:6px 0 0;line-height:1.4}
+#make .caps{font-size:12px;font-weight:700;line-height:1.4;letter-spacing:.06em}
+#make .methods{gap:12px;border:0;padding:0}
+#make .methods button:nth-child(n){border:1px solid #c7d2c9;border-radius:10px;background:#f0f4ee;padding:20px 14px}
+#make .methods button:hover{background:#e6eee4}
+#make .other-starts{justify-content:flex-start;gap:24px}
+#products .sectionhead{margin-top:26px}
+.featureBrand{font:bold 23px Arial;letter-spacing:.08em}
+.featureBrand span{font-size:12px;letter-spacing:.03em}
+.backStudio,.go{display:inline-flex;align-items:center;justify-content:center;min-height:46px;background:#153e35;color:white;border-radius:6px;padding:12px 18px;font-size:14px;font-weight:bold}
+.go:hover,.backStudio:hover{color:white;background:#24554a}
+.feature .intro{margin-top:24px}.feature .intro h1{font-size:clamp(25px,3.8vw,50px)}
+.feature .go{margin-top:15px}
+.featureLinks{display:flex;gap:14px 26px;flex-wrap:wrap;padding:24px 0;margin:40px 0 15px;border-top:1px solid var(--line);font-weight:700;font-size:14px}
+.featureLinks a,.plain{color:#205548;text-decoration:underline;text-underline-offset:5px;display:inline-flex;align-items:center;min-height:44px}
+.plain{display:flex;width:fit-content;font-size:14px;margin-top:6px;font-weight:bold}
+.story,.trailHero{display:grid;grid-template-columns:1fr 1.15fr;gap:6%;align-items:center;margin:60px auto;max-width:1020px}
+.story img{width:100%;max-height:390px;object-fit:contain;background:#f0ece3;border-radius:9px}
+.story p,.trailHero p{line-height:1.9;font-size:15px;color:#43554b}
+.trailHero{position:relative;isolation:isolate;overflow:hidden;background:#edeadc;padding:5%;margin:24px auto 0;max-width:none;border-radius:10px}
+.trailHero .topo{position:absolute;inset:0;width:100%;height:100%;opacity:.52;z-index:-1}
+.trailHero img{width:100%;filter:drop-shadow(0 14px 14px #17382e28)}
+.trailHero h1{font-size:clamp(32px,4vw,62px);line-height:1.24;margin:16px 0}
+.feature h2{font-size:clamp(20px,2.5vw,31px);margin:10px 0}
+@media(max-width:760px){
+ #make .sectionhead{margin:19px 0 14px}
+ #make .methods{gap:8px}
+ #make .methods button:nth-child(n){padding:13px 11px;gap:10px}
+ #make .methods button small{font-size:12px}
+ #make .methods button b{font-size:15px}
+ #make .other-starts{gap:6px 16px;justify-content:space-between}
+ #products .sectionhead{margin-top:16px}
+ .feature header{gap:4px}.featureBrand{font-size:18px}.featureBrand span{font-size:10px}.backStudio{font-size:12px;padding:9px}
+ .story,.trailHero{grid-template-columns:1fr;gap:16px;margin:28px auto}
+ .trailHero{padding:22px}.trailHero img{width:87%;margin:auto}
+ .story p,.trailHero p{font-size:13px;margin:7px 0}
+ .story img{max-height:270px}.feature .intro{margin-top:15px}
+ .featureLinks{display:grid;gap:3px;padding:15px 0}
+}
+#home .nav button{min-height:44px}
+#home .nav button[aria-haspopup]{min-width:44px;justify-content:center}
+@media(max-width:370px){#home .nav{gap:5px}#home .draft{padding:7px 9px}#home .logo svg{width:28px}}
+
+@media(max-width:760px){
+ #examples .showcase{grid-template-columns:minmax(0,1fr);gap:26px}
+ #examples .showcase button{display:block;width:100%;text-align:left}
+ #examples .showcase img{width:100%;border-radius:8px}
+ #examples .showcase b{display:block;margin:12px 0 4px;font-size:16px;line-height:1.5}
+ #examples .showcase span{display:block;font-size:14px;line-height:1.65}
+}

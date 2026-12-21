@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: https://cyberjapandata.gsi.go.jp https://cdn.jsdelivr.net https://staticimgly.com; form-action 'none'; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>プレートレッグ / ジブンノシリーズ</title>
 <meta name="description" content="FIELD RECORD・TAKE A HIKE・エバニューTi Plank B5に共通対応。天板高を1mm刻みで選べるプレートレッグ / ジブンノシリーズのカスタムオーダー。">
@@ -95,16 +95,19 @@
   .foot-in { max-width: 960px; margin: 0 auto; display: flex; gap: 12px; align-items: center; }
   .foot .mark { width: 26px; height: 26px; color: var(--ink); flex: none; }
 </style>
-</head>
+<style>
+ .topbar-in{gap:10px}.shop-link{letter-spacing:0;white-space:nowrap;font-size:12px}.topbar .demo-badge{font-size:11px;white-space:nowrap;color:#95421a;background:#fbe6cd;padding:4px 8px;border-radius:4px}
+ @media(max-width:520px){.topbar-in{padding:10px;gap:6px}.brand .brand-sub{display:none}.shop-link{padding:6px 7px;font-size:11px}.topbar .demo-badge{font-size:10px;padding:2px 4px}.brand .mark{width:28px}}
+ </style></head>
 <body>
 <header class="topbar">
   <div class="topbar-in">
-    <a class="brand" href="../" aria-label="ジブンノ・シリーズ デザインスタジオ">
+    <a class="brand" href="../index.html" aria-label="ジブンノ・シリーズ デザインスタジオ">
       <svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><g fill="currentColor"><path d="M20 6h58v50l-8 1.4V14H28v45.6L20 61z"/><path d="M16 96l4-37 50-9 2 46z"/><path d="M70 50l17 33-15 13z"/><rect x="63" y="1" width="7" height="15" rx="3.5"/></g><path d="M71 56l4 25 9 1" fill="none" stroke="var(--mark-bg)" stroke-width="2.2" stroke-linejoin="round"/><rect x="65.3" y="4" width="2.4" height="8" rx="1.2" fill="var(--mark-bg)"/></svg>
       <span class="brand-text"><b>JIBUNNO</b><b>SERIES</b></span>
       <span class="brand-sub">PLATE<br>LEG</span>
     </a>
-    <a class="shop-link" href="https://shop.flg-gear.jp/categories/7368975" target="_top">FLG SHOP<span aria-hidden="true"> ↗</span></a>
+    <a class="shop-link" href="../index.html">← スタジオトップ</a>
   </div>
 </header>
 
@@ -113,11 +116,11 @@
     <div>
       <p class="eyebrow">ジブンノ・シリーズ カスタムオーダー</p>
       <h1>プレートレッグ<br><span style="font-size:.62em;font-weight:700;letter-spacing:.04em;">/ ジブンノシリーズ</span></h1>
-      <p class="lead">複数プレートに共通対応し、テーブル天板高を1mm刻みで選べるカスタムレッグです。従来のプレート別レッグ4商品の機能をひとつにまとめ、デザインスタジオで長さ・色・マグネット有無を決めてから入稿できます。</p>
+      <p class="lead">複数プレートに共通対応し、テーブル天板高を1mm刻みで選べるカスタムレッグです。従来のプレート別レッグ4商品の機能をひとつにまとめ、デザインスタジオで長さ・色・マグネット有無を決め、仕上がりを確認できます。</p>
       <p class="price">¥2,900<small>税込／4本セット</small></p>
       <div class="cta-row">
-        <a class="cta" href="../?item=FIELDLEG_CUSTOM">デザインスタジオで選ぶ<span aria-hidden="true">→</span></a>
-        <a class="cta secondary" href="https://shop.flg-gear.jp/items/169376196" target="_top">BASE商品ページ<span aria-hidden="true"> ↗</span></a>
+        <a class="cta" href="../studio.html?item=FIELDLEG_CUSTOM&mode=size">デザインスタジオで選ぶ<span aria-hidden="true">→</span></a>
+        <a class="cta secondary" href="../index.html">商品を選び直す</a>
       </div>
     </div>
     <div class="hero-visual">
@@ -130,9 +133,9 @@
   <section class="card">
     <h2>【ジブンノ・シリーズについて】</h2>
     <p>お気に入りの仕様を、世界にひとつのギアへ。プレートレッグは、天板高・カラー・内蔵マグネットの有無をデザインスタジオで決めてから入稿するカスタムオーダー商品です。</p>
-    <h3>●ご注文の流れ（デザインの入稿が先です）</h3>
+    <h3>●ご注文の流れ</h3>
     <ol class="steps">
-      <li>下のデザインスタジオで天板高・レッグカラー・内蔵マグネットを選び、仕上がりを確認して入稿してください（ご注文前でも無料でご利用いただけます）。<br><a href="../?item=FIELDLEG_CUSTOM">https://flg-gear.github.io/jibunno-studio/?item=FIELDLEG_CUSTOM</a></li>
+      <li>下のデザインスタジオで天板高・レッグカラー・内蔵マグネットを選び、仕上がりを確認して入稿してください（ご注文前でも無料でご利用いただけます）。<br><a href="../studio.html?item=FIELDLEG_CUSTOM&mode=size">長さ・色を設計する</a></li>
       <li>入稿が終わると「受付番号（例：JB-1214-A7K3）」が表示されます。</li>
       <li>BASEの商品ページのオプション「デザイン受付番号」に受付番号を入力して、ご購入ください。</li>
     </ol>
@@ -155,11 +158,11 @@
     <div class="plate-grid">
       <div class="plate">
         <b>1. FIELD RECORD カーボンフィールドプレート120（FR-CFP 120）</b>
-        <a href="https://www.fieldrecord.jp/product-page/fr-cfp-120-カーボンフィールドプレート120" target="_blank" rel="noopener">メーカー商品ページ</a>
+        
       </div>
       <div class="plate">
         <b>2. FIELD RECORD カーボンフィールドプレート240（FR-CFP 240）</b>
-        <a href="https://www.fieldrecord.jp/product-page/fr-cfp-120-カーボンフィールドプレート240" target="_blank" rel="noopener">メーカー商品ページ</a>
+        
       </div>
       <div class="plate">
         <b>3. TAKE A HIKE ULチタンプレート（Ti TRAIL PLATE）</b>
@@ -167,7 +170,7 @@
       </div>
       <div class="plate">
         <b>4. エバニュー Ti Plank B5（ECA622）</b>
-        <a href="https://outdoor.evernew.co.jp/products/detail/5918" target="_blank" rel="noopener">メーカー商品ページ</a>
+        
         <span class="small">25.7×18.2cm・125g（メーカー公表値）。</span>
       </div>
     </div>
@@ -202,19 +205,19 @@
   <section class="card">
     <h2>統合した従来商品（参考）</h2>
     <ul>
-      <li><a href="https://shop.flg-gear.jp/items/153920736" target="_top">【46g】FIELD RECORD カーボンフィールドプレート用レッグ</a></li>
-      <li><a href="https://shop.flg-gear.jp/items/145641268" target="_top">Ti Plank B5レッグ ミニマリストLow／ステルスマグネティック</a></li>
-      <li><a href="https://shop.flg-gear.jp/items/145641256" target="_top">Ti Plank B5レッグ ミニマリスト／ステルスマグネティック</a></li>
-      <li><a href="https://shop.flg-gear.jp/items/145641264" target="_top">TAKE A HIKE ULチタンプレート用レッグLow／ステルスマグネティック</a></li>
+      <li>【46g】FIELD RECORD カーボンフィールドプレート用レッグ</li>
+      <li>Ti Plank B5レッグ ミニマリストLow／ステルスマグネティック</li>
+      <li>Ti Plank B5レッグ ミニマリスト／ステルスマグネティック</li>
+      <li>TAKE A HIKE ULチタンプレート用レッグLow／ステルスマグネティック</li>
     </ul>
-    <p class="small" style="margin-top:12px;">BASEへの掲載文は <a href="./plate-leg-base.txt">plate-leg-base.txt</a> もご利用ください（既存ジブンノ商品ページと同じ構成のプレーンテキスト）。</p>
+    
   </section>
 </main>
 
 <footer class="foot">
   <div class="foot-in">
     <svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><g fill="currentColor"><path d="M20 6h58v50l-8 1.4V14H28v45.6L20 61z"/><path d="M16 96l4-37 50-9 2 46z"/><path d="M70 50l17 33-15 13z"/><rect x="63" y="1" width="7" height="15" rx="3.5"/></g></svg>
-    <p>ジブンノ・シリーズ by FLG ― DIGITAL CRAFT × ANALOG CRAFT<br><a href="https://shop.flg-gear.jp/" target="_top">shop.flg-gear.jp</a> ／ <a href="../">デザインスタジオ</a></p>
+    <p>ジブンノ・シリーズ by FLG ― DIGITAL CRAFT × ANALOG CRAFT<br><a href="../index.html">スタジオトップ</a> ／ <a href="../index.html">デザインスタジオ</a></p>
   </div>
 </footer>
 </body>
