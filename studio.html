@@ -4174,11 +4174,12 @@ function renderStackSackPreview() {
   }
   cardCaption(reverseCx,'反対側から');
   // 底面側からの小窓は、編集された底面デザインを輪郭に沿って表示する。
-  const bottomCx=cx+89,bottomCy=miniY+60,bottomYaw=0,bottomPitch=-.92;card(bottomCx);
+  // 向きA：外側から見て、柄の上＝正面の中央、柄の下＝背面（縫い目・パラコード出口側）の中央。左右反転なし。
+  const bottomCx=cx+89,bottomCy=miniY+57,bottomYaw=Math.PI,bottomPitch=-.92;card(bottomCx);
   const bottomCv=document.createElement('canvas');bottomCv.width=Math.ceil(b.w*2);bottomCv.height=Math.ceil(b.h*2);
-  const bc=bottomCv.getContext('2d');bc.fillStyle='#e9e6dc';bc.fillRect(0,0,bottomCv.width,bottomCv.height);bc.setTransform(2,0,0,-2,0,bottomCv.height);drawSide(bc,'bottom');
+  const bc=bottomCv.getContext('2d');bc.fillStyle='#e9e6dc';bc.fillRect(0,0,bottomCv.width,bottomCv.height);bc.setTransform(-2,0,0,2,bottomCv.width,0);drawSide(bc,'bottom');
   const bottomOutline=b.cut.poly, bottomCenter=[b.w/2,b.h/2];
-  const bottomPoint=q=>miniProject(q[0]-b.w/2,bottomY,q[1]-b.h/2,bottomCx,bottomCy,bottomYaw,bottomPitch);
+  const bottomPoint=q=>miniProject(q[0]-b.w/2,0,q[1]-b.h/2,bottomCx,bottomCy,bottomYaw,bottomPitch);
   const centerPoint=bottomPoint(bottomCenter),sourceCenter=[bottomCv.width/2,bottomCv.height/2];
   // 底面側から斜めに見たとき、手前側の側面が立ち上がって見えるようにする。
   // 底面からの斜視では奥側の側面だけを控えめに見せ、底面を主面として見せる。
@@ -4195,6 +4196,16 @@ function renderStackSackPreview() {
   c.fillStyle='#d9d4c7';c.fill();c.strokeStyle='rgba(39,37,32,.42)';c.lineWidth=.65;c.stroke();
   c.beginPath();bottomOutline.forEach((q,i)=>{const v=bottomPoint(q);if(!i)c.moveTo(...v);else c.lineTo(...v);});c.closePath();c.strokeStyle='rgba(39,37,32,.72)';c.lineWidth=1.2;c.stroke();
 
+  // 製作用確認画像と同じ向きの目印。
+  const bottomBack=Math.max(...projectedBottom.map(q=>q[1]));
+  c.save();c.font='10px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#282723';
+  c.fillText('正面',bottomCx,lipY-lipHeight-7);c.fillText('背面（パラコード出口側）',bottomCx,bottomBack+22);
+  if(!isPartNone('cord')){
+    c.strokeStyle=p.parts.find(z=>z.key==='cord').colors[state.colors.cord].hex;c.lineWidth=1.2;
+    c.beginPath();c.moveTo(bottomCx-1.5,bottomBack);c.lineTo(bottomCx-1.5,bottomBack+13);c.moveTo(bottomCx+1.5,bottomBack);c.lineTo(bottomCx+1.5,bottomBack+13);c.stroke();
+    c.fillStyle='#34312d';c.fillRect(bottomCx-4,bottomBack+4,8,4);
+  }
+  c.restore();
   cardCaption(bottomCx,'底面側から');
   c.textAlign='start';
 }
@@ -6555,5 +6566,5 @@ $('orderDemo').onclick=()=>{
  else orderExample.showModal();
 };
 </script>
-<script src="maker-proof.js?v=1"></script><script src="fabric-release.js?v=dpi1"></script><script src="plate-release.js"></script>
+<script src="maker-proof.js?v=2"></script><script src="fabric-release.js?v=dpi1"></script><script src="plate-release.js"></script>
 <script src="checkout.js"></script><script src="order-review.js?v=dpi1"></script></body></html>
