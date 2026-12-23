@@ -836,7 +836,7 @@ button.stepHop:not(:disabled):not(:active){animation:cueBounce 1.25s ease-in-out
 </footer>
 
 <script src="asym-pouch.js?v=catalog19b"></script>
-<script src="studio-catalog.js?v=size1"></script>
+<script src="studio-catalog.js?v=bow1"></script>
 <script src="parts-rules.js?v=202612151830_sidetab"></script>
 <script>
 /* ================================================================
@@ -959,6 +959,7 @@ function clampPartColorIndexes() {
 
 /* 缶ケース（shape:'can'）の縫い代など（mm）。fold＝上の折り返し、seam＝縫い代、channel＝折り返した上端からパラコードの縫い目まで */
 const CAN = { fold: 15, seam: 7, channel: 10 };
+const CAN_BOW = 'bow1';   // 弓状の型紙の版。下書きに記録する。形を変えるときは名前を変えて前の版を残す
 /* クッカーケースでお客様が決める寸法（mm）。型紙の作り方は cookerProduct() の説明。
    max は上限の目安で、実際に選べる上限は cookerMax()（用紙に収まるか・入口の広がりの限度）で決まる */
 const COOKER_FIELDS = [
@@ -1089,7 +1090,121 @@ function canProduct(o) {
   p.finish = { x: v.x, y: v.y, w: v.w, h: v.h, r: 0 };
   bottom.finish = { ...shapeBox(shapeOf(bottom)), r: 0 };
   side.finish = p.finish;
+  if (o.bow) p.canPatterns = { flat: { side: { ...side }, finish: p.finish, sheets: p.sheets }, [CAN_BOW]: bowPattern(o, p) };
   return p;
+}
+/* ---------- 弓状の型紙（2026-12-24・OD110／OD250缶ケース、Ti400／Ti570ケース） ----------
+   口径・底径・高さ・縫い代は台形の型紙と同じまま、側面をクッカーケースと同じ扇形（上下の辺が弧）にする。底の円は同じ。
+   柄は plane（筒を平らに見た長方形の面）の座標で置き、drawSide() が弧に沿わせて曲げる。保存した位置・大きさも plane の座標。
+   下書きの canPattern が無いもの＝2026-12-24より前のデザインは、台形（flat）のまま開いて書き出す */
+function bowPattern(o, p) {
+  const S0 = o.side, w = (y) => S0.wt - (S0.wt - S0.wb) * y / S0.h - 2 * CAN.seam;
+  const rt = w(CAN.fold) / (2 * Math.PI), rb = w(S0.h - CAN.seam) / (2 * Math.PI), L = S0.h - CAN.fold - CAN.seam;
+  const rhoB = L * rb / (rt - rb), rhoT = rhoB + L, half = Math.PI * rb / rhoB;
+  const S = { cx: 0, cy: 0, rhoB, rhoT, half, rTop: rt, rBot: rb, H: Math.sqrt(L * L - (rt - rb) ** 2), cordV: CAN.channel / L };
+  const box = shapeBox({ poly: sectorPoly(S, rhoB - CAN.seam, rhoT + CAN.fold, -CAN.seam) });
+  S.cx = -box.x; S.cy = -box.y;
+  const poly = sectorPoly(S, rhoB - CAN.seam, rhoT + CAN.fold, -CAN.seam), rs = rhoT - CAN.channel, ns = 96;
+  const side = { ...p.sides[0], w: box.w, h: box.h, sector: S, cut: { poly }, stitchYs: null,
+    stitches: [Array.from({ length: ns + 1 }, (_, i) => { const a = -half + 2 * half * i / ns; return [S.cx + rs * Math.sin(a), S.cy - rs * Math.cos(a)]; })] };
+  side.finish = { ...shapeBox(shapeOf(side)), r: 0 };
+  // plane：横＝弧の長さ（見える範囲の高さの中央で実寸）、縦＝上の弧からの距離。左右の縫い代は下の弧でも足りる幅
+  const rMid = (rhoT + rhoB) / 2, seamX = CAN.seam + 0.6, pw = 2 * half * rMid + 2 * seamX, ph = S0.h;
+  const plane = { key: 'side', label: '側面', w: pw, h: ph, rMid, rOut: rhoT + CAN.fold, cut: { poly: [[0, 0], [pw, 0], [pw, ph], [0, ph]] },
+    visible: { poly: [[seamX, CAN.fold], [pw - seamX, CAN.fold], [pw - seamX, ph - CAN.seam], [seamX, ph - CAN.seam]] }, stitchYs: [CAN.fold + CAN.channel] };
+  plane.finish = { ...shapeBox(plane.visible), r: 0 };
+  side.plane = plane;
+  const sheets = p.sheets.map((sh) => ({ ...sh, name: '弓状_' + sh.name,
+    place: sh.place.map((k) => (k.key === 'bottom' && o.bow.bottomX ? { ...k, x: o.bow.bottomX } : k)) }));
+  return { side, finish: side.finish, sheets };
+}
+/* 画像・文字を置く座標の面。弓状は plane、ほかは面そのもの */
+function planeOf(s) { return s.plane || s; }
+/* plane の点 ⇄ 生地（扇形）の点 */
+function bendPoint(s, [x, y]) {
+  const P = s.plane; if (!P) return [x, y];
+  const r = P.rOut - y, a = (x - P.w / 2) / P.rMid;
+  return [s.sector.cx + r * Math.sin(a), s.sector.cy - r * Math.cos(a)];
+}
+function unbendPoint(s, [x, y]) {
+  const P = s.plane; if (!P) return [x, y];
+  const dx = x - s.sector.cx, dy = s.sector.cy - y;
+  return [P.w / 2 + Math.atan2(dx, dy) * P.rMid, P.rOut - Math.hypot(dx, dy)];
+}
+/* plane の直線・枠を、生地の上の曲線として描く */
+function bentPath(c, s, pts) {
+  pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length], n = s.plane ? 16 : 1;
+    for (let k = 0; k < n; k++) { const q = bendPoint(s, [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); i || k ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } });
+  c.closePath();
+}
+/* 柄を弧に沿わせて描く。いったん plane に描いてから曲げる。
+   画面用（8px/mm以下）は3mm幅の帯を少しずつ回して並べる。書き出し用は1画素ごとに元の位置を求め、3次補間でぼけを抑える */
+function drawBent(ctx, s) {
+  const m = ctx.getTransform(), scale = Math.max(1, Math.hypot(m.a, m.b));
+  if (scale <= 8) { drawBentStrips(ctx, s, scale); return; }
+  const plain = !m.b && !m.c && m.a > 0 && m.a === m.d;
+  const k = plain ? m.a : scale, ox = plain ? m.e : 0, oy = plain ? m.f : 0;
+  const x0 = plain ? Math.max(0, Math.floor(ox)) : 0, y0 = plain ? Math.max(0, Math.floor(oy)) : 0;
+  const x1 = plain ? Math.min(ctx.canvas.width, Math.ceil(ox + s.w * k)) : Math.ceil(s.w * k), y1 = plain ? Math.min(ctx.canvas.height, Math.ceil(oy + s.h * k)) : Math.ceil(s.h * k);
+  const step = Math.ceil((x1 - x0) / 4), H = y1 - y0; if (step < 1 || H < 1) return;
+  const P = s.plane, S = s.sector, fullW = Math.ceil(P.w * k), sh = Math.ceil(P.h * k), yMax = sh - 1;
+  const uAt = (x, y) => (P.w / 2 + Math.atan2((x - ox) / k - S.cx, S.cy - (y - oy) / k) * P.rMid) * k;
+  const wx = new Float64Array(4), wy = new Float64Array(4);
+  const cubic = (w, f) => { w[0] = ((-0.5 * f + 1) * f - 0.5) * f; w[1] = (1.5 * f - 2.5) * f * f + 1; w[2] = ((-1.5 * f + 2) * f + 0.5) * f; w[3] = (0.5 * f - 0.5) * f * f; };
+  for (let xa = x0; xa < x1; xa += step) {   // 横に4分割して、スマホで使うメモリを抑える
+    const xb = Math.min(x1, xa + step), W = xb - xa, us = [uAt(xa, y0), uAt(xa, y1), uAt(xb, y0), uAt(xb, y1)];
+    const u0 = Math.max(0, Math.floor(Math.min(...us)) - 4), u1 = Math.min(fullW, Math.ceil(Math.max(...us)) + 4), sw = u1 - u0;
+    if (sw < 1) continue;
+    const src = mkCanvas(sw, sh), sc = src.getContext('2d', { willReadFrequently: true });
+    sc.imageSmoothingQuality = 'high'; sc.setTransform(k, 0, 0, k, -u0, 0); drawFlatSide(sc, s.key);
+    const A = sc.getImageData(0, 0, sw, sh).data, out = mkCanvas(W, H), oc = out.getContext('2d'), im = oc.createImageData(W, H), B = im.data;
+    for (let j = 0, q = 0; j < H; j++) {
+      const dy = S.cy - (y0 + j + 0.5 - oy) / k;
+      for (let i = 0; i < W; i++, q += 4) {
+        const dx = (xa + i + 0.5 - ox) / k - S.cx;
+        let u = (P.w / 2 + Math.atan2(dx, dy) * P.rMid) * k - 0.5, v = (P.rOut - Math.sqrt(dx * dx + dy * dy)) * k - 0.5;
+        if (u < -2 * k || v < -2 * k || u > fullW + 2 * k || v > yMax + 2 * k) continue;   // 裁断線の外
+        u = u < 0 ? 0 : u > fullW - 1 ? fullW - 1 : u; v = v < 0 ? 0 : v > yMax ? yMax : v;
+        const ui = Math.floor(u), vi = Math.floor(v); cubic(wx, u - ui); cubic(wy, v - vi);
+        let r = 0, g = 0, b = 0, a = 0;
+        for (let n = 0; n < 4; n++) {
+          let yy = vi + n - 1; yy = yy < 0 ? 0 : yy > yMax ? yMax : yy;
+          for (let l = 0; l < 4; l++) {
+            let xx = ui + l - 1 - u0; xx = xx < 0 ? 0 : xx > sw - 1 ? sw - 1 : xx;
+            const o = (yy * sw + xx) * 4, wa = wy[n] * wx[l] * A[o + 3];
+            r += A[o] * wa; g += A[o + 1] * wa; b += A[o + 2] * wa; a += wa;
+          }
+        }
+        if (a > 0.5) { B[q] = r / a + 0.5; B[q + 1] = g / a + 0.5; B[q + 2] = b / a + 0.5; B[q + 3] = a + 0.5; }
+      }
+    }
+    oc.putImageData(im, 0, 0);
+    ctx.save();
+    if (plain) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(out, xa, y0); } else ctx.drawImage(out, xa / k, 0, W / k, H / k);
+    ctx.restore();
+    src.width = out.width = 1;   // 端末のメモリを早く返す
+  }
+}
+function drawBentStrips(ctx, s, k) {
+  const P = s.plane, S = s.sector, src = mkCanvas(P.w * k, P.h * k), c = src.getContext('2d');
+  const kx = src.width / P.w, ky = src.height / P.h, n = Math.ceil(P.w / 3), w = P.w / n, lap = w * 0.05 + 0.75 / k;   // lap＝継ぎ目を隠す重なり
+  c.imageSmoothingQuality = 'high'; c.setTransform(kx, 0, 0, ky, 0, 0); drawFlatSide(c, s.key);
+  ctx.save(); ctx.imageSmoothingQuality = 'high'; ctx.translate(S.cx, S.cy);
+  for (let i = 0; i < n; i++) {
+    const x = i * w, ww = Math.min(w + lap, P.w - x), a = (x + w / 2 - P.w / 2) / P.rMid;
+    ctx.save(); ctx.rotate(a); ctx.drawImage(src, x * kx, 0, ww * kx, src.height, -w / 2, -P.rOut, ww, P.h); ctx.restore();
+  }
+  ctx.restore(); src.width = 1;
+}
+/* 型紙の版を切り替える（新規＝弓状、版の記録が無い保存デザイン＝台形） */
+function applyCanPattern(version) {
+  const p = state.product;
+  if (!p.canPatterns) { state.canPattern = null; return; }
+  const key = Object.hasOwn(p.canPatterns, version) ? version : 'flat', g = p.canPatterns[key];
+  state.canPattern = key;
+  Object.assign(p.sides[0], { sector: undefined, plane: undefined }, g.side);
+  p.finish = g.finish; p.sheets = g.sheets;
+  if (key === 'flat') $('productNote').textContent = p.note + '／以前の型紙で保存したデザインです。保存したときと同じ形で書き出します';
 }
 /* ---------- クッカーケース（2026-12-13）：お客様のクッカーの寸法から型紙を作る ----------
    作り方は缶ケースと同じ（側面を筒にして底の円と縫い代7mmで縫う。上15mmを折り返してパラコードを通す）。
@@ -1189,6 +1304,7 @@ function applyCookerGeometry(p, v) {
 }
 /* 面の形（cut＝裁断線）を内側へ d mm 縮めた形。d を省くと「仕上がりで見える範囲」 */
 function shapeOf(s, d = 0) {
+  if (s.visible) { const [a, , c] = s.visible.poly; return { poly: [[a[0] + d, a[1] + d], [c[0] - d, a[1] + d], [c[0] - d, c[1] - d], [a[0] + d, c[1] - d]] }; }
   if (s.cut.circle) { const [cx, cy, r] = s.cut.circle; return { circle: [cx, cy, r - (s.inset || 0) - d] }; }
   if (s.sector) { const S = s.sector; return { poly: sectorPoly(S, S.rhoB + d, S.rhoT - d, d) }; }
   if (!Array.isArray(s.inset)) return { poly:s.cut.poly };
@@ -1272,7 +1388,7 @@ const $ = (id) => document.getElementById(id);
 const editor = $('editor'), ectx = editor.getContext('2d');
 const preview = $('preview'), pctx = preview.getContext('2d');
 const EDIT_PX_PER_MM = 4;   // 編集キャンバスの解像度
-const state = { product: null, side: 0, layers: {}, logos: {}, texts: {}, sel: null, focus: 'image', colors: {}, gusset: null, stackHeight: null, bottomMaterial: 'dcf', fieldLegLength: null, fieldLegMagnets: 'included', cooker: null, draftId: null, receipt: null, tpuStockVerified: false };
+const state = { product: null, side: 0, layers: {}, logos: {}, texts: {}, sel: null, focus: 'image', colors: {}, gusset: null, stackHeight: null, bottomMaterial: 'dcf', fieldLegLength: null, fieldLegMagnets: 'included', cooker: null, canPattern: null, draftId: null, receipt: null, tpuStockVerified: false };
 
 function layerFor(key) {
   if (!state.layers[key]) state.layers[key] = { img: null, name: '', scale: 1, cx: 0, cy: 0, rot: 0 };
@@ -1796,6 +1912,7 @@ function selectProduct(i) {
     applyStackSackHeight(state.product.staffSack.def);
   }
   $('productNote').textContent = state.product.note;
+  applyCanPattern(CAN_BOW);
   $('materialInfo').innerHTML = materialHtml(state.product);
   $('placeHint').textContent = state.product.asym
     ? 'シートの上下を正面のファスナーでつなぎます。背面の柄は上下を逆に配置してください。'
@@ -1805,6 +1922,8 @@ function selectProduct(i) {
     ? `${state.product.sides[0].w}×${state.product.sides[0].h}mmの全面シートにデザインします。中央の折り目と、上端から15mm折り返して10mm下を縫うパラコード通しを表示します。`
     : state.product.cooker
     ? '側面は扇形の1枚の生地を筒にします（上の弧が入口、下の弧が底との縫い目です）。左右の端はつながり、真ん中あたりが正面に来ます。寸法を変えると生地の形が変わり、画像と文字も合わせて動きます。底面は無地のままでも仕上げられます。'
+    : state.product.canPatterns
+    ? '側面は上下がゆるい弧の1枚の生地を筒にします。画像と文字は、仕上がりでまっすぐに見えるよう、弧に沿って自動で曲がります。左右の端はつながり、真ん中あたりが正面に来ます。底面は無地のままでも仕上げられます。'
     : state.product.shape === 'can'
     ? '側面は横に長い1枚の生地を筒にします。左右の端はつながり、真ん中あたりが正面に来ます。底面は無地のままでも仕上げられます。'
     : '表面・裏面とも、ファスナー側を上にして配置してください（制作用データでは裏面を自動で上下反転します）。';
@@ -2170,21 +2289,21 @@ wrap.addEventListener('drop', (e) => { e.preventDefault(); loadFile(e.dataTransf
 /* ---------- 配置計算（単位：mm） ---------- */
 function rotatedSize(L) {
   if(L.trail && trailSide(L)){
-    const s=trailSide(L);return L.rot%180===0?[s.w*12,s.h*12]:[s.h*12,s.w*12];
+    const s=planeOf(trailSide(L));return L.rot%180===0?[s.w*12,s.h*12]:[s.h*12,s.w*12];
   }
   const w = L.img.naturalWidth, h = L.img.naturalHeight;
   return (L.rot % 180 === 0) ? [w, h] : [h, w];
 }
 function fill(L) {
-  const s = curSide(); const [w, h] = rotatedSize(L);
+  const s = planeOf(curSide()); const [w, h] = rotatedSize(L);
   L.scale = Math.max(s.w / w, s.h / h); L.cx = s.w / 2; L.cy = s.h / 2;
 }
 function fit(L) {
-  const s = curSide(); const [w, h] = rotatedSize(L);
+  const s = planeOf(curSide()); const [w, h] = rotatedSize(L);
   L.scale = Math.min(s.w / w, s.h / h); L.cx = s.w / 2; L.cy = s.h / 2;
 }
 function scaleRange(L) {
-  const s = curSide(); const [w, h] = rotatedSize(L);
+  const s = planeOf(curSide()); const [w, h] = rotatedSize(L);
   const min = Math.min(s.w / w, s.h / h) * 0.5;
   const max = Math.max(s.w / w, s.h / h) * 6;
   return [min, max];
@@ -2204,7 +2323,7 @@ $('zoom').oninput = () => {
 };
 $('fillBtn').onclick = () => { const L = activeLayer(); if (L && L.img) { fill(L); renderAll(); scheduleSave(); } };
 $('fitBtn').onclick = () => { const L = activeLayer(); if (L && L.img) { fit(L); renderAll(); scheduleSave(); } };
-$('centerBtn').onclick = () => { const L = activeLayer(); if (L && L.img) { const s = curSide(); L.cx = s.w / 2; L.cy = s.h / 2; renderAll(); scheduleSave(); } };
+$('centerBtn').onclick = () => { const L = activeLayer(); if (L && L.img) { const s = planeOf(curSide()); L.cx = s.w / 2; L.cy = s.h / 2; renderAll(); scheduleSave(); } };
 $('rotBtn').onclick = () => {
   const L = activeLayer(); if (!L || !L.img) return;
   L.rot = (L.rot + 90) % 360;
@@ -2239,6 +2358,7 @@ $('copyBtn').onclick = () => {
 /* 画像／ロゴをレイヤー設定どおりに描く（ctx座標の単位はmm） */
 // TRAIL GRAPH: 原図は1枚。各面の座標はmm。画面・3D・入稿で同じ計算を使う。
 function trailFrames(p,s){
+ s=planeOf(s);
  const f=s.finish||p.finish, list=[];
  function fitAt(x,y,w,h,deg=0){
   const k=Math.min(w/3,h/2);
@@ -2280,11 +2400,17 @@ function trailFrames(p,s){
 }
 function trailSide(L){return state.product.sides.find(s=>state.layers[s.key]===L)}
 function setTrail(L,s,bg){
+ s=planeOf(s);
  L.trail=bg;L.cx=s.w/2;L.cy=s.h/2;L.scale=1/12;L.rot=0;
+}
+// 側面の見える範囲の点（u＝左右、v＝上下）。弓状は plane、台形・扇形は生地の座標
+function designMap(s){
+ const f=s.finish;
+ return s.visible?((u,v)=>[f.x+f.w*u,f.y+f.h*v]):canDims().map;
 }
 function drawWideProfile(ctx,L,s){
  const p=state.product,top=CAN.fold, H=s.h-top-CAN.seam;
- const map=p.staffSack?((u,v)=>[CAN.seam+(s.w-2*CAN.seam)*u,top+H*v]):canDims().map;
+ const map=p.staffSack?((u,v)=>[CAN.seam+(s.w-2*CAN.seam)*u,top+H*v]):designMap(s);
  const ink=L.trail.toLowerCase()==='#103b39'?'#94d4bf':'#123b38';
  const ridge=L.ridge;
  ctx.save();
@@ -2339,7 +2465,7 @@ function drawTrail(ctx,L,s){
  const frames=trailFrames(state.product,s);
  if(wide&&!L.ridge?.length){
   // 標高のない記録では架空の山を作らず、同じ図案を帯状に配置。
-  const a=frames[0],map=state.product.staffSack?((u,v)=>[s.w*u,CAN.fold+(s.h-CAN.fold-CAN.seam)*v]):canDims().map;
+  const a=frames[0],map=state.product.staffSack?((u,v)=>[s.w*u,CAN.fold+(s.h-CAN.fold-CAN.seam)*v]):designMap(s);
   for(const u of [.19,.81]){
    const [x,y]=map(u,.56),deg=s.sector?(2*u-1)*s.sector.half*180/Math.PI:0;
    const w=Math.min(a.w*.64,s.w*.18,s.sector?s.sector.rhoB*s.sector.half*.4:Infinity);
@@ -2370,7 +2496,7 @@ function drawLayer(ctx, L, opacity) {
   if (opacity != null && opacity < 1) ctx.globalAlpha = opacity;
   ctx.translate(L.cx, L.cy);
   ctx.rotate(L.rot * Math.PI / 180);
-  if(L.trail && trailSide(L)){drawTrail(ctx,L,trailSide(L));ctx.restore();return;}
+  if(L.trail && trailSide(L)){drawTrail(ctx,L,planeOf(trailSide(L)));ctx.restore();return;}
   ctx.scale(L.scale, L.scale);
   if (L.bgColor) {
     ctx.fillStyle = L.bgColor;
@@ -2380,7 +2506,7 @@ function drawLayer(ctx, L, opacity) {
   ctx.restore();
 }
 function placeLogo(L) {
-  const s = curSide(), f = finishOf(s) || { x: 0, y: 0, w: s.w, h: s.h };
+  const s = planeOf(curSide()), f = finishOf(s) || { x: 0, y: 0, w: s.w, h: s.h };
   const [w, h] = rotatedSize(L);
   const target = Math.min(f.w, f.h) * 0.28;
   L.scale = target / Math.max(w, h);
@@ -2401,7 +2527,7 @@ function drawLogoFrame(c, L) {
   const a = L.rot * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a);
   const pts = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([x, y]) => [L.cx + x * cs - y * sn, L.cy + x * sn + y * cs]);
   c.strokeStyle = '#2c696e'; c.lineWidth = 0.45; c.setLineDash([1.4, 0.9]);
-  c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.stroke(); c.setLineDash([]);
+  c.beginPath(); bentPath(c, curSide(), pts); c.stroke(); c.setLineDash([]);
 }
 async function loadLogoFile(file) {
   if (!file) return;
@@ -2503,6 +2629,10 @@ function isLight(hex) {
   return 0.299 * r + 0.587 * g + 0.114 * b > 160;
 }
 function drawSide(ctx, key) {
+  const s = state.product.sides.find((x) => x.key === key);
+  if (s?.plane) drawBent(ctx, s); else drawFlatSide(ctx, key);
+}
+function drawFlatSide(ctx, key) {
   drawLayer(ctx, state.layers[key]);
   const logo = state.logos[key];
   if (logo && logo.img) drawLayer(ctx, logo, logo.opacity == null ? 1 : logo.opacity);
@@ -2527,7 +2657,7 @@ function hitText(key, pt) {
   return null;
 }
 function newText(over = {}) {
-  const s = curSide(), f = finishOf(s);
+  const s = planeOf(curSide()), f = finishOf(s);
   const t = { id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), text: 'テキスト', font: 'gothic', size: 12, color: '#111111', align: 'center', rot: 0, outline: false, x: s.w / 2, y: f.y + f.h * 0.72, ...over };
   textsOf(s.key).push(t);
   state.sel = { key: s.key, id: t.id };
@@ -2592,7 +2722,7 @@ function buildTextPanel() {
     pick.oninput = () => setCutoutBg(pick.value);
     cutColors.appendChild(pick);
   }
-  $('tCenterH').onclick = () => editSel((t) => { t.x = curSide().w / 2; });
+  $('tCenterH').onclick = () => editSel((t) => { t.x = planeOf(curSide()).w / 2; });
   $('tDup').onclick = () => { const t = selText(); if (t) newText({ ...t, id: undefined, y: t.y + t.size * 1.4 }); };
   $('tDel').onclick = () => {
     if (!state.sel) return;
@@ -2682,7 +2812,7 @@ function renderEditor() {
   if (st && state.sel.key === s.key) {
     const pts = textCorners(c, st);
     c.strokeStyle = '#2f5d50'; c.lineWidth = 0.4; c.setLineDash([1.2, 0.8]);
-    c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.stroke(); c.setLineDash([]);
+    c.beginPath(); bentPath(c, s, pts); c.stroke(); c.setLineDash([]);
   }
   const logo = curLogo();
   if (state.focus === 'logo' && logo && logo.img) drawLogoFrame(c, logo);
@@ -2872,7 +3002,7 @@ function roundRectPath(c, x, y, w, h, r, reverse) {
 const pointers = new Map(); let pinchStart = null;
 function toMM(e) {
   const r = editor.getBoundingClientRect(); const s = curSide();
-  return [(e.clientX - r.left) / r.width * s.w, (e.clientY - r.top) / r.height * s.h];
+  return unbendPoint(s, [(e.clientX - r.left) / r.width * s.w, (e.clientY - r.top) / r.height * s.h]);
 }
 let dragText = null;
 editor.addEventListener('pointerdown', (e) => {
@@ -2990,6 +3120,7 @@ function runChecks() {
   $('submitBtn').disabled=true;
 }
 function textChecks(s, out) {
+  s = planeOf(s);
   const f = state.product.finish, m = state.product.safe;
   textsOf(s.key).forEach((t) => {
     if (!String(t.text).trim()) return;
@@ -3027,6 +3158,7 @@ function textChecks(s, out) {
 }
 const sampleCanvas = document.createElement('canvas');
 function sampleFinish(s, L) {
+  s = planeOf(s);
   const f = finishOf(s), k = 0.5;
   sampleCanvas.width = Math.round(f.w * k); sampleCanvas.height = Math.round(f.h * k);
   const c = sampleCanvas.getContext('2d', { willReadFrequently: true });
@@ -3037,6 +3169,7 @@ function sampleFinish(s, L) {
 }
 /* 調べる画素が「見える範囲」に入るか（缶ケースの台形・円。ほかの商品は四角なのですべて対象） */
 function sampleMask(s) {
+  s = planeOf(s);
   const f = finishOf(s), k = 0.5, w = Math.round(f.w * k), h = Math.round(f.h * k);
   if (!s.cut) return null;
   const sh = shapeOf(s), mask = new Uint8Array(w * h);
@@ -4307,7 +4440,7 @@ async function saveDraft(extra = {}) {
     zipperMode:state.product.zipperMode||null,zipper:zipperSpec(state.product),zipTouched:!!state.zipTouched,blankBack:!!state.blankBack,
     // Indices depend on the asynchronously filtered inventory. Keep the actual choices too.
     partColorNames: Object.fromEntries(state.product.parts.map(pt=>[pt.key,pt.colors[state.colors[pt.key]]?.name]).filter(([,name])=>name)),
-    tpuPaletteVersion: 2, colors: { ...state.colors }, gusset: state.gusset, stackHeight:state.stackHeight, bottomMaterial:state.bottomMaterial, fieldLegLength:state.fieldLegLength, fieldLegMagnets:state.fieldLegMagnets, cooker: state.cooker, memo: $('memo').value, side: state.side, layers, logos,
+    tpuPaletteVersion: 2, colors: { ...state.colors }, gusset: state.gusset, stackHeight:state.stackHeight, bottomMaterial:state.bottomMaterial, fieldLegLength:state.fieldLegLength, fieldLegMagnets:state.fieldLegMagnets, cooker: state.cooker, ...(state.product.canPatterns ? { canPattern: state.canPattern } : {}), memo: $('memo').value, side: state.side, layers, logos,
     texts: JSON.parse(JSON.stringify(state.texts)),
     thumb: thumbnail(), ...extra,
   };
@@ -4465,6 +4598,12 @@ async function restoreDraft(id) {
     clampPartColorIndexes();   // 旧下書きの「パラコード：なし」等が非対応商品に残っていても範囲外を落とす
     if (state.product.gusset && d.gusset) applyGusset(d.gusset);
     if (state.product.cooker && d.cooker) applyCooker(d.cooker, false);
+    if (state.product.canPatterns) {
+      applyCanPattern(d.canPattern || 'flat');
+      const s = state.product.sides[0], tab = $('sideTabs').children[0];
+      if (tab) tab.textContent = `${s.label}（${Math.round(s.w)}×${Math.round(s.h)}mm）`;
+      if (state.canPattern === 'flat') $('placeHint').textContent = '側面は横に長い1枚の生地を筒にします。左右の端はつながり、真ん中あたりが正面に来ます。底面は無地のままでも仕上げられます。';
+    }
     if (state.product.staffSack) {
       if (d.stackHeight) applyStackSackHeight(d.stackHeight);
       if (d.bottomMaterial) { state.bottomMaterial=d.bottomMaterial; $('stackBottomMaterial').value=d.bottomMaterial; }
@@ -5974,7 +6113,7 @@ if(!v2query.has('gpxDesign') && !resumeId){
 }
 
 </script>
-<script src="viewer.js?v=spot6"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
+<script src="viewer.js?v=bow1"></script>   <!-- viewer.js を変えたら v を上げる（スマホのキャッシュ対策） -->
 <script>
 window.RIDGE_ORDER_ENABLED=true;
 </script>
@@ -6566,5 +6705,5 @@ $('orderDemo').onclick=()=>{
  else orderExample.showModal();
 };
 </script>
-<script src="maker-proof.js?v=2"></script><script src="fabric-release.js?v=dpi1"></script><script src="plate-release.js"></script>
+<script src="maker-proof.js?v=bow1"></script><script src="fabric-release.js?v=dpi1"></script><script src="plate-release.js"></script>
 <script src="checkout.js"></script><script src="order-review.js?v=dpi1"></script></body></html>

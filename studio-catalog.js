@@ -247,6 +247,7 @@ const products = [
   canProduct({
     id: '168905103', oldIds: ['CAN110'],   /* 2026-12-11 BASE登録前の仮ID */ name: 'OD110缶ケース', price: 4400, note: '仕上がり 約 直径9cm × 高さ7.7cm（OD110缶用）',
     thumb: 'assets/thumbs/can110.jpg?v=202612131630',
+    bow: { bottomX: 321.954 },   /* 弓状の側面と4.5mm離し、右の余白6mm */
     side: { x: 6.86, y: 13.46, wt: 315.04, wb: 294.98, h: 99.02 },
     bottom: { x: 318.05, y: 11.03, d: 104.1 },
     sheets: [ { w: 432.05, h: 279.06, px: [5103, 3296], label: '側面・底面（A3横）', name: '432x279mm', place: ['side', 'bottom'] } ],
@@ -254,6 +255,7 @@ const products = [
   canProduct({
     id: '168905136', oldIds: ['CAN250'],   /* 2026-12-11 BASE登録前の仮ID */ name: 'OD250缶ケース', price: 4900, note: '仕上がり 約 直径10.9cm × 高さ10.9cm（OD250缶用）',
     thumb: 'assets/thumbs/can250.jpg?v=202612131630',
+    bow: {},
     side: { x: 4.91, y: 4.95, wt: 375.24, wb: 356.11, h: 129.97 },
     bottom: { x: 7.2, y: 8.21, d: 123.19 },
     sheets: [ { w: 432.05, h: 279.06, px: [5103, 3296], label: '側面（A3横）', name: '側面_432x279mm', place: ['side'] },
@@ -262,6 +264,7 @@ const products = [
   canProduct({
     id: '168905184', oldIds: ['CUP400'],   /* 2026-12-11 BASE登録前の仮ID */ name: 'Ti400ケース', price: 5300, note: '仕上がり 約 直径12cm × 高さ12.6cm（エバニュー Ti 400FD Cup用）',
     thumb: 'assets/thumbs/ti400.jpg?v=202612141310',
+    bow: {},
     side: { x: 9.95, y: 10.03, wt: 401.19, wb: 390.23, h: 148.04 },
     bottom: { x: 135.83, y: 9.14, d: 134.15 },
     sheets: [ { w: 558.04, h: 216.07, px: [6591, 2552], label: '側面（558×216mm）', name: '側面_558x216mm', place: ['side'] },
@@ -270,6 +273,7 @@ const products = [
   canProduct({
     id: '168905201', oldIds: ['CUP570'],   /* 2026-12-11 BASE登録前の仮ID */ name: 'Ti570ケース', price: 5400, note: '仕上がり 約 直径13.6cm × 高さ13.1cm（エバニュー Ti 570FD Cup用）',
     thumb: 'assets/thumbs/ti570.jpg?v=202612141310',
+    bow: {},
     side: { x: 9.91, y: 10.03, wt: 452.2, wb: 441.2, h: 154.1 },
     bottom: { x: 119.8, y: 9.06, d: 150.11 },
     sheets: [ { w: 558.04, h: 216.07, px: [6591, 2552], label: '側面（558×216mm）', name: '側面_558x216mm', place: ['side'] },

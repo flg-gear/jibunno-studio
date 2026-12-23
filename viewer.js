@@ -1353,7 +1353,7 @@
   }
   /* 形が変わったら（商品の切り替え・マチの変更）3Dを作り直す */
   function dimKey() {
-    return state.product.id + ':' + JSON.stringify(state.product.box || state.product.tray || state.cooker || null)
+    return state.product.id + ':' + (state.canPattern || '') + ':' + JSON.stringify(state.product.box || state.product.tray || state.cooker || null)
       + (state.product.staffSack ? `:${state.stackHeight}:${state.bottomMaterial}` : state.product.fieldLeg ? `:${state.fieldLegLength}:${partColor('legColor')}` : '')
       + `:cordNone=${isPartNone3d('cord') ? 1 : 0}:tpuNone=${isPartNone3d('tpu') ? 1 : 0}`
       + `:sideTab=${sideTabVis3d().kind}:zipper=${state.product.zipperMode || 'double'}`;
