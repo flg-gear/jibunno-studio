@@ -1982,7 +1982,7 @@ async function toJpegFromHeic(file) {
 }
 function revealImageWarning(){
   const el=$('imageQuality');
-  if(!el.hidden && (el.getBoundingClientRect().top<130||el.getBoundingClientRect().bottom>innerHeight-40))el.scrollIntoView({block:'start',behavior:'instant'});
+  if(!el.hidden && el.classList.contains('warn') && (el.getBoundingClientRect().top<130||el.getBoundingClientRect().bottom>innerHeight-40))el.scrollIntoView({block:'start',behavior:'instant'});
 }
 async function loadFile(file) {
   const face=bagMode()?bagIndex:null,priorBag=state.layers.sheet,draft=state.draftId;
@@ -2924,6 +2924,37 @@ editor.addEventListener('wheel', (e) => {
 }, { passive: false });
 
 /* ---------- 品質チェック ---------- */
+// 実寸に置いたときの実効dpi。書き出しの300dpi（EXPORT_DPI）とは別の値。
+// 150以上＝良好／100以上150未満＝印刷できる（参考案内だけ）／100未満＝注意を出し、入稿者が了承すれば送信できる
+const DPI_GOOD = 150, DPI_LOW = 100;
+function imageDpi(p, s, L) {
+  const dpi = L.trail ? Math.min(...trailFrames(p,s).map((a,i)=>{
+    const back=i===1&&p.shape==='drawstring',img=back&&L.second?L.second.img:L.img;
+    return 25.4*Math.max(img.naturalWidth/a.w,img.naturalHeight/a.h)/(12*L.scale*trailPercent(L,back)/100);
+  })) : 25.4/L.scale;
+  return Math.round(dpi * 1e6) / 1e6;   // 計算の端数で境界（150・100ちょうど）を取り違えない
+}
+function dpiLevel(dpi) { return dpi >= DPI_GOOD ? 'ok' : dpi >= DPI_LOW ? 'info' : 'warn'; }   // 数値でない値は warn（了承が必要）
+const DPI_TEXT = {
+  ok: '画像の大きさは良好です',
+  info: 'このまま印刷できます。DCFの風合いで、柔らかな印象に仕上がります',
+  warn: '画像が粗く、ぼやけて見える可能性があります。DCFでは輪郭がさらに柔らかく仕上がります。画像を縮小するか、より大きな元画像を選ぶと改善します。このままでも、了承のうえ入稿できます',
+};
+function dpiRow(s, dpi) {
+  const k = dpiLevel(dpi), n = Math.floor(dpi);
+  return [k, `${s.label}：${DPI_TEXT[k]}`, { detail: `実寸での画像の細かさ：約${n}dpi（目安は${DPI_GOOD}dpi以上）`, report: `${s.label}：画像 約${n}dpi（${{ ok: '良好', info: '印刷可', warn: '粗い・入稿者了承が必要' }[k]}）` }];
+}
+// 100未満の面。key は画像・大きさ・面が変わると変わるので、直した後は了承を取り直す
+const dpiImageIds = new WeakMap(); let dpiImageSeq = 0;
+function lowDpi() {
+  const p = state.product, id = (img) => { if (!img) return 0; if (!dpiImageIds.has(img)) dpiImageIds.set(img, ++dpiImageSeq); return dpiImageIds.get(img); };
+  const rows = (p?.sides || []).flatMap((s) => {
+    const L = state.layers[s.key]; if (!L?.img) return [];
+    const dpi = imageDpi(p, s, L);
+    return dpiLevel(dpi) === 'warn' ? [{ label: s.label, dpi, key: [p.id, s.key, id(L.img), id(L.second?.img), dpi].join(':') }] : [];
+  });
+  return { labels: rows.map((r) => r.label), key: rows.map((r) => r.key).join('|') };
+}
 function runChecks() {
   const p = state.product; const out = [];
   for(const pt of p.parts)if(pt.colors[state.colors[pt.key]]?.unavailable)out.push(['bad',pt.label+'が在庫切れです。選び直してください。']);
@@ -2937,13 +2968,7 @@ function runChecks() {
       out.push(['ok',s.label+'：'+(items.length?items.join('・')+'（背景は生地の色です）':'無地（生地の色のままです）')]);
       return;
     }
-    const dpi = L.trail ? Math.min(...trailFrames(p,s).map((a,i)=>{
-      const back=i===1&&p.shape==='drawstring',img=back&&L.second?L.second.img:L.img;
-      return 25.4*Math.max(img.naturalWidth/a.w,img.naturalHeight/a.h)/(12*L.scale*trailPercent(L,back)/100);
-    })) : 25.4/L.scale;
-    if (dpi >= 250) out.push(['ok', `${s.label}：解像度 OK（約${Math.round(dpi)}dpi）`]);
-    else if (dpi >= 150) out.push(['warn', `${s.label}：解像度がやや不足しています（約${Math.round(dpi)}dpi）。少しぼやけて印刷される可能性があります`]);
-    else out.push(['bad', `${s.label}：解像度が不足しています（約${Math.round(dpi)}dpi）。拡大しすぎか、画像が小さすぎます`]);
+    out.push(dpiRow(s, imageDpi(p, s, L)));
     const cov = coverage(s, L);
     if (cov < 0.995) out.push(['warn', `${s.label}：仕上がり範囲に余白があります（白い部分は生地の色になります）`]);
     const white = whiteRatio(s, L);
@@ -2953,14 +2978,15 @@ function runChecks() {
   if(peakWarning)out.unshift(['bad',peakWarning]);
   if (p.cookerError) out.unshift(['bad', `寸法：${p.cookerError}`]);
   const quality=$('imageQuality');
-  const local=out.find(([k,t])=>k!=='ok'&&t.startsWith(curSide()?.label+'：解像度'));
+  const local=out.find(([k,t,d])=>d&&k!=='ok'&&t.startsWith(curSide()?.label+'：'));
   quality.hidden=!local;
   if(local){
-    const msg=local[1]+'。画像を縮小するか、より大きな元画像を選んでください。';
-    quality.className='check '+local[0];
-    if(quality.textContent!==msg)quality.textContent=msg;
-  }else if(quality.textContent)quality.textContent='';
-  $('checks').innerHTML = out.filter(row=>row!==local).map(([k, t]) => `<div class="check ${k}">${t}</div>`).join('');
+    quality.className='check '+local[0];quality.dataset.report=local[2].report;
+    if(!quality.querySelector('details'))quality.innerHTML='<span></span><details style="margin-top:4px"><summary>詳細</summary><span></span></details>';
+    const put=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
+    put(quality.firstElementChild,local[1]+'。');put(quality.querySelector('details span'),local[2].detail);
+  }else if(quality.textContent){quality.textContent='';delete quality.dataset.report;}
+  $('checks').innerHTML = out.filter(row=>row!==local).map(([k, t, d]) => `<div class="check ${k}"${d?` data-report="${d.report}"`:''}>${t}${d?`<details style="margin-top:4px"><summary>詳細</summary>${d.detail}</details>`:''}</div>`).join('');
   $('submitBtn').disabled=true;
 }
 function textChecks(s, out) {
@@ -6529,5 +6555,5 @@ $('orderDemo').onclick=()=>{
  else orderExample.showModal();
 };
 </script>
-<script src="fabric-release.js"></script><script src="plate-release.js"></script>
-<script src="checkout.js"></script><script src="order-review.js"></script></body></html>
+<script src="maker-proof.js?v=1"></script><script src="fabric-release.js?v=dpi1"></script><script src="plate-release.js"></script>
+<script src="checkout.js"></script><script src="order-review.js?v=dpi1"></script></body></html>

@@ -11,6 +11,16 @@
    l.append($(id),['写真・ロゴなどの使用許可を確認しました。','仕上がりの色や寸法には多少の差が出ることを確認しました。','製作できない場合は注文がキャンセルされることを確認しました。'][i]);
    fields.append(l);
  });
+ // 100dpi未満の画像があるときだけ出す了承。開くたびに未チェックへ戻し、その時の画像に結び付ける
+ const dpiBox=document.createElement('label'),dpiCheck=document.createElement('input'),dpiText=document.createElement('span');
+ dpiBox.id='agreeDpiRow';dpiBox.hidden=true;dpiCheck.type='checkbox';dpiCheck.id='agreeDpi';
+ dpiCheck.style.cssText='width:20px;height:20px;flex:none;accent-color:#143e34';dpiBox.append(dpiCheck,dpiText);fields.append(dpiBox);
+ function syncDpi(){
+   const low=state.product.fieldLeg?{key:'',labels:[]}:lowDpi();
+   dpiCheck.checked=false;dpiCheck.dataset.key=low.key;dpiBox.hidden=!low.key;
+   dpiBox.style.cssText=low.key?'display:flex;align-items:flex-start;gap:8px;padding:9px;margin-bottom:10px;background:#fdf3e1;border-radius:8px':'display:none';
+   dpiText.textContent=low.key?low.labels.join('・')+'の画像が粗く、ぼやけて見える可能性があることを了承しました。':'';
+ }
  const btn=document.createElement('button'),msg=document.createElement('p'),pic=document.createElement('img');
  btn.type='button';btn.id='checkFabric';btn.textContent='入稿データを確認する';btn.style.cssText='width:100%;background:#143e34;color:white;font-weight:700;min-height:48px;border-radius:10px';
  msg.setAttribute('role','status');msg.className='proofStatus';msg.style.overflowWrap='anywhere';
@@ -25,9 +35,9 @@
  const api=()=>state.product.fieldLeg?window.PlateRelease:window.FabricRelease;
  let epoch=0;
  function reset(){checkout.replaceChildren();epoch++;msg.textContent='';pic.hidden=true;pic.removeAttribute('src');btn.disabled=false}
- dlg.onclose=reset;fields.onchange=e=>{if(checks.includes(e.target.id))reset()};
+ dlg.onclose=reset;fields.onchange=e=>{if(checks.includes(e.target.id)||e.target===dpiCheck)reset()};
  $('itemOrderDemo').onclick=()=>{
-   reset();checks.forEach(id=>{$(id).disabled=false;$(id).checked=false});
+   reset();checks.forEach(id=>{$(id).disabled=false;$(id).checked=false});syncDpi();
    const p=state.product, lines=dlg.querySelectorAll('li p'), list=dlg.querySelector('ol');
    list.hidden=false;fields.hidden=false;fields.querySelector('label').lastChild.textContent=p.fieldLeg?'天板高と脚の仕様を確認しました。':'写真・ロゴなどの使用許可を確認しました。';
    dlg.querySelector('h2').textContent='ご注文までの流れ';
@@ -46,7 +56,7 @@
    try{
      const order=await api().prepare(),{payload,price}=order;
      if(seq!==epoch)return;
-     msg.textContent=payload.productName+' ／ '+price.toLocaleString('ja-JP')+'円　'+(state.product.fieldLeg?'立体データ':payload.files.length+'枚・'+payload.dpi+'dpi')+'を確認しました。未送信です。';
+     msg.textContent=payload.productName+' ／ '+price.toLocaleString('ja-JP')+'円　'+(state.product.fieldLeg?'立体データ':'印刷用データ'+payload.files.length+'枚')+'を確認しました。未送信です。';
      if(payload.preview?.data){pic.src=payload.preview.data;pic.hidden=false}
      window.mountCheckout(checkout,dlg,order);
    }catch(e){if(seq===epoch)msg.textContent=e.message}

@@ -51,14 +51,20 @@
     if (!$('imageQuality').hidden) nodes.push($('imageQuality'));
     const bad = nodes.find(e => e.classList.contains('bad'));
     requireThat(!bad, bad?.textContent);
-    return {order, email, memo, colors, checks:nodes.map(e=>e.textContent)};
+    // 100dpi未満の面があるときは、いまの画像・大きさに対する了承が必要（直した後の古い了承は使えない）
+    const low = lowDpi(), ack = $('agreeDpi');
+    const lowAccepted = !!low.key && !!ack?.checked && ack.dataset.key === low.key;
+    requireThat(!low.key || lowAccepted, low.labels.join('・') + 'の画像が粗いため、仕上がりの了承にチェックを入れてください。');
+    const checkLines = nodes.map(e=>e.dataset.report || e.textContent);
+    if (lowAccepted) checkLines.push('粗い画像の仕上がりを入稿者が了承：' + low.labels.join('・'));
+    return {order, email, memo, colors, checks:checkLines, lowAccepted};
   }
   async function prepare() {
     const product = state.product;
     validate();
     await ensureFonts();
     requireThat(state.product === product, '商品が変わりました。再度確認してください。');
-    const {order,email,memo,colors,checks} = validate();
+    const {order,email,memo,colors,checks,lowAccepted} = validate();
     renderPreview();
     const p = product, receipt = makeReceipt();
     const files = p.sheets ? p.sheets.map(sh => ({side:sh.label,name:receipt+'_'+sh.name+'.jpg',data:exportSheet(sh)})) :
@@ -76,8 +82,16 @@
       color:colorSummary(), colors, materials, cooker:p.cooker ? {...state.cooker,...p.cookerDims} : undefined,
       memo,email,texts:p.sides.flatMap(s=>textsOf(s.key).filter(t=>String(t.text).trim()).map(t=>
         s.label+'：'+String(t.text).replace(/\n/g,' ')+'（'+fontOf(t).name+'・'+t.size+'mm）')),
+      imageDpi:p.sides.filter(s=>state.layers[s.key]?.img).map(s=>({side:s.label,dpi:imageDpi(p,s,state.layers[s.key])})),
+      lowDpiAccepted:lowAccepted,
       dpi:EXPORT_DPI,checks,files,preview:{name:receipt+'_preview.jpg',data:preview.toDataURL('image/jpeg',.85)}
     };
+    // 本人宛メール用。作れなくても入稿は止めない（null を送り、メールに「作成できず」と出す）。
+    if (window.MakerProof?.target(p)) {
+      try { payload.makerProof = await MakerProof.build(p, files, receipt, productName); }
+      catch { payload.makerProof = null; }
+      requireThat(state.product === product, '商品が変わりました。再度確認してください。');
+    }
     requireThat(/^JB-\d{4}-[A-Z2-9]{4}$/.test(receipt) && payload.dpi===300, '受付形式を確認してください。');
     const all = files.concat(payload.preview);
     requireThat(files.length >= 1 && files.length <= 4 && new Set(all.map(f=>f.name)).size===all.length &&
