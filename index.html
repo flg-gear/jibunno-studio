@@ -44,7 +44,7 @@ const all=StudioCatalog.create(),groups=['すべて','ポーチ','巾着・サ�
 const category=p=>({flat:1,box:1,drawstring:2,stackSack:2,can:3,tray:4,fieldLeg:6,ridge:5})[p.shape];
 const spec=p=>productSpec(p);
 const compatible=(p,k)=>({text:!p.ridge&&!p.fieldLeg,photo:!p.ridge&&!p.fieldLeg,gpx:!p.fieldLeg,size:!!(p.cooker||p.staffSack||p.gusset||p.fieldLeg),color:true})[k];
-const display=p=>p.ridge?'TRAIL GRAPH｜RIDGE 96':p.name.replace(/（STACK35シリーズ）/,'').replace(/（マチ可変）/,'').replace(/^A[34](-FRAME)? /,'').replace('マチが選べる','').replace('（サイズオーダー）','');
+const display=p=>p.ridge?'TRAIL GRAPH｜RIDGE 96':p.name.replace(/（STACK35シリーズ）/,'').replace(/（マチ可変）/,'').replace(/^A[345](-FRAME)? /,'').replace('マチが選べる','').replace('（サイズオーダー）','');
 const full=p=>p.ridge?'TRAIL GRAPH｜RIDGE 96':p.name;
 const variablePrice=p=>!!p.gusset||(p.priceLabel?.match(/¥/g)||[]).length>1;
 const amount=p=>'¥'+p.price.toLocaleString('ja-JP')+(variablePrice(p)?'〜':'');

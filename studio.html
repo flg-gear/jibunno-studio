@@ -1606,7 +1606,7 @@ function applyStackSackHeight(H) {
   p.note=`仕上がり 約26×15×高さ${(H/10).toFixed(1)}cm／側面高さは100〜251mm、1mm刻みで設定できます。底面の形は添付参考形状に沿います。`;
   $('stackHeight').value=H; $('stackHeightVal').textContent=H;
   $('productNote').textContent=p.note;
-  $('sideTabs').querySelectorAll('button,span').forEach((b,i)=>{const q=p.sides[i]; if(q)b.textContent=`${q.label}（${Math.round(q.w)}×${Math.round(q.h)}mm）`;});
+  $('sideTabs').querySelectorAll('button,span').forEach((b,i)=>{const q=p.sides[i]; if(q)b.textContent=`${q.label}（${sideDimension(q.w)}×${sideDimension(q.h)}mm）`;});
 }
 /* クッカーケース：寸法の入力欄（スライダーと数値入力） */
 function buildCookerFields() {
@@ -1672,11 +1672,11 @@ function applyCooker(partial = {}, rescale = true) {
     ? `サイズ帯：<b>${d.sizeClass}</b>（${d.sizeClass === 'M' ? 'コンパクトな寸法向け・¥5,900' : '一回り大きい寸法向け・¥8,900'}）`
     : 'このサイズ帯に合う寸法にしてください';
   $('cookerDims').innerHTML = `仕上がり（縫い目の位置での目安）：底の直径 <b>${d.Db}mm</b>／入口の直径 <b>${d.Dt}mm</b>／高さ <b>${d.Hf}mm</b>`
-    + `<br><span class="small">裁断の目安：側面 ${Math.round(s.w)}×${Math.round(s.h)}mm（扇形）・底面 直径${Math.round(d.cut)}mm。${sizeHint}</span>`
+    + `<br><span class="small">裁断の目安：側面 ${sideDimension(s.w)}×${sideDimension(s.h)}mm（扇形）・底面 直径${Math.round(d.cut)}mm。${sizeHint}</span>`
     + (p.cookerError ? `<br><span class="bad">${p.cookerError}</span>` : '');
   drawCookerDiagram(v, d);
   $('productNote').textContent = p.note;
-  $('sideTabs').querySelectorAll('button,span').forEach((b, i) => { const q = p.sides[i]; if (q) b.textContent = `${q.label}（${Math.round(q.w)}×${Math.round(q.h)}mm）`; });
+  $('sideTabs').querySelectorAll('button,span').forEach((b, i) => { const q = p.sides[i]; if (q) b.textContent = `${q.label}（${sideDimension(q.w)}×${sideDimension(q.h)}mm）`; });
 }
 /* 断面図：クッカー（灰色）とケース（緑）。寸法の意味が分かるように矢印と名前を入れる */
 function drawCookerDiagram(v, d) {
@@ -1862,6 +1862,7 @@ $('zipSpecFile').onclick=()=>{
  const data={productId:p.id,productName:p.name,zipperMode:p.zipperMode,zipper:zipperSpec(p),gussetMm:state.gusset,parts:p.parts.map(pt=>({key:pt.key,label:pt.label,choice:pt.colors[state.colors[pt.key]]?.name||null})),summary:colorSummary()};
  download('data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(data,null,2)),p.id+'-'+p.zipperMode+'.json');
 };
+function sideDimension(mm) { return state.product.exactMm ? mm : Math.round(mm); }
 function selectProduct(i) {
   setRidgeMode(i===ridgeIndex);
   if(ridgeOnly){syncProductPicker(i);return;}
@@ -1933,11 +1934,11 @@ function selectProduct(i) {
   state.product.sides.forEach((s, idx) => {
     if(singleSide){
       const info=document.createElement('span');
-      info.textContent='印刷範囲　'+s.label+'（'+Math.round(s.w)+'×'+Math.round(s.h)+'mm）';
+      info.textContent='印刷範囲　'+s.label+'（'+sideDimension(s.w)+'×'+sideDimension(s.h)+'mm）';
       tabs.appendChild(info);return;
     }
     const b = document.createElement('button');
-    b.textContent = `${s.label}（${Math.round(s.w)}×${Math.round(s.h)}mm）`;
+    b.textContent = `${s.label}（${sideDimension(s.w)}×${sideDimension(s.h)}mm）`;
     b.onclick = () => { state.side = idx; state.sel = null; renderAll(); syncTextPanel(); };
     tabs.appendChild(b);
   });
@@ -4601,7 +4602,7 @@ async function restoreDraft(id) {
     if (state.product.canPatterns) {
       applyCanPattern(d.canPattern || 'flat');
       const s = state.product.sides[0], tab = $('sideTabs').children[0];
-      if (tab) tab.textContent = `${s.label}（${Math.round(s.w)}×${Math.round(s.h)}mm）`;
+      if (tab) tab.textContent = `${s.label}（${sideDimension(s.w)}×${sideDimension(s.h)}mm）`;
       if (state.canPattern === 'flat') $('placeHint').textContent = '側面は横に長い1枚の生地を筒にします。左右の端はつながり、真ん中あたりが正面に来ます。底面は無地のままでも仕上げられます。';
     }
     if (state.product.staffSack) {
@@ -5882,7 +5883,7 @@ function showOtherFace(pair,faces,filled){
  title.hidden=!pair;
  if(!pair)return;
  const f=faces[state.side];
- title.innerHTML='<small>'+Math.round(f.w)+' × '+Math.round(f.h)+' mm</small>'+(state.side?'02　裏面':'01　表面')+'を編集';
+ title.innerHTML='<small>'+sideDimension(f.w)+' × '+sideDimension(f.h)+' mm</small>'+(state.side?'02　裏面':'01　表面')+'を編集';
  const btn=state.side?front:back;
  if(btn.hidden)return;
  const other=faces[1-state.side],cv=btn.querySelector('canvas'),ctx=cv.getContext('2d');
@@ -5937,7 +5938,7 @@ function syncStepCue(){
   const b=tabs.children[i];if(!b)return;
   b.dataset.face=(i?'裏面':'表面')+' '+(filled(f.key)?'✓':i===state.side?'編集中':i&&state.blankBack?'無地':'未設定');
   b.setAttribute('aria-pressed',String(i===state.side));
-  b.textContent=Math.round(f.w)+'×'+Math.round(f.h)+'mm';
+  b.textContent=sideDimension(f.w)+'×'+sideDimension(f.h)+'mm';
  });
  if(pair&&fileOpen)faces.forEach((f,i)=>{tabs.children[i].textContent=f.label});
  showOtherFace(pair&&!fileOpen,faces,filled);

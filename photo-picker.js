@@ -1,4 +1,4 @@
-const formatBadges=tags=>tags.map(t=>'<span class="'+(/^(A3|A4|M|L)$/.test(t)?'formatSize':/サイズ調整|マチ|指定|立体/.test(t)?'accent':'')+'">'+t+'</span>').join('');
+const formatBadges=tags=>tags.map(t=>'<span class="'+(/^(A3|A4|A5|M|L)$/.test(t)?'formatSize':/サイズ調整|マチ|指定|立体/.test(t)?'accent':'')+'">'+t+'</span>').join('');
 function productSpec(p){
  if(p.dedicatedCup)return p.dedicatedCup;
  const range=p.gusset||p.staffSack||p.fieldLeg;

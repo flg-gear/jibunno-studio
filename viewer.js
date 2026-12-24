@@ -1264,7 +1264,7 @@
   function buildFlat(pouch, fabric) {
     const f = state.product.finish;
     three.ground.position.y = -f.h / 2 - 0.5;
-    const W = f.w, Hh = f.h, PUFF = 17;
+    const W = f.w, Hh = f.h, PUFF = state.product.exactMm ? 4 : 17;   // A5フラットはマチなしの薄さ
     function face(sign) {
       const nx = 48, ny = 32, pos = [], uv = [], idx = [];
       for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {

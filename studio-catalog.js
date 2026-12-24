@@ -327,6 +327,17 @@ const products = [
     ASYM3V: { id:'170104019', price:6900 },
   };
 if(typeof AsymPouch!=='undefined')products.push(...AsymPouch.products(catalog,boxParts));
+products.push({
+  id:'170931136',oldIds:['A5FLAT'],exactMm:true,name:'A5-FRAME フラットポーチ',price:3900,
+  priceLabel:'DCF 1.0oz・1.43oz ¥3,900／DCFハイブリッド ¥4,900',
+  url:'https://shop.flg-gear.jp/items/170931136',shape:'flat',thumb:'assets/thumbs/flat_a5.jpg',
+  note:'仕上がり 約 横12.5cm × 縦10.5cm（設計上の目安）／マチなし。表・裏の2面にプリントします。印刷が見える範囲は片面 約12.5 × 9.8cm。',
+  sides:[{key:'front',label:'表面',w:139.5,h:108},{key:'back',label:'裏面',w:139.5,h:108}],
+  finish:{x:7,y:10,w:125.5,h:98,r:2},safe:6,
+  sheet:{w:139.5,h:216,cut:{poly:[[0,0],[139.5,0],[139.5,216],[0,216]]},
+    place:[{key:'front',x:0,y:0,rot:0},{key:'back',x:0,y:108,rot:180}]},
+  zipper:'top',stitches:[[[7,7],[132.5,7]]],parts:zipperParts()
+});
 products.push({id:'RIDGE96',oldIds:['169956002'],name:'立体模型 RIDGE 96',price:2490,thumb:'assets/thumbs/ridge96.jpg',
   url:'https://shop.flg-gear.jp/items/169956002',ridge:true,shape:'ridge'});
 // 一覧では一商品にまとめ、通常版の型紙・注文先と旧リンクを保持する。
@@ -364,8 +375,8 @@ return products.filter(p=>!p.previewOnly&&!standardIds.has(p.id)).sort(compare);
  function describe(p){
    const key=p.asym?'asym':(p.cooker||['168905184','168905201'].includes(p.id))?'cooker':Object.hasOwn(families,p.shape)?p.shape:'other';
    const [title,group,mode,note]=families[key];
-   const size=p.pattern?.size||p.name.match(/^A[34]/)?.[0]||p.cookerSize;
-   const order={A4:0,A3:1,M:0,L:1}[size]??2;
+   const size=p.pattern?.size||p.name.match(/^A[345]/)?.[0]||p.cookerSize;
+   const order={A5:-1,A4:0,A3:1,M:0,L:1}[size]??2;
    return {title,group,mode,note:key==='cooker'&&!p.cooker?'側面と底面に配置':note,size,order,rank:Object.keys(families).indexOf(key)};
  }
  function compare(a,b){
