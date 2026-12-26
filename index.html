@@ -40,10 +40,14 @@ const methods={photo:'写真・イラスト',text:'文字・ロゴ',color:'色�
 const arrow='<span class="arrow">→</span>';
 function popup(label,title,hint,body){$('#inner').innerHTML='<div class="caps">'+label+'</div><h2>'+title+'</h2><p class="hint">'+hint+'</p>'+body;panel.showModal();panel.scrollTop=0}
 panel.onclick=e=>{if(e.target===panel){let b=panel.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)panel.close()}};
-const all=StudioCatalog.create(),groups=['すべて','ポーチ','巾着・サック','クッカー・缶','マルチトレー','立体模型','プレートレッグ'];
-const category=p=>({flat:1,box:1,drawstring:2,stackSack:2,can:3,tray:4,fieldLeg:6,ridge:5})[p.shape];
-const spec=p=>productSpec(p);
-const compatible=(p,k)=>({text:!p.ridge&&!p.fieldLeg,photo:!p.ridge&&!p.fieldLeg,gpx:!p.fieldLeg,size:!!(p.cooker||p.staffSack||p.gusset||p.fieldLeg),color:true})[k];
+// HIBIKI has a dedicated engraver. Keep it outside the fabric editor.
+const whistle={id:'hibiki',shape:'whistle',name:'ジブンノ HIBIKI',price:1690,url:'https://shop.flg-gear.jp/items/171198459',thumb:'hibiki/custom/cover.jpg'};
+const all=[...StudioCatalog.create(),whistle],groups=['すべて','ポーチ','巾着・サック','クッカー・缶','マルチトレー','立体模型','プレートレッグ','ホイッスル'];
+const category=p=>({flat:1,box:1,drawstring:2,stackSack:2,can:3,tray:4,fieldLeg:6,ridge:5,whistle:7})[p.shape];
+const spec=p=>p===whistle?'山のホイッスル・全4色':productSpec(p);
+const tagsFor=p=>p===whistle?['名入れ']:cardTags(p);
+const fieldsFor=p=>p===whistle?[p.name,p.url,spec(p),'ヒビキ ひびき 笛 ふえ ホイッスル whistle 刻印 裏面 名入れ 文字 名前 蓄光グリーン ピンク クリア ブラック']:searchFields(p);
+const compatible=(p,k)=>p===whistle?['text','color'].includes(k):({text:!p.ridge&&!p.fieldLeg,photo:!p.ridge&&!p.fieldLeg,gpx:!p.fieldLeg,size:!!(p.cooker||p.staffSack||p.gusset||p.fieldLeg),color:true})[k];
 const display=p=>p.ridge?'TRAIL GRAPH｜RIDGE 96':p.name.replace(/（STACK35シリーズ）/,'').replace(/（マチ可変）/,'').replace(/^A[345](-FRAME)? /,'').replace('マチが選べる','').replace('（サイズオーダー）','');
 const full=p=>p.ridge?'TRAIL GRAPH｜RIDGE 96':p.name;
 const variablePrice=p=>!!p.gusset||(p.priceLabel?.match(/¥/g)||[]).length>1;
@@ -57,7 +61,7 @@ function focusProducts(){
 }
 function render(){
 const q=search.value.normalize('NFKC').trim().split(/\s+/).map(norm).filter(Boolean);
-const eligible=all.filter(p=>(!mode||compatible(p,mode))&&q.every(term=>searchFields(p).some(field=>norm(String(field)).includes(term))));
+const eligible=all.filter(p=>(!mode||compatible(p,mode))&&q.every(term=>fieldsFor(p).some(field=>norm(String(field)).includes(term))));
 if(cat&&!eligible.some(p=>category(p)===cat))cat=0;
 const list=eligible.filter(p=>!cat||category(p)===cat);
 $('#count').textContent=list.length===all.length?'全'+all.length+'商品':list.length+'商品 / 全'+all.length+'商品';
@@ -65,15 +69,16 @@ $('#count').hidden=!!mode;
 $('#methodBadge').textContent=mode?'✓ '+methods[mode]+'　対応 '+all.filter(p=>compatible(p,mode)).length+'商品':'PRODUCTS';
 $('#methodTitle').textContent=mode?methodSteps[mode]:'商品一覧';
 $('#methodNext').hidden=!mode;
-$('#methodHint').textContent='商品を選んで、まずサイズを確認します。';
+$('#methodHint').textContent='商品を選んで、仕様や仕上がりを確認します。';
 $('#products').classList.toggle('method-active',!!mode);
 $('.filters').innerHTML=groups.map((n,i)=>{let count=eligible.filter(p=>!i||category(p)===i).length;return count?'<button aria-pressed="'+(cat===i)+'" class="'+(cat===i?'on':'')+'" onclick="cat='+i+';render()">'+n+'<span>'+count+'</span></button>':''}).join('');
 $('.results').innerHTML=q.length||cat?'<span>'+(mode?list.length+'商品を表示':'')+'</span><button onclick="clearSearch()">検索と分類を解除</button>':'';
-$('.grid').innerHTML=list.map(p=>{const tags=cardTags(p);return '<button class="card" data-base="'+p.url.split('/').pop()+'" data-product="'+p.id+'" aria-label="'+full(p)+'　'+tags.join(' ')+'　'+spec(p).replaceAll('<br>',' ')+'　'+amount(p)+'" onclick="detail(\''+p.id+'\')"><span class="pic"><img alt="" src="'+p.thumb+'"><span class="badges">'+formatBadges(tags)+'</span></span><b>'+display(p)+'</b><small>'+spec(p)+'</small><span class="tools">'+(p.ridge?'登山記録・立体・刻印':p.fieldLeg?'高さ・色・マグネット':'写真・文字・色・登山記録'+(compatible(p,'size')?'・寸法':''))+'</span><span class="price">'+amount(p)+' <i>税込</i></span><span class="pickItem">この商品を選ぶ <span aria-hidden="true">→</span></span></button>'}).join('')||'<p class="no">該当する商品がありません。「検索と分類を解除」で条件を解除するか、検索する言葉を減らしてください。</p>';
+$('.grid').innerHTML=list.map(p=>{const tags=tagsFor(p);return '<button class="card" data-base="'+p.url.split('/').pop()+'" data-product="'+p.id+'" aria-label="'+full(p)+'　'+tags.join(' ')+'　'+spec(p).replaceAll('<br>',' ')+'　'+amount(p)+'" onclick="detail(\''+p.id+'\')"><span class="pic"><img alt="" src="'+p.thumb+'"><span class="badges">'+formatBadges(tags)+'</span></span><b>'+display(p)+'</b><small>'+spec(p)+'</small><span class="tools">'+(p===whistle?'裏面に1行の名入れ・本体色':p.ridge?'登山記録・立体・刻印':p.fieldLeg?'高さ・色・マグネット':'写真・文字・色・登山記録'+(compatible(p,'size')?'・寸法':''))+'</span><span class="price">'+amount(p)+' <i>税込</i></span><span class="pickItem">この商品を選ぶ <span aria-hidden="true">→</span></span></button>'}).join('')||'<p class="no">該当する商品がありません。「検索と分類を解除」で条件を解除するか、検索する言葉を減らしてください。</p>';
 }
 function clearSearch(){search.value='';cat=0;render()}
 function reset(){if(qs.has('start'))history.replaceState(null,'',location.pathname+location.hash);mode='';clearSearch()}
 function detail(id){
+ if(id===whistle.id){location.href='hibiki/custom/';return}
  const p=all.find(product=>product.id===id);
  if(p)location.href='studio.html?item='+encodeURIComponent(p.id)+'&mode='+(p.ridge?'gpx':mode==='text'?'text':'size');
 }
