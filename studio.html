@@ -836,7 +836,7 @@ button.stepHop:not(:disabled):not(:active){animation:cueBounce 1.25s ease-in-out
 </footer>
 
 <script src="asym-pouch.js?v=catalog19b"></script>
-<script src="studio-catalog.js?v=bow1"></script>
+<script src="studio-catalog.js?v=gusset1"></script>
 <script src="parts-rules.js?v=202612151830_sidetab"></script>
 <script>
 /* ================================================================
@@ -1567,7 +1567,7 @@ function gussetSummary(p, depth) {
   const standard = depth === p.gusset.def;
   const price = standard ? p.standardPrice : p.customPrice;
   if (!standard && !p.customUrl) return 'マチ変更（試作中・注文不可）';
-  return (standard ? 'FLG標準' : 'マチ変更（＋¥1,000）') + '　¥' + price.toLocaleString('ja-JP');
+  return (standard ? 'FLG標準' : 'マチ指定（追加料金なし）') + '　¥' + price.toLocaleString('ja-JP');
 }
 /* 選んだマチを商品の型紙に反映する */
 function applyGusset(D) {
@@ -1586,8 +1586,8 @@ function applyGusset(D) {
   $('gussetVal').textContent = (D / 10).toFixed(1);
   $('gussetDims').textContent = dimensions;
   $('gussetPrice').textContent = gussetSummary(p, D);
-  $('gussetOrder').textContent = fixed ? (p.customUrl?'マチを変更すると＋1,000円です。':'ご注文はFLG標準のみです。マチ変更は試作中です。') :
-    (p.customUrl ? '標準に戻すと追加料金はかかりません。' : 'この寸法は試作中です。');
+  $('gussetOrder').textContent = p.customUrl ? 'マチは1mm単位で指定できます。追加料金はかかりません。DCFハイブリッドは＋1,000円です。' :
+    (fixed ? 'ご注文はFLG標準のみです。マチ変更は試作中です。' : 'この寸法は試作中です。');
   $('gusset').value = D;
   $('gusset').setAttribute('aria-valuetext', D + 'mm' + (fixed ? '・標準' : '・変更'));
 }
@@ -6706,5 +6706,5 @@ $('orderDemo').onclick=()=>{
  else orderExample.showModal();
 };
 </script>
-<script src="maker-proof.js?v=bow1"></script><script src="fabric-release.js?v=dpi1"></script><script src="plate-release.js"></script>
+<script src="maker-proof.js?v=bow1"></script><script src="fabric-release.js?v=gusset1"></script><script src="plate-release.js"></script>
 <script src="checkout.js"></script><script src="order-review.js?v=dpi1"></script></body></html>

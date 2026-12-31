@@ -9,16 +9,18 @@
     if (g) requireThat(Number.isInteger(depth) && depth >= g.min && depth <= g.max &&
       (depth - g.min) % (g.step || 1) === 0, 'マチの寸法を確認してください。');
     const standard = !!g && depth === g.def && !!p.standardProduct;
-    const item = standard ? p.standardProduct : p;
+    const item = g ? p.standardProduct : p;
+    if (g) requireThat(item && p.customId === item.id && p.customUrl === item.url &&
+      p.url === item.url && p.customPrice === item.price && p.standardPrice === item.price,
+      'マチの購入先・料金を確認できません。ページを再読み込みしてください。');
     requireThat(!item.previewOnly && (standard || !g?.prototype), 'このマチは試作中です。FLG標準に戻してください。');
-    const orderUrl = standard ? item.url : g ? p.customUrl : p.url;
+    const orderUrl = item.url;
     const match = /^https:\/\/shop\.flg-gear\.jp\/items\/(\d+)$/.exec(orderUrl || '');
-    const expected = standard ? item.id : (p.customId || p.id);
-    const validTarget = g ? match?.[1] === expected && (standard || expected !== p.standardProduct?.id)
+    const validTarget = g ? match?.[1] === item.id
                           : [item.id, ...(item.oldIds || [])].includes(match?.[1]);
     requireThat(match && validTarget, '注文先の商品を確認できません。');
     const price = p.staffSack && p === state.product ? stackPrice() :
-      standard ? item.price : g ? p.customPrice : p.price;
+      item.price;
     requireThat(Number.isSafeInteger(price) && price > 0, '商品価格を確認できません。');
     return {productId: match[1], orderUrl, price, standard};
   }
@@ -75,10 +77,11 @@
       p.cooker ? cookerSummary() : p.staffSack ? '側面高さ'+state.stackHeight+'mm・側面'+materials.side+'・底面'+materials.bottom : '';
     // 受付側のasymSpec_は標準と可変の名称を厳密に照合する。寸法は両者ともcolorSummaryにも含む。
     const productName = p.asym
-      ? p.name + (order.standard ? '' : '（マチ可変）（マチ'+state.gusset+'mm）')
+      ? p.name
       : p.name+(detail?'（'+detail+'）':'');
     const payload = {
       receipt, productId:order.productId, productName,
+      gussetMm:p.gusset ? state.gusset : undefined,
       color:colorSummary(), colors, materials, cooker:p.cooker ? {...state.cooker,...p.cookerDims} : undefined,
       memo,email,texts:p.sides.flatMap(s=>textsOf(s.key).filter(t=>String(t.text).trim()).map(t=>
         s.label+'：'+String(t.text).replace(/\n/g,' ')+'（'+fontOf(t).name+'・'+t.size+'mm）')),

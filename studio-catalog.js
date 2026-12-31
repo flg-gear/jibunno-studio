@@ -174,8 +174,7 @@ const products = [
   {
     id: '168896224',
     name: 'A4-FRAME マチが選べるボックスポーチ',
-    price: 5900,                          /* 通常のボックスポーチ＋1,000円。DCFハイブリッドはオプション「素材」で＋1,000円（計6,900円） */
-    priceLabel: 'DCF 1.0oz・1.43oz ¥5,900／DCFハイブリッド ¥6,900',
+    price: 4900, priceLabel: 'DCF 1.0oz・1.43oz ¥4,900／DCFハイブリッド ¥5,900',
     url: 'https://shop.flg-gear.jp/items/168896224',
     shape: 'box',
     thumb: 'assets/thumbs/box_gusset.jpg?v=202612150754',
@@ -313,7 +312,7 @@ const products = [
     ...variableBox, id: 'A3GUSSET', customId: a3Ready ? a3OrderId : null, oldIds: a3Ready ? [a3OrderId] : [],
     url: a3Ready ? 'https://shop.flg-gear.jp/items/' + a3OrderId : '',
     name: 'A3-FRAME マチが選べるボックスポーチ',
-    price: 6900, priceLabel: 'DCF 1.0oz・1.43oz ¥6,900／DCFハイブリッド ¥7,900',
+    price: fixedBox.price, priceLabel: fixedBox.priceLabel,
     gusset: { min: 90, max: 130, step: 1, def: 108, zip: fixedBox.box.zip, prototype: !a3Ready },
     note: (a3Ready ? '' : '試作寸法。') + 'マチ（底の幅）は90〜130mmから1mm刻みで選べます。',
     parts: boxParts(),
@@ -322,9 +321,9 @@ const products = [
   // BASE掲載IDと税込価格が揃った型のみ受注可。旧試作IDでもスタジオを開ける。
   const catalog = {
     ASYM4:  { id:'170104007', price:4900, legacy:'145634821' },
-    ASYM4V: { id:'170104016', price:5900 },
+    ASYM4V: { id:'170104016', price:4900 },
     ASYM3:  { id:'170104015', price:5900, legacy:'145634822' },
-    ASYM3V: { id:'170104019', price:6900 },
+    ASYM3V: { id:'170104019', price:5900 },
   };
 if(typeof AsymPouch!=='undefined')products.push(...AsymPouch.products(catalog,boxParts));
 products.push({
@@ -348,10 +347,12 @@ for(const [standardId,customId] of [['168876366','168896224'],['169572411','A3GU
   standardIds.add(standardId);
   const yen=n=>'¥'+n.toLocaleString('ja-JP');
   Object.assign(item,{
-    standardProduct:standard,standardPrice:standard.price,customPrice:item.price,customUrl:item.url,
+    // 編集用のIDは下書き・旧リンク用に保持。全寸法で標準商品のみを購入する。
+    standardProduct:standard, standardPrice:standard.price, customPrice:standard.price,
+    url:standard.url, customUrl:standard.url, customId:standard.id,
     oldIds:[...new Set([...(item.oldIds||[]),standard.id,...(standard.oldIds||[])])],
     name:standard.name,thumb:standard.thumb,price:standard.price,
-    priceLabel:'FLG標準 '+yen(standard.price)+'／マチ変更 '+yen(item.price)+'（DCFハイブリッドは各＋1,000円）'
+    priceLabel:'DCF '+yen(standard.price)+'／DCFハイブリッド '+yen(standard.price+1000)+'（マチ指定無料）'
   });
 }
 for(const item of products){

@@ -100,7 +100,7 @@
 <div id="ideaTip" style="font-size:12px;line-height:1.5;margin:-4px 0 10px;color:#52665f"></div><div class="pickerTools"><input type="search" id="photoQuery" placeholder="商品名・規格" aria-label="写真を入れる商品を検索"><select id="photoGroup" aria-label="商品の種類"></select></div>
 <button id="pickAgain" hidden onclick="picker.close();showIdea(1)">← パーツを選び直す</button><div id="photoCount" role="status"></div></div>
 <div id="photoList"></div></dialog>
-<script src="asym-pouch.js"></script><script src="studio-catalog.js?v=size1"></script><script src="photo-picker.js?v=size3"></script><script>
+<script src="asym-pouch.js"></script><script src="studio-catalog.js?v=gusset1"></script><script src="photo-picker.js?v=size3"></script><script>
 const $=s=>document.querySelector(s),picker=$("#photoPicker");
 const all=StudioCatalog.create(),groups=['すべて','ポーチ','巾着・サック','クッカー・缶','マルチトレー','立体模型','プレートレッグ'];
 const category=p=>({flat:1,box:1,drawstring:2,stackSack:2,can:3,tray:4,fieldLeg:6,ridge:5})[p.shape];
